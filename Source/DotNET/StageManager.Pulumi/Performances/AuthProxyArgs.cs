@@ -39,6 +39,11 @@ public sealed class AuthProxyArgs
     public IList<RequiredClaimArgs> RequiredClaims { get; init; } = [];
 
     /// <summary>
+    /// Gets the paths opened to callers that present an access token instead of signing in, for example an MCP endpoint.
+    /// </summary>
+    public IList<BearerRouteArgs> BearerRoutes { get; init; } = [];
+
+    /// <summary>
     /// Gets the custom pages, or null to keep AuthProxy's built-in pages.
     /// </summary>
     public AuthProxyPagesArgs? Pages { get; init; }
@@ -79,6 +84,7 @@ public sealed class AuthProxyArgs
             .PutObject("tenancy", Tenancy?.ToSpec() ?? SpecExtensions.NewSpec())
             .PutList("trustedProxies", TrustedProxies)
             .PutList("requiredClaims", RequiredClaims.Select(claim => claim.ToSpec()))
+            .PutList("bearerRoutes", BearerRoutes.Select(route => route.ToSpec()))
             .PutObject("pages", Pages?.ToSpec(context) ?? SpecExtensions.NewSpec())
             .PutObject("dataProtection", DataProtection?.ToSpec(context) ?? SpecExtensions.NewSpec())
             .PutObject("resources", Resources?.ToSpec() ?? SpecExtensions.NewSpec())

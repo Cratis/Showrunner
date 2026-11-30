@@ -32,5 +32,40 @@ public class when_validating_the_proxy_settings : Specification
     [Fact] void should_refuse_a_scope_with_a_comma() => Validate(spec => spec.AuthProxy.Providers[0].Scopes = ["read:user,user:email"]).Count.ShouldEqual(1);
     [Fact] void should_refuse_credentials_without_a_secret_name() => Validate(spec => spec.AuthProxy.Providers[0].CredentialsSecretRef = new()).Count.ShouldEqual(1);
     [Fact] void should_refuse_an_empty_ingress_annotation_name() => Validate(spec => spec.Ingress.Annotations[" "] = "x").Count.ShouldEqual(1);
+    static AuthProxyBearerRoute Route() => new()
+    {
+        PathPrefix = "/mcp",
+        Issuer = "https://identity.example.com/",
+        Audiences = ["example-mcp"],
+        ResourceMetadataUrl = "https://app.example.com/.well-known/oauth-protected-resource/mcp"
+    };
+
+    [Fact] void should_accept_a_bearer_route() => Validate(spec => spec.AuthProxy.BearerRoutes = [Route()]).Count.ShouldEqual(0);
+    [Fact] void should_refuse_a_bearer_route_without_a_path() => Validate(spec => spec.AuthProxy.BearerRoutes = [new() { Issuer = "https://i.example.com/", Audiences = ["a"] }]).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_bearer_route_for_the_whole_site() => Validate(spec =>
+    {
+        var route = Route();
+        route.PathPrefix = "/";
+        spec.AuthProxy.BearerRoutes = [route];
+    }).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_bearer_route_with_an_http_issuer() => Validate(spec =>
+    {
+        var route = Route();
+        route.Issuer = "http://identity.example.com/";
+        spec.AuthProxy.BearerRoutes = [route];
+    }).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_bearer_route_without_an_audience() => Validate(spec =>
+    {
+        var route = Route();
+        route.Audiences = [];
+        spec.AuthProxy.BearerRoutes = [route];
+    }).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_bearer_route_with_a_resource_metadata_url_that_is_not_https() => Validate(spec =>
+    {
+        var route = Route();
+        route.ResourceMetadataUrl = "/.well-known/oauth-protected-resource/mcp";
+        spec.AuthProxy.BearerRoutes = [route];
+    }).Count.ShouldEqual(1);
+    [Fact] void should_refuse_the_same_path_twice() => Validate(spec => spec.AuthProxy.BearerRoutes = [Route(), Route()]).Count.ShouldEqual(1);
 }
 #endif

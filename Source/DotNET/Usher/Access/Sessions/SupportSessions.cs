@@ -6,6 +6,7 @@ using System.Text;
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventSequences.Concurrency;
+using Cratis.DependencyInjection;
 using Cratis.Monads;
 using Microsoft.Extensions.Logging;
 
@@ -29,6 +30,7 @@ namespace Cratis.Showrunner.Usher.Access.Sessions;
 /// </remarks>
 /// <param name="time">The clock.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class SupportSessions(TimeProvider time, ILogger<SupportSessions> logger)
 {
     const int MaximumAttempts = 3;

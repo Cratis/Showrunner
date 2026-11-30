@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.Herald.Sending;
@@ -10,6 +11,7 @@ namespace Cratis.Showrunner.Herald.Sending;
 /// Herald wrote, never the mail server's password nor the recipient's address.
 /// </summary>
 /// <param name="options">The <see cref="HeraldOptions"/>.</param>
+[Singleton]
 public class FailureReasons(IOptions<HeraldOptions> options)
 {
     const int MaxLength = 300;

@@ -7,6 +7,7 @@ using System.Text.Json;
 using Cratis.Arc.Availability;
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.GuestList.Availability.Declaration;
 using Cratis.Showrunner.GuestList.Contracts.Availability;
 using Cratis.Showrunner.GuestList.Contracts.Suspensions;
@@ -27,6 +28,7 @@ namespace Cratis.Showrunner.GuestList.Availability.Parts;
 /// <param name="options">GuestList's options, which name the product.</param>
 /// <param name="availability">The options of the availability engine, which name the environment.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class PartsReporter(IAvailabilityManifest manifest, IOptions<GuestListOptions> options, AvailabilityOptions availability, ILogger<PartsReporter> logger)
 {
     /// <summary>

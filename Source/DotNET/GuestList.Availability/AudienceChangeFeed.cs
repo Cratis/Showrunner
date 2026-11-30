@@ -3,6 +3,7 @@
 
 using Cratis.Arc.Availability.Audiences;
 using Cratis.Arc.Availability.Suspensions;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Cratis.Showrunner.GuestList.Availability;
@@ -17,6 +18,7 @@ namespace Cratis.Showrunner.GuestList.Availability;
 /// </remarks>
 /// <param name="time">The <see cref="TimeProvider"/>.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class AudienceChangeFeed(TimeProvider time, ILogger<AudienceChangeFeed> logger)
 {
     readonly Lock _lock = new();

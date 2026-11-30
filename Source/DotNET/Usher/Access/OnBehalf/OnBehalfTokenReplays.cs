@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections.Concurrent;
+using Cratis.DependencyInjection;
 
 namespace Cratis.Showrunner.Usher.Access.OnBehalf;
 
@@ -16,6 +17,7 @@ namespace Cratis.Showrunner.Usher.Access.OnBehalf;
 /// still bound to its call, its purpose and its body.
 /// </remarks>
 /// <param name="time">The clock.</param>
+[Singleton]
 public class OnBehalfTokenReplays(TimeProvider time)
 {
     static readonly ConcurrentDictionary<string, DateTimeOffset> _seen = new(StringComparer.Ordinal);

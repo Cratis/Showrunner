@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Text.Json;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Notes.Contracts.Transport;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Net.Http.Headers;
@@ -18,6 +19,7 @@ namespace Cratis.Showrunner.Notes.Collecting.Transport;
 /// </remarks>
 /// <param name="publications">The host's authentication of publications.</param>
 /// <param name="collector">Stores the notes and answers.</param>
+[Singleton]
 public class NoteCollectingCalls(IResolveNotesPublications publications, NoteCollector collector)
 {
     /// <summary>

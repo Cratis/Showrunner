@@ -5,6 +5,7 @@ using System.Reflection;
 using Cratis.Arc.Availability;
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.GuestList.Contracts.Availability;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -21,6 +22,7 @@ namespace Cratis.Showrunner.GuestList.Availability.Declaration;
 /// <param name="options">The <see cref="GuestListOptions"/>.</param>
 /// <param name="availability">The <see cref="AvailabilityOptions"/> of the engine.</param>
 /// <param name="logger">The <see cref="ILogger{AvailabilityReporter}"/>.</param>
+[Singleton]
 public class AvailabilityReporter(IAvailabilityManifest manifest, IOptions<GuestListOptions> options, AvailabilityOptions availability, ILogger<AvailabilityReporter> logger)
 {
     /// <summary>

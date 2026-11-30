@@ -5,6 +5,7 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventStoreSubscriptions;
 using Cratis.Chronicle.Reactors;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.Marquee.Receiving;
@@ -31,6 +32,7 @@ namespace Cratis.Showrunner.Marquee.Receiving;
 /// </remarks>
 /// <param name="inbox">The inbox that records each announcement event.</param>
 /// <param name="options">Marquee's options, which name the authoring stores.</param>
+[Singleton]
 public class MarqueeSubscriptions(MarqueeInbox inbox, IOptions<MarqueeOptions> options)
 {
     readonly HashSet<EventStoreName> _observed = [];

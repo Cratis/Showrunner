@@ -5,6 +5,7 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventStoreSubscriptions;
 using Cratis.Chronicle.Reactors;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.GuestList.Receiving;
@@ -29,6 +30,7 @@ namespace Cratis.Showrunner.GuestList.Receiving;
 /// </remarks>
 /// <param name="inbox">The inbox that records each decision.</param>
 /// <param name="options">GuestList's options, which name the operator stores.</param>
+[Singleton]
 public class GuestListSubscriptions(GuestListInbox inbox, IOptions<GuestListOptions> options)
 {
     readonly HashSet<EventStoreName> _observed = [];

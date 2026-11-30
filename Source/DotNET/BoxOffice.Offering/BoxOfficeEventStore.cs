@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.BoxOffice.Offering.Declaration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -20,6 +21,7 @@ namespace Cratis.Showrunner.BoxOffice.Offering;
 /// <param name="scopes">The <see cref="IServiceScopeFactory"/> the application's <see cref="IEventStore"/> is resolved through.</param>
 /// <param name="chronicle">The <see cref="ChronicleClientOptions"/>.</param>
 /// <param name="options">The <see cref="OfferingOptions"/>.</param>
+[Singleton]
 public class BoxOfficeEventStore(
     IServiceScopeFactory scopes,
     IOptions<ChronicleClientOptions> chronicle,

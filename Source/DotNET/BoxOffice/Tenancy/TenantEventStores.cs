@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.BoxOffice.Offering;
 using Microsoft.Extensions.Options;
 
@@ -10,6 +11,7 @@ namespace Cratis.Showrunner.BoxOffice.Tenancy;
 /// <summary>
 /// Opens the event store of every tenant namespace of the application.
 /// </summary>
+[Singleton]
 public class TenantEventStores
 {
     readonly IChronicleClient _client;

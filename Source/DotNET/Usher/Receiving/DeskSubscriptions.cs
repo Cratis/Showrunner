@@ -5,6 +5,7 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventStoreSubscriptions;
 using Cratis.Chronicle.Reactors;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Usher.Contracts.Access;
 using Cratis.Showrunner.Usher.Contracts.Conversation;
 using Cratis.Showrunner.Usher.Contracts.KnownIssues;
@@ -32,6 +33,7 @@ namespace Cratis.Showrunner.Usher.Receiving;
 /// </remarks>
 /// <param name="translator">The translator that records each desk event.</param>
 /// <param name="options">Usher's options, which name the desk stores.</param>
+[Singleton]
 public class DeskSubscriptions(DeskEventTranslator translator, IOptions<UsherOptions> options)
 {
     readonly Dictionary<IEventStore, HashSet<EventStoreName>> _served = [with(ReferenceEqualityComparer.Instance)];

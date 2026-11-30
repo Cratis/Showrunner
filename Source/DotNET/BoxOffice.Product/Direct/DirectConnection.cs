@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -20,6 +21,7 @@ namespace Cratis.Showrunner.BoxOffice.Product.Direct;
 /// <param name="limiter">The <see cref="AttemptLimiter"/>.</param>
 /// <param name="options">The <see cref="BoxOfficeProductOptions"/>.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
+[Singleton]
 public class DirectConnection(
     IDirectEnrollment enrollment,
     IDirectLinkRecord record,

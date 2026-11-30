@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.BoxOffice.Product.Tenancy;
 using Cratis.Showrunner.BoxOffice.Receiving;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,7 @@ namespace Cratis.Showrunner.BoxOffice.Product.Activity;
 /// <param name="stores">The <see cref="ITenantStores"/> that finds the tenant.</param>
 /// <param name="time">The <see cref="TimeProvider"/> the day is counted by.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
+[Singleton]
 public class ActivityReporter(ITenantStores stores, TimeProvider time, ILogger<ActivityReporter> logger) : IReportActivity
 {
     readonly ConcurrentDictionary<string, bool> _reportedToday = new();

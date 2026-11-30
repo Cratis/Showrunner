@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Notes.Giving.GiveNoteOnComponent;
 using Cratis.Showrunner.Notes.Giving.GiveNoteOnContext;
 using Cratis.Showrunner.Notes.Giving.GiveNoteOnScreen;
@@ -40,6 +41,7 @@ namespace Cratis.Showrunner.Notes.Receiving;
 /// </remarks>
 /// <param name="client">The Chronicle client, to reach the event log of the tenant namespace.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class ReceiverEventTranslator(IChronicleClient client, ILogger<ReceiverEventTranslator> logger)
 {
     /// <summary>

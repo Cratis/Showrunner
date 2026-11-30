@@ -3,6 +3,7 @@
 
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -27,6 +28,7 @@ namespace Cratis.Showrunner.BoxOffice.Offering.Declaration;
 /// <param name="offering">The product's offering.</param>
 /// <param name="logger">The logger.</param>
 /// <param name="options">The <see cref="OfferingOptions"/>, which name the audience of the operator the product reports to; <see langword="null" /> addresses nothing.</param>
+[Singleton]
 public class OfferingReporter(ProductOffering offering, ILogger<OfferingReporter> logger, IOptions<OfferingOptions>? options = null)
 {
     /// <summary>

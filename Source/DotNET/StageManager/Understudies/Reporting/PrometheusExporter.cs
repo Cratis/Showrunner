@@ -5,12 +5,14 @@ using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 using System.Globalization;
 using System.Text;
+using Cratis.DependencyInjection;
 
 namespace Cratis.Showrunner.StageManager.Understudies.Reporting;
 
 /// <summary>
 /// Renders the metrics of <see cref="UnderstudyMetrics"/> in the Prometheus text format. It listens to the meter by name, so it shows what the instruments report and nothing else.
 /// </summary>
+[Singleton]
 public sealed class PrometheusExporter : IDisposable
 {
     readonly MeterListener _listener = new();

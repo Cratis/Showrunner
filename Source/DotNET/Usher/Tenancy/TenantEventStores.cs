@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.Usher.Tenancy;
@@ -17,6 +18,7 @@ namespace Cratis.Showrunner.Usher.Tenancy;
 /// </remarks>
 /// <param name="client">The Chronicle client.</param>
 /// <param name="options">The Chronicle client options, which name the application's event store.</param>
+[Singleton]
 public class TenantEventStores(IChronicleClient client, IOptions<ChronicleClientOptions> options) : ITenantEventStores
 {
     /// <summary>

@@ -1,12 +1,15 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.DependencyInjection;
+
 namespace Cratis.Showrunner.StageManager.Productions;
 
 /// <summary>
 /// Gathers what a Production needs before anything is applied, and says plainly what is missing. It changes nothing in the cluster, so a Production that cannot run is never half configured.
 /// </summary>
 /// <param name="cluster">The cluster.</param>
+[Singleton]
 public class ProductionPreparation(IProductionCluster cluster)
 {
     /// <summary>

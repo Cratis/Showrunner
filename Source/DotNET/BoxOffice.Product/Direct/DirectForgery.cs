@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using Cratis.DependencyInjection;
 
 namespace Cratis.Showrunner.BoxOffice.Product.Direct;
 
@@ -17,6 +18,7 @@ namespace Cratis.Showrunner.BoxOffice.Product.Direct;
 /// person could not see. Another site cannot read the page, so it cannot get a token.
 /// </remarks>
 /// <param name="clock">The <see cref="TimeProvider"/> that dates tokens.</param>
+[Singleton]
 public class DirectForgery(TimeProvider clock)
 {
     /// <summary>

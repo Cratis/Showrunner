@@ -4,6 +4,7 @@
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.Reactors;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.GuestList.Contracts.Availability;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -20,6 +21,7 @@ namespace Cratis.Showrunner.GuestList.Receiving;
 /// <param name="client">The <see cref="IChronicleClient"/>.</param>
 /// <param name="options">The <see cref="GuestListOptions"/>.</param>
 /// <param name="logger">The <see cref="ILogger{AudienceReceipts}"/>.</param>
+[Singleton]
 public class AudienceReceipts(IChronicleClient client, IOptions<GuestListOptions> options, ILogger<AudienceReceipts> logger)
 {
     const string UserStreamPrefix = "user:";

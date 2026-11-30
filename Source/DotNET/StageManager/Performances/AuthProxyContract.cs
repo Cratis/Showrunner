@@ -63,6 +63,7 @@ public static class AuthProxyContract
 
         AddTenancy(variables, spec.AuthProxy.Tenancy);
         AddRequiredClaims(variables, spec.AuthProxy.RequiredClaims);
+        AddBearerRoutes(variables, spec.AuthProxy.BearerRoutes);
         if (spec.AuthProxy.Pages is not null)
         {
             variables[$"{Root}PagesPath"] = PagesDirectory;
@@ -169,6 +170,41 @@ public static class AuthProxyContract
         {
             variables[$"{resolution}Strategy"] = "Default";
             variables[$"{resolution}Options__TenantId"] = tenancy.TenantId;
+        }
+    }
+
+    static void AddBearerRoutes(Dictionary<string, string> variables, IList<AuthProxyBearerRoute> routes)
+    {
+        for (var index = 0; index < routes.Count; index++)
+        {
+            var route = routes[index];
+            var prefix = $"{ServicesPrefix}BearerRoutes__{index}__";
+            variables[$"{prefix}PathPrefix"] = route.PathPrefix;
+            variables[$"{prefix}Issuers__0__Issuer"] = route.Issuer;
+            for (var type = 0; type < route.TokenTypes.Count; type++)
+            {
+                variables[$"{prefix}Issuers__0__TokenTypes__{type}"] = route.TokenTypes[type];
+            }
+
+            for (var audience = 0; audience < route.Audiences.Count; audience++)
+            {
+                variables[$"{prefix}Audiences__{audience}"] = route.Audiences[audience];
+            }
+
+            if (!string.IsNullOrWhiteSpace(route.TenantClaimType))
+            {
+                variables[$"{prefix}TenantClaimType"] = route.TenantClaimType;
+            }
+
+            if (route.AcceptWithoutIdentityVerification)
+            {
+                variables[$"{prefix}AcceptWithoutIdentityVerification"] = "true";
+            }
+
+            if (!string.IsNullOrWhiteSpace(route.ResourceMetadataUrl))
+            {
+                variables[$"{prefix}ResourceMetadataUrl"] = route.ResourceMetadataUrl;
+            }
         }
     }
 

@@ -307,6 +307,19 @@ var keldakraft = new Performance(
                 new RequiredClaimArgs { Claim = "urn:github:organization", AnyOf = ["kelda"] },
                 new RequiredClaimArgs { Claim = "urn:github:team", AnyOf = ["kelda/staff"] },
             ],
+            BearerRoutes =
+            [
+                // AI assistants reach /mcp with an access token from the product's own Cratis Identity; AuthProxy validates it.
+                new BearerRouteArgs
+                {
+                    PathPrefix = "/mcp",
+                    Issuer = "https://identity.keldakraft.example.com/",
+                    Audiences = ["keldakraft-mcp"],
+                    TenantClaimType = "tid",
+                    AcceptWithoutIdentityVerification = true,
+                    ResourceMetadataUrl = "https://app.keldakraft.example.com/.well-known/oauth-protected-resource/mcp",
+                },
+            ],
             Pages = new AuthProxyPagesArgs { Directory = "AuthProxyPages" },
             DataProtection = new AuthProxyDataProtectionArgs { Size = "1Gi" },
             Resources = new ApplicationResourcesArgs { Requests = { ["cpu"] = "100m", ["memory"] = "128Mi" } },

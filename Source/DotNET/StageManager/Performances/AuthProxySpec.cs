@@ -51,6 +51,12 @@ public class AuthProxySpec
     public IList<AuthProxyRequiredClaim> RequiredClaims { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the paths opened to callers that present an access token instead of signing in.
+    /// </summary>
+    [Description("Paths opened to callers that present an access token, such as an MCP client signed in through Cratis Identity, instead of a browser session. AuthProxy validates the token before it forwards anything.")]
+    public IList<AuthProxyBearerRoute> BearerRoutes { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the custom pages. Omit to keep AuthProxy's built-in pages.
     /// </summary>
     [Description("The custom pages AuthProxy shows. Omit to keep its built-in pages.")]

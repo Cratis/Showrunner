@@ -19,6 +19,7 @@ public static class AuthProxyValidator
         ValidateGateway(spec, problems);
         ValidateTenancy(proxy.Tenancy, problems);
         ValidateRequiredClaims(proxy.RequiredClaims, problems);
+        ValidateBearerRoutes(proxy.BearerRoutes, problems);
         ValidateProviderDetails(proxy.Providers, problems);
         foreach (var peer in proxy.TrustedProxies.Where(peer => !IsAddressOrNetwork(peer)))
         {
@@ -115,6 +116,43 @@ public static class AuthProxyValidator
         }
     }
 
+    static void ValidateBearerRoutes(IList<AuthProxyBearerRoute> routes, ICollection<string> problems)
+    {
+        foreach (var route in routes)
+        {
+            var name = string.IsNullOrWhiteSpace(route.PathPrefix) ? "an entry without a pathPrefix" : $"'{route.PathPrefix}'";
+            if (string.IsNullOrWhiteSpace(route.PathPrefix) || !route.PathPrefix.StartsWith('/') || route.PathPrefix == "/")
+            {
+                problems.Add($"authProxy.bearerRoutes {name} needs a pathPrefix that starts with / and is not the whole site.");
+            }
+
+            if (!IsHttpsUrl(route.Issuer))
+            {
+                problems.Add($"authProxy.bearerRoutes {name} needs an issuer that is an absolute https URL.");
+            }
+
+            if (route.Audiences.Count == 0 || route.Audiences.Any(string.IsNullOrWhiteSpace))
+            {
+                problems.Add($"authProxy.bearerRoutes {name} needs at least one audience and no empty one.");
+            }
+
+            if (route.TokenTypes.Any(string.IsNullOrWhiteSpace))
+            {
+                problems.Add($"authProxy.bearerRoutes {name} may not hold an empty token type.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(route.ResourceMetadataUrl) && !IsHttpsUrl(route.ResourceMetadataUrl))
+            {
+                problems.Add($"authProxy.bearerRoutes {name} needs a resourceMetadataUrl that is an absolute https URL.");
+            }
+        }
+
+        foreach (var duplicate in routes.Where(route => !string.IsNullOrWhiteSpace(route.PathPrefix)).GroupBy(route => route.PathPrefix, StringComparer.Ordinal).Where(group => group.Count() > 1))
+        {
+            problems.Add($"authProxy.bearerRoutes names the pathPrefix '{duplicate.Key}' more than once.");
+        }
+    }
+
     static void ValidateProviderDetails(IList<AuthProxyProvider> providers, ICollection<string> problems)
     {
         foreach (var provider in providers)
@@ -133,6 +171,9 @@ public static class AuthProxyValidator
 
     static bool IsAddressOrNetwork(string value) =>
         System.Net.IPAddress.TryParse(value, out _) || System.Net.IPNetwork.TryParse(value, out _);
+
+    static bool IsHttpsUrl(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps;
 
     static bool IsHttpUrl(string value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var url) && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps);

@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using Cratis.DependencyInjection;
 using HandlebarsDotNet;
 using Microsoft.Extensions.Options;
 
@@ -27,6 +28,7 @@ namespace Cratis.Showrunner.Herald.Rendering;
 /// <param name="templates">The <see cref="TemplateStore"/>.</param>
 /// <param name="images">The <see cref="EmailImages"/>.</param>
 /// <param name="options">The <see cref="HeraldOptions"/>.</param>
+[Singleton]
 public partial class EmailRenderer(TemplateStore templates, EmailImages images, IOptions<HeraldOptions> options)
 {
     [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]

@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.BoxOffice.Tenancy;
 using Microsoft.Extensions.Logging;
 
@@ -18,6 +19,7 @@ namespace Cratis.Showrunner.BoxOffice.Receiving;
 /// </summary>
 /// <param name="client">The <see cref="IChronicleClient"/>.</param>
 /// <param name="logger">The <see cref="ILogger{T}"/>.</param>
+[Singleton]
 public class OperatorEventTranslator(IChronicleClient client, ILogger<OperatorEventTranslator> logger)
 {
     /// <summary>

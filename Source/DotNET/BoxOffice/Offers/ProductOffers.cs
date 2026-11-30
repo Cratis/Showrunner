@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.BoxOffice.Offering;
 using Cratis.Showrunner.BoxOffice.Offering.Starting;
 using Microsoft.Extensions.Options;
@@ -12,6 +13,7 @@ namespace Cratis.Showrunner.BoxOffice.Offers;
 /// Reads the offers, which concern the product as a whole and are kept where the operator published them: the default
 /// namespace, not a tenant's.
 /// </summary>
+[Singleton]
 public class ProductOffers : IPublishedOffers
 {
     readonly IChronicleClient _client;

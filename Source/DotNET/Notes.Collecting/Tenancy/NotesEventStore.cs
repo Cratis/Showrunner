@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -19,6 +20,7 @@ namespace Cratis.Showrunner.Notes.Collecting.Tenancy;
 /// <param name="scopes">The <see cref="IServiceScopeFactory"/> the application's <see cref="IEventStore"/> is resolved through.</param>
 /// <param name="chronicle">The <see cref="ChronicleClientOptions"/>.</param>
 /// <param name="options">The <see cref="NoteCollectingOptions"/>.</param>
+[Singleton]
 public class NotesEventStore(
     IServiceScopeFactory scopes,
     IOptions<ChronicleClientOptions> chronicle,

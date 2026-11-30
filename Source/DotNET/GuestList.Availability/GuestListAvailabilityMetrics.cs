@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Diagnostics.Metrics;
+using Cratis.DependencyInjection;
 
 namespace Cratis.Showrunner.GuestList.Availability;
 
@@ -16,6 +17,7 @@ namespace Cratis.Showrunner.GuestList.Availability;
 /// reported until the first change has been received since the product started.
 /// </para>
 /// </remarks>
+[Singleton]
 public sealed class GuestListAvailabilityMetrics : IDisposable
 {
     /// <summary>

@@ -3,6 +3,7 @@
 
 using Cratis.Chronicle;
 using Cratis.Chronicle.Reactors;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.BoxOffice.Receiving;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -14,6 +15,7 @@ namespace Cratis.Showrunner.BoxOffice.Product.Provisioning;
 /// </summary>
 /// <param name="scopes">The <see cref="IServiceScopeFactory"/> that gives each delivery its own services.</param>
 /// <param name="options">The <see cref="BoxOfficeOptions"/>, which name the operators.</param>
+[Singleton]
 public class ProvisioningSubscriptions(IServiceScopeFactory scopes, IOptions<BoxOfficeOptions> options)
 {
     readonly HashSet<EventStoreName> _registered = [];

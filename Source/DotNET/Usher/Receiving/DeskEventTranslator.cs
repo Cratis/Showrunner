@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Usher.Reporting.ReportError;
 using Cratis.Showrunner.Usher.Reporting.ReportIssue;
 using Cratis.Showrunner.Usher.Tenancy;
@@ -37,6 +38,7 @@ namespace Cratis.Showrunner.Usher.Receiving;
 /// </remarks>
 /// <param name="client">The Chronicle client, to reach the event log of the tenant namespace.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class DeskEventTranslator(IChronicleClient client, ILogger<DeskEventTranslator> logger)
 {
     static readonly Type[] _issueOpeners = [typeof(ReporterDescribedIssue), typeof(ReporterFlaggedError)];

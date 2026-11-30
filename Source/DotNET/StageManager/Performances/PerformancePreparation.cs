@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.StageManager.Productions;
 
 namespace Cratis.Showrunner.StageManager.Performances;
@@ -10,6 +11,7 @@ namespace Cratis.Showrunner.StageManager.Performances;
 /// </summary>
 /// <param name="cluster">The cluster.</param>
 /// <param name="resolver">The environment resolver.</param>
+[Singleton]
 public class PerformancePreparation(IClusterResources cluster, IEnvironmentResolver resolver)
 {
     readonly ApplicationReadSideBinding _readSides = new(cluster);

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
 using Cratis.Showrunner.Understudy.Contracts.Backups;
 
@@ -12,6 +13,7 @@ namespace Cratis.Showrunner.StageManager.Understudies.Reporting;
 /// </summary>
 /// <param name="sinks">Where facts are published.</param>
 /// <param name="metrics">The metrics.</param>
+[Singleton]
 public class UnderstudyReporter(IEnumerable<IUnderstudyEventSink> sinks, UnderstudyMetrics metrics)
 {
     /// <summary>

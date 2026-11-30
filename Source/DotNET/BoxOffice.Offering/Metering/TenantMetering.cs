@@ -3,6 +3,7 @@
 
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Cratis.Metrics;
 using Cratis.Showrunner.BoxOffice.Offering.Declaration;
 using Microsoft.Extensions.Logging;
@@ -30,6 +31,7 @@ namespace Cratis.Showrunner.BoxOffice.Offering.Metering;
 /// <param name="metrics">The metrics.</param>
 /// <param name="logger">The logger.</param>
 /// <param name="offering">The <see cref="OfferingOptions"/>, which name the audience of the operator the product reports to; <see langword="null" /> addresses nothing.</param>
+[Singleton]
 public class TenantMetering(
     IMeteringStore store,
     IEnumerable<IMeter> meters,

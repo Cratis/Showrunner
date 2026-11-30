@@ -3,6 +3,7 @@
 
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Notes.Contracts.Responses;
 using Cratis.Showrunner.Notes.Contracts.Transport;
 using Cratis.Showrunner.Notes.Receiving;
@@ -34,6 +35,7 @@ namespace Cratis.Showrunner.Notes.Transport;
 /// <param name="tenants">Opens the tenant namespaces.</param>
 /// <param name="options">Notes' options.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class ResponseApplier(ICollectorClient collector, TenantEventStores tenants, IOptions<NotesOptions> options, ILogger<ResponseApplier> logger)
 {
     /// <summary>

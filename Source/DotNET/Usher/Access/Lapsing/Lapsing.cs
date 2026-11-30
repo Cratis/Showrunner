@@ -4,6 +4,7 @@
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventSequences.Concurrency;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Usher.Access.GrantAccess;
 using Cratis.Showrunner.Usher.Access.RevokeAccess;
 using Cratis.Showrunner.Usher.Contracts.Access;
@@ -84,6 +85,7 @@ public record GrantToLapse(IssueId Id, ValidUntil ValidUntil)
 /// </remarks>
 /// <param name="time">The clock.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class GrantLapsing(TimeProvider time, ILogger<GrantLapsing> logger)
 {
     static readonly Type[] _accessEvents = [typeof(ReporterGrantedAccess), typeof(ReporterRevokedAccess), typeof(AccessGrantLapsed)];

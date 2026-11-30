@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Cratis.Arc;
 using Cratis.Arc.Identity;
+using Cratis.DependencyInjection;
 using Cratis.Monads;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -25,6 +26,7 @@ namespace Cratis.Showrunner.Usher.Access.OnBehalf;
 /// <param name="options">The <see cref="UsherOptions"/>.</param>
 /// <param name="replays">The <see cref="OnBehalfTokenReplays"/>.</param>
 /// <param name="time">The clock.</param>
+[Singleton]
 public class OnBehalfTokens(IOptionsMonitor<ArcOptions> arc, IOptionsMonitor<UsherOptions> options, OnBehalfTokenReplays replays, TimeProvider time)
 {
     /// <summary>

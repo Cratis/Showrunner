@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.Notes.Tenancy;
@@ -15,6 +16,7 @@ namespace Cratis.Showrunner.Notes.Tenancy;
 /// from it is signed in: publishing what was recorded before a restart and receiving the answers. Opening a namespace
 /// registers Notes' observers in it.
 /// </remarks>
+[Singleton]
 public class TenantEventStores
 {
     readonly IChronicleClient _client;

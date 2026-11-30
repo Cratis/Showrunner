@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.Notes.Collecting.Tenancy;
@@ -15,6 +16,7 @@ namespace Cratis.Showrunner.Notes.Collecting.Tenancy;
 /// is signed in: recording the notes that arrived and publishing the answers. Chronicle also forwards an application's
 /// events only into namespaces the collecting store has. Opening a namespace registers the collecting observers in it.
 /// </remarks>
+[Singleton]
 public class TenantEventStores
 {
     readonly IChronicleClient _client;

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
 using Cratis.Showrunner.StageManager.Understudies.Jobs;
@@ -20,6 +21,7 @@ namespace Cratis.Showrunner.StageManager.Understudies;
 /// <param name="options">The options of the operator.</param>
 /// <param name="time">The time provider.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class UnderstudyReconciler(
     IUnderstudyCluster cluster,
     IObjectStorageFactory storages,

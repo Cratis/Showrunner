@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Notes.Contracts.Access;
 using Microsoft.Extensions.Options;
 
@@ -25,6 +26,7 @@ namespace Cratis.Showrunner.Notes.Transport;
 /// <param name="collector">The collector.</param>
 /// <param name="options">Notes' options.</param>
 /// <param name="time">The clock.</param>
+[Singleton]
 public class GrantedGiversCache(ICollectorClient collector, IOptions<NotesOptions> options, TimeProvider time)
 {
     readonly Lock _lock = new();

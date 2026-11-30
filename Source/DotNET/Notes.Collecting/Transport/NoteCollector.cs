@@ -4,6 +4,7 @@
 using System.Text.Json;
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Notes.Collecting.Access;
 using Cratis.Showrunner.Notes.Collecting.Receiving;
 using Cratis.Showrunner.Notes.Collecting.Responding.AcknowledgeNote;
@@ -38,6 +39,7 @@ namespace Cratis.Showrunner.Notes.Collecting.Transport;
 /// <param name="options">The Chronicle client options, which name the collecting event store when nothing else does.</param>
 /// <param name="translator">Records a fact of an application.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOptions> options, AppEventTranslator translator, ILogger<NoteCollector> logger)
 {
     /// <summary>

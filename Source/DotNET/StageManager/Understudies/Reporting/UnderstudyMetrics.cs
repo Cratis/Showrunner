@@ -3,6 +3,7 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
 
 namespace Cratis.Showrunner.StageManager.Understudies.Reporting;
@@ -11,6 +12,7 @@ namespace Cratis.Showrunner.StageManager.Understudies.Reporting;
 /// The metrics of backups. Labels are the Production, the type of backup and the outcome, and nothing else: a namespace is a tenant and an event store can be named after one,
 /// so neither is ever a label, and no person is known here at all.
 /// </summary>
+[Singleton]
 public sealed class UnderstudyMetrics : IDisposable
 {
     /// <summary>

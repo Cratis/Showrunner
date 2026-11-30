@@ -5,6 +5,7 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventStoreSubscriptions;
 using Cratis.Chronicle.Reactors;
+using Cratis.DependencyInjection;
 
 namespace Cratis.Showrunner.Notes.Collecting.Receiving;
 
@@ -26,6 +27,7 @@ namespace Cratis.Showrunner.Notes.Collecting.Receiving;
 /// </remarks>
 /// <param name="translator">The translator that records each event from an application.</param>
 /// <param name="stores">The application stores to read notes from.</param>
+[Singleton]
 public class AppSubscriptions(AppEventTranslator translator, IAppStores stores)
 {
     readonly Dictionary<IEventStore, HashSet<EventStoreName>> _served = new(ReferenceEqualityComparer.Instance);

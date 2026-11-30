@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.BoxOffice.Product.Direct;
@@ -10,6 +11,7 @@ namespace Cratis.Showrunner.BoxOffice.Product.Direct;
 /// </summary>
 /// <param name="options">The <see cref="BoxOfficeProductOptions"/>.</param>
 /// <param name="time">The <see cref="TimeProvider"/>.</param>
+[Singleton]
 public class AttemptLimiter(IOptions<BoxOfficeProductOptions> options, TimeProvider time)
 {
     readonly Lock _lock = new();

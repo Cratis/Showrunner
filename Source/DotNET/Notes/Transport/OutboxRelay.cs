@@ -4,6 +4,7 @@
 using System.Text.Json;
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Notes.Contracts.Transport;
 using Microsoft.Extensions.Options;
 
@@ -25,6 +26,7 @@ namespace Cratis.Showrunner.Notes.Transport;
 /// </remarks>
 /// <param name="collector">The collector.</param>
 /// <param name="options">Notes' options.</param>
+[Singleton]
 public class OutboxRelay(ICollectorClient collector, IOptions<NotesOptions> options)
 {
     readonly Dictionary<string, ulong> _next = [];

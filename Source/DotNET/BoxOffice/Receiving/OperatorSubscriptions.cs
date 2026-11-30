@@ -5,6 +5,7 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventStoreSubscriptions;
 using Cratis.Chronicle.Reactors;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.BoxOffice.Contracts.Offers;
 using Microsoft.Extensions.Options;
 
@@ -15,6 +16,7 @@ namespace Cratis.Showrunner.BoxOffice.Receiving;
 /// </summary>
 /// <param name="translator">The <see cref="OperatorEventTranslator"/>.</param>
 /// <param name="options">The <see cref="BoxOfficeOptions"/>.</param>
+[Singleton]
 public class OperatorSubscriptions(OperatorEventTranslator translator, IOptions<BoxOfficeOptions> options)
 {
     readonly Dictionary<IEventStore, HashSet<EventStoreName>> _served = [with(ReferenceEqualityComparer.Instance)];

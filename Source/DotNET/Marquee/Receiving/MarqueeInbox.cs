@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -39,6 +40,7 @@ namespace Cratis.Showrunner.Marquee.Receiving;
 /// <param name="client">The Chronicle client, to reach the event log of the product's own namespace.</param>
 /// <param name="options">Marquee's options, which name the product.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class MarqueeInbox(IChronicleClient client, IOptions<MarqueeOptions> options, ILogger<MarqueeInbox> logger)
 {
     /// <summary>

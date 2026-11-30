@@ -5,6 +5,7 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventStoreSubscriptions;
 using Cratis.Chronicle.Reactors;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Notes.Contracts.Access;
 using Microsoft.Extensions.Options;
 
@@ -30,6 +31,7 @@ namespace Cratis.Showrunner.Notes.Collecting.Access;
 /// </remarks>
 /// <param name="translator">The translator that records each event from a desk.</param>
 /// <param name="options">The collecting options, which name the access stores.</param>
+[Singleton]
 public class AccessSubscriptions(AccessEventTranslator translator, IOptions<NoteCollectingOptions> options)
 {
     readonly Dictionary<IEventStore, HashSet<EventStoreName>> _served = [with(ReferenceEqualityComparer.Instance)];

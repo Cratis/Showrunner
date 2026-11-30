@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Text.RegularExpressions;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.Herald.Rendering;
@@ -15,6 +16,7 @@ namespace Cratis.Showrunner.Herald.Rendering;
 /// Herald does not take on. Export a PNG of the image next to the SVG and refer to that.
 /// </remarks>
 /// <param name="options">The <see cref="HeraldOptions"/>.</param>
+[Singleton]
 public partial class EmailImages(IOptions<HeraldOptions> options)
 {
     static readonly Dictionary<string, string> _mediaTypes = new(StringComparer.OrdinalIgnoreCase)

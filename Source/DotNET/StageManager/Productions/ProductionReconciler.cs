@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.DependencyInjection;
+
 namespace Cratis.Showrunner.StageManager.Productions;
 
 /// <summary>
@@ -11,6 +13,7 @@ namespace Cratis.Showrunner.StageManager.Productions;
 /// <param name="preparation">The preparation that gates the reconciliation.</param>
 /// <param name="time">The time provider.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class ProductionReconciler(IProductionCluster cluster, ProductionPreparation preparation, TimeProvider time, ILogger<ProductionReconciler> logger)
 {
     /// <summary>

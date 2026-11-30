@@ -5,6 +5,7 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventStoreSubscriptions;
 using Cratis.Chronicle.Reactors;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Notes.Contracts.Responses;
 using Microsoft.Extensions.Options;
 
@@ -30,6 +31,7 @@ namespace Cratis.Showrunner.Notes.Receiving;
 /// </remarks>
 /// <param name="translator">The translator that records each event from the receiving side.</param>
 /// <param name="options">Notes' options, which name the collecting stores.</param>
+[Singleton]
 public class ReceiverSubscriptions(ReceiverEventTranslator translator, IOptions<NotesOptions> options)
 {
     readonly Dictionary<IEventStore, HashSet<EventStoreName>> _served = [with(ReferenceEqualityComparer.Instance)];

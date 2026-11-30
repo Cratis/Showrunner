@@ -3,6 +3,7 @@
 
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Cratis.Showrunner.Herald.Rendering;
 using Cratis.Showrunner.Herald.Transport;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,7 @@ namespace Cratis.Showrunner.Herald.Sending;
 /// server and then fails to record <see cref="EmailSent"/> is delivered again at the next round, so delivery is at least
 /// once; run Herald's worker in one instance of the application.
 /// </remarks>
+[Singleton]
 public class EmailDelivery
 {
     readonly IChronicleClient _client;

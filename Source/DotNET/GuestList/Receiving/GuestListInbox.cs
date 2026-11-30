@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -39,6 +40,7 @@ namespace Cratis.Showrunner.GuestList.Receiving;
 /// <param name="client">The Chronicle client, to reach the event log of the namespace a decision is recorded in.</param>
 /// <param name="options">GuestList's options, which name the product.</param>
 /// <param name="logger">The logger.</param>
+[Singleton]
 public class GuestListInbox(IChronicleClient client, IOptions<GuestListOptions> options, ILogger<GuestListInbox> logger)
 {
     /// <summary>

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.Notes.Transport;
@@ -14,6 +15,7 @@ namespace Cratis.Showrunner.Notes.Transport;
 /// into a message.
 /// </remarks>
 /// <param name="options">Notes' options.</param>
+[Singleton]
 public class CollectorToken(IOptions<NotesOptions> options)
 {
     /// <summary>

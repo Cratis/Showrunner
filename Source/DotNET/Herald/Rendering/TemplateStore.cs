@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Text.RegularExpressions;
+using Cratis.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.Herald.Rendering;
@@ -22,6 +23,7 @@ namespace Cratis.Showrunner.Herald.Rendering;
 /// Templates are read when an email is rendered, so editing a file takes effect on the next email.
 /// </remarks>
 /// <param name="options">The <see cref="HeraldOptions"/>.</param>
+[Singleton]
 public partial class TemplateStore(IOptions<HeraldOptions> options)
 {
     [GeneratedRegex(@"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]

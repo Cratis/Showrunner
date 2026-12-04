@@ -3,6 +3,9 @@
 
 using Cratis.DependencyInjection;
 using Cratis.Showrunner.StageManager.Productions;
+using Cratis.Showrunner.Understudy.Contracts.Backups;
+using Cratis.Showrunner.Understudy.Contracts.Rehearsals;
+using Cratis.Showrunner.Understudy.Contracts.Restores;
 
 namespace Cratis.Showrunner.StageManager.Understudies.Reporting;
 
@@ -16,10 +19,40 @@ namespace Cratis.Showrunner.StageManager.Understudies.Reporting;
 [Singleton]
 public class ChronicleOutboxEventSink(IUnderstudyCluster cluster, IUnderstudyOutboxes outboxes, ILogger<ChronicleOutboxEventSink> logger) : IUnderstudyEventSink
 {
+    /// <summary>
+    /// Gets the event store a fact is about.
+    /// </summary>
+    /// <param name="payload">The fact.</param>
+    /// <returns>The event store, or empty when the fact is about none, such as a failed job.</returns>
+    public static string EventStoreOf(object payload)
+    {
+        var backup = payload switch
+        {
+            UnderstudyBackupTaken taken => taken.BackupId.Value,
+            BackupFilesListed listed => listed.BackupId.Value,
+            BackupDownloaded downloaded => downloaded.BackupId.Value,
+            RehearsalPassed passed => passed.BackupId.Value,
+            RehearsalFailed failed => failed.BackupId.Value,
+            RestoreCompleted completed => completed.BackupId.Value,
+            RestoreFailed restoreFailed => restoreFailed.BackupId.Value,
+            _ => string.Empty
+        };
+
+        // {production}/{eventStore}/{namespace}/{takenAt}
+        var segments = backup.Split('/');
+        return segments.Length >= 4 ? segments[1] : string.Empty;
+    }
+
     /// <inheritdoc/>
     public async Task PublishAsync(Understudy understudy, UnderstudyFact fact, CancellationToken cancellationToken)
     {
         if (understudy.Spec.Reporting is not { } reporting)
+        {
+            return;
+        }
+
+        var destinations = reporting.DestinationsFor(EventStoreOf(fact.Payload));
+        if (destinations.Count == 0)
         {
             return;
         }
@@ -36,8 +69,12 @@ public class ChronicleOutboxEventSink(IUnderstudyCluster cluster, IUnderstudyOut
             throw new InvalidOperationException("The connection of the Chronicle to report to cannot be read.");
         }
 
-        await using var outbox = await outboxes.OpenAsync(connection, reporting.EventStore, string.IsNullOrWhiteSpace(reporting.Namespace) ? "Default" : reporting.Namespace, cancellationToken);
-        await outbox.AppendOnceAsync(fact.Id, fact.Payload, fact.Id, reporting.OperatorAudience, cancellationToken);
+        foreach (var destination in destinations)
+        {
+            await using var outbox = await outboxes.OpenAsync(connection, destination.EventStore, destination.Namespace, cancellationToken);
+            await outbox.AppendOnceAsync(fact.Id, fact.Payload, fact.Id, destination.OperatorAudience, cancellationToken);
+        }
+
         logger.FactAppended(fact.Type);
     }
 }

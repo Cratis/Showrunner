@@ -7,13 +7,16 @@ namespace Cratis.Showrunner.StageManager.Understudies.Reporting;
 /// Where an Understudy publishes what happened to its backups so it reaches the operator of the product: the outbox of an event store of the Chronicle it backs up.
 /// That Chronicle's link to the operator carries them; Stage Manager never dials, and nothing is exposed for the operator to call.
 /// </summary>
+/// <remarks>
+/// One Chronicle often holds the event stores of several products, each connected to the operator on its own. <see cref="Routes"/> sends what is about an event store
+/// to the outbox of the product that owns it. What is about no event store in particular, such as a failed job, goes to every destination.
+/// </remarks>
 public class UnderstudyReporting
 {
     /// <summary>
-    /// Gets or sets the event store whose outbox the facts are appended to.
+    /// Gets or sets the event store whose outbox the facts are appended to, for what no route claims.
     /// </summary>
-    [Required]
-    [Description("The event store of the Chronicle whose outbox the facts are appended to. It is the one the link to the operator carries.")]
+    [Description("The event store of the Chronicle whose outbox the facts no route claims are appended to. It is the one the link to the operator carries. May be empty when every event store has a route.")]
     public string EventStore { get; set; } = string.Empty;
 
     /// <summary>
@@ -39,4 +42,57 @@ public class UnderstudyReporting
     /// </summary>
     [Description("The audience the facts are addressed to, when the Chronicle's outbox is shared by more than one reader. Empty addresses no one in particular.")]
     public string OperatorAudience { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the routes that send what is about some event stores to the outbox of another.
+    /// </summary>
+    [Description("Routes for a Chronicle that holds the event stores of more than one product: what is about the event stores of a route is appended to that route's outbox and its requests are read from its inbox. A backup of an event store no route names is reported to the destination above.")]
+    public IList<UnderstudyReportRoute> Routes { get; set; } = [];
+
+    /// <summary>
+    /// Gets the destination that reports what is about an event store.
+    /// </summary>
+    /// <param name="eventStore">The event store a backup belongs to, or empty when the fact is about none.</param>
+    /// <returns>The destinations: one for an event store, every distinct one otherwise.</returns>
+    public IReadOnlyList<ReportDestination> DestinationsFor(string? eventStore)
+    {
+        if (!string.IsNullOrEmpty(eventStore) && eventStore != "_")
+        {
+            var route = Routes.FirstOrDefault(candidate => candidate.EventStores.Contains(eventStore, StringComparer.Ordinal));
+            if (route is not null)
+            {
+                return [route.ToDestination()];
+            }
+
+            return string.IsNullOrWhiteSpace(EventStore) ? [] : [Default()];
+        }
+
+        return All();
+    }
+
+    /// <summary>
+    /// Gets every distinct destination.
+    /// </summary>
+    /// <returns>The destinations.</returns>
+    public IReadOnlyList<ReportDestination> All()
+    {
+        var destinations = new List<ReportDestination>();
+        if (!string.IsNullOrWhiteSpace(EventStore))
+        {
+            destinations.Add(Default());
+        }
+
+        foreach (var route in Routes)
+        {
+            var destination = route.ToDestination();
+            if (!destinations.Contains(destination))
+            {
+                destinations.Add(destination);
+            }
+        }
+
+        return destinations;
+    }
+
+    ReportDestination Default() => new(EventStore, string.IsNullOrWhiteSpace(Namespace) ? "Default" : Namespace, OperatorAudience, InboxSequence, TransferHost);
 }

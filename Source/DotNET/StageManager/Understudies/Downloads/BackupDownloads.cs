@@ -62,14 +62,42 @@ public class BackupDownloads(
     }
 
     /// <summary>
-    /// Answers the requests waiting for an Understudy.
+    /// Gets whether a backup may be sent to a destination: it is of an event store the destination's product owns. A backup of no event store, such as a cluster
+    /// database, belongs to the default destination only.
+    /// </summary>
+    /// <param name="reporting">The reporting of the Understudy.</param>
+    /// <param name="destination">The destination the request came from.</param>
+    /// <param name="entry">The backup.</param>
+    /// <returns>True when the destination may be sent the backup.</returns>
+    public static bool Owns(UnderstudyReporting reporting, ReportDestination destination, CatalogEntry entry)
+    {
+        var eventStore = entry.Manifest.EventStore;
+        var routed = reporting.Routes.FirstOrDefault(route => string.Equals(route.EventStore, destination.EventStore, StringComparison.Ordinal) && route.EventStores.Contains(eventStore ?? string.Empty, StringComparer.Ordinal));
+        if (routed is not null)
+        {
+            return true;
+        }
+
+        // Not a route's: the default destination owns what no route claims.
+        var claimedByARoute = !string.IsNullOrEmpty(eventStore) && reporting.Routes.ToList().Exists(route => route.EventStores.Contains(eventStore, StringComparer.Ordinal));
+        return !claimedByARoute && string.Equals(destination.EventStore, reporting.EventStore, StringComparison.Ordinal) && string.Equals(destination.InboxSequence, reporting.InboxSequence, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Answers the requests waiting for an Understudy, in the inbox of every destination that reads them.
     /// </summary>
     /// <param name="understudy">The Understudy.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The number of files sent.</returns>
     public async Task<int> ServeAsync(Understudy understudy, CancellationToken cancellationToken)
     {
-        if (understudy.Spec.Reporting is not { InboxSequence.Length: > 0, TransferHost.Length: > 0 } reporting || string.IsNullOrWhiteSpace(reporting.EventStore))
+        if (understudy.Spec.Reporting is not { } reporting)
+        {
+            return 0;
+        }
+
+        var destinations = reporting.All().Where(destination => destination.InboxSequence.Length > 0 && destination.TransferHost.Length > 0).ToList();
+        if (destinations.Count == 0)
         {
             return 0;
         }
@@ -83,12 +111,6 @@ public class BackupDownloads(
         }
 
         understudy.Status ??= new();
-        var pending = await inbox.ReadAsync(connection, reporting.EventStore, string.IsNullOrWhiteSpace(reporting.Namespace) ? "Default" : reporting.Namespace, reporting.InboxSequence, understudy.Status.LastRequestSequence, cancellationToken);
-        if (pending.Count == 0)
-        {
-            return 0;
-        }
-
         var settings = await reconciler.SettingsAsync(@namespace, understudy.Spec.Storage, cancellationToken);
         if (settings.Settings is null)
         {
@@ -100,29 +122,40 @@ public class BackupDownloads(
         try
         {
             var sent = 0;
+            var changed = false;
             IReadOnlyList<CatalogEntry>? catalog = null;
-            foreach (var download in pending)
+            foreach (var destination in destinations)
             {
-                var now = time.GetUtcNow();
-                if (AddressOf(download.Request, name, reporting.TransferHost, now) is not { } address)
+                var after = CursorOf(understudy.Status, reporting, destination);
+                var pending = await inbox.ReadAsync(connection, destination.EventStore, destination.Namespace, destination.InboxSequence, after, cancellationToken);
+                foreach (var download in pending)
                 {
-                    logger.DownloadIgnored(name, download.Sequence);
-                }
-                else
-                {
-                    catalog ??= await new BackupCatalog(storage).ListAsync(name, understudy.Spec.ToRetentionPolicy(), now, cancellationToken);
-                    if (await SendAsync(storage, catalog, download.Request, address, cancellationToken))
+                    var now = time.GetUtcNow();
+                    if (AddressOf(download.Request, name, destination.TransferHost, now) is not { } address)
                     {
-                        sent++;
-                        await reporter.BackupDownloadedAsync(understudy, name, download.Request.BackupId.Value, download.Request.File, download.Request.TransferId, time.GetUtcNow(), cancellationToken);
+                        logger.DownloadIgnored(name, download.Sequence);
                     }
-                }
+                    else
+                    {
+                        catalog ??= await new BackupCatalog(storage).ListAsync(name, understudy.Spec.ToRetentionPolicy(), now, cancellationToken);
+                        if (await SendAsync(storage, catalog, download.Request, reporting, destination, address, cancellationToken))
+                        {
+                            sent++;
+                            await reporter.BackupDownloadedAsync(understudy, name, download.Request.BackupId.Value, download.Request.File, download.Request.TransferId, time.GetUtcNow(), cancellationToken);
+                        }
+                    }
 
-                // A request is answered once, whatever came of it: Direct asks again with a new transfer, and a stale one would only be refused.
-                understudy.Status.LastRequestSequence = download.Sequence;
+                    // A request is answered once, whatever came of it: Direct asks again with a new transfer, and a stale one would only be refused.
+                    Advance(understudy.Status, reporting, destination, download.Sequence);
+                    changed = true;
+                }
             }
 
-            await cluster.UpdateStatusAsync(understudy, cancellationToken);
+            if (changed)
+            {
+                await cluster.UpdateStatusAsync(understudy, cancellationToken);
+            }
+
             return sent;
         }
         finally
@@ -131,9 +164,41 @@ public class BackupDownloads(
         }
     }
 
-    async Task<bool> SendAsync(IObjectStorage storage, IReadOnlyList<CatalogEntry> catalog, BackupDownloadRequested request, Uri address, CancellationToken cancellationToken)
+    static bool IsDefault(UnderstudyReporting reporting, ReportDestination destination) =>
+        string.Equals(destination.EventStore, reporting.EventStore, StringComparison.Ordinal) &&
+        string.Equals(destination.InboxSequence, reporting.InboxSequence, StringComparison.Ordinal);
+
+    static long CursorOf(UnderstudyStatus status, UnderstudyReporting reporting, ReportDestination destination)
+    {
+        if (IsDefault(reporting, destination))
+        {
+            return status.LastRequestSequence;
+        }
+
+        return status.LastRequestSequences.TryGetValue(destination.EventStore, out var last) ? last : 0;
+    }
+
+    static void Advance(UnderstudyStatus status, UnderstudyReporting reporting, ReportDestination destination, long sequence)
+    {
+        if (IsDefault(reporting, destination))
+        {
+            status.LastRequestSequence = sequence;
+        }
+        else
+        {
+            status.LastRequestSequences[destination.EventStore] = sequence;
+        }
+    }
+
+    async Task<bool> SendAsync(IObjectStorage storage, IReadOnlyList<CatalogEntry> catalog, BackupDownloadRequested request, UnderstudyReporting reporting, ReportDestination destination, Uri address, CancellationToken cancellationToken)
     {
         var entry = catalog.FirstOrDefault(candidate => UnderstudyReporter.BackupIdOf(candidate) == request.BackupId.Value);
+        if (entry is not null && !Owns(reporting, destination, entry))
+        {
+            // A product may only be sent what its own event stores hold. Its request cannot name another product's backup.
+            entry = null;
+        }
+
         var file = entry?.Manifest.Entries.FirstOrDefault(item => string.Equals(item.File, request.File, StringComparison.Ordinal));
         if (entry is null || file is null)
         {

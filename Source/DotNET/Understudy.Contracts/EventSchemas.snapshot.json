@@ -86,6 +86,29 @@
     ],
     "title": "BackupFailed"
   },
+  "BackupFilesListed:1": {
+    "type": "object",
+    "properties": {
+      "production": {
+        "type": "string"
+      },
+      "backupId": {
+        "type": "string"
+      },
+      "files": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "production",
+      "backupId",
+      "files"
+    ],
+    "title": "BackupFilesListed"
+  },
   "UnderstudyBackupTaken:1": {
     "type": "object",
     "properties": {
@@ -114,16 +137,6 @@
       "sizeBytes": {
         "type": "integer",
         "format": "int64"
-      },
-      "files": {
-        "type": [
-          "array",
-          "null"
-        ],
-        "items": {
-          "type": "string"
-        },
-        "default": null
       }
     },
     "required": [

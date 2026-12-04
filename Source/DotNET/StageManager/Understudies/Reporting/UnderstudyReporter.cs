@@ -42,10 +42,11 @@ public class UnderstudyReporter(IEnumerable<IUnderstudyEventSink> sinks, Underst
             manifest.Namespace ?? string.Empty,
             manifest.TakenAt,
             manifest.Entries.Select(item => item.Type.ToString()).Distinct(StringComparer.Ordinal).ToList(),
-            manifest.Entries.Sum(item => item.SizeBytes),
-            manifest.Entries.Select(item => item.File).ToList());
+            manifest.Entries.Sum(item => item.SizeBytes));
 
         await PublishAsync(understudy, new($"UnderstudyBackupTaken:{id}", nameof(UnderstudyBackupTaken), payload, false), cancellationToken);
+        var files = new BackupFilesListed(manifest.Production, id, manifest.Entries.Select(item => item.File).ToList());
+        await PublishAsync(understudy, new($"BackupFilesListed:{id}", nameof(BackupFilesListed), files, false), cancellationToken);
         metrics.CountRun(manifest.Production, kind, "taken");
     }
 

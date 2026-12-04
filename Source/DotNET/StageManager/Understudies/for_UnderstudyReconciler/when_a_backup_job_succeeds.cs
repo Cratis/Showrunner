@@ -37,7 +37,8 @@ public class when_a_backup_job_succeeds : an_understudy_reconciliation
         [$"ledger/Studio/acme/{BackupLayout.FormatTakenAt(_started.AddSeconds(5))}", $"ledger/_/_/{BackupLayout.FormatTakenAt(_started.AddSeconds(6))}"]);
     [Fact] void should_say_what_the_run_holds() => _sink.Payloads<UnderstudyBackupTaken>().Single(taken => taken.Namespace == "acme").Types.ShouldContainOnly(["Events", "ReadModels"]);
     [Fact] void should_leave_the_scope_empty_when_it_does_not_apply() => _sink.Payloads<UnderstudyBackupTaken>().Single(taken => taken.EventStore.Length == 0).Namespace.Length.ShouldEqual(0);
-    [Fact] void should_give_each_fact_a_stable_id() => _sink.Facts.Select(fact => fact.Id).ShouldContainOnly([$"UnderstudyBackupTaken:ledger/Studio/acme/{BackupLayout.FormatTakenAt(_started.AddSeconds(5))}", $"UnderstudyBackupTaken:ledger/_/_/{BackupLayout.FormatTakenAt(_started.AddSeconds(6))}"]);
+    [Fact] void should_give_each_fact_a_stable_id() => _sink.Facts.Select(fact => fact.Id).ShouldContainOnly([$"UnderstudyBackupTaken:ledger/Studio/acme/{BackupLayout.FormatTakenAt(_started.AddSeconds(5))}", $"BackupFilesListed:ledger/Studio/acme/{BackupLayout.FormatTakenAt(_started.AddSeconds(5))}", $"UnderstudyBackupTaken:ledger/_/_/{BackupLayout.FormatTakenAt(_started.AddSeconds(6))}", $"BackupFilesListed:ledger/_/_/{BackupLayout.FormatTakenAt(_started.AddSeconds(6))}"]);
+    [Fact] void should_list_the_files_of_each_run() => _sink.Payloads<BackupFilesListed>().Single(listed => listed.BackupId.Value.Contains("/Studio/acme/", StringComparison.Ordinal)).Files.ShouldContainOnly(["Events.archive.gz", "ReadModels.archive.gz"]);
     [Fact] void should_remember_that_it_reported_the_job() => _understudy.Status.ReportedJobs.ShouldContainOnly(["ledger-backups-backup-1"]);
 }
 #endif

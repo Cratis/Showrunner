@@ -89,6 +89,7 @@ public static class UnderstudyJobRunner
         Bucket = spec.Bucket,
         PathStyle = spec.PathStyle,
         BlobServiceUrl = spec.BlobServiceUrl,
+        Prefix = spec.Prefix,
         VolumePath = UnderstudyJobEnvironment.VolumePath,
         AccessKey = environment.GetValueOrDefault(prefix + UnderstudyJobEnvironment.AccessKey) ?? string.Empty,
         SecretKey = environment.GetValueOrDefault(prefix + UnderstudyJobEnvironment.SecretKey) ?? string.Empty,

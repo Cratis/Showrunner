@@ -64,6 +64,19 @@ public static partial class UnderstudyValidator
         string.Equals(first.Bucket, second.Bucket, StringComparison.Ordinal) &&
         string.Equals(first.VolumeClaimName, second.VolumeClaimName, StringComparison.Ordinal);
 
+    static bool PrefixProblem(string prefix)
+    {
+        try
+        {
+            PrefixedObjectStorage.Normalize(prefix);
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return true;
+        }
+    }
+
     static bool IsCron(string schedule) => !string.IsNullOrWhiteSpace(schedule) && CronPattern.IsMatch(schedule.Trim());
 
     static IEnumerable<UnderstudyProblem> ValidateStorage(string path, UnderstudyStorage storage)
@@ -72,6 +85,11 @@ public static partial class UnderstudyValidator
         {
             yield return new("UnsupportedProvider", $"{path}.provider '{storage.Provider}' is not supported. Use S3, AzureBlob or Volume.");
             yield break;
+        }
+
+        if (PrefixProblem(storage.Prefix))
+        {
+            yield return new("PrefixInvalid", $"{path}.prefix must be a plain folder such as understudy/, with no empty, '.' or '..' segments.");
         }
 
         if (string.Equals(storage.Provider, ObjectStorageProviders.Volume, StringComparison.Ordinal))

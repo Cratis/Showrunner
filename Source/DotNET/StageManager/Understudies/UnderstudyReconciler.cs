@@ -207,6 +207,7 @@ public class UnderstudyReconciler(
         Bucket = spec.Bucket,
         PathStyle = spec.PathStyle,
         BlobServiceUrl = spec.BlobServiceUrl,
+        Prefix = spec.Prefix,
         VolumePath = UnderstudyJobEnvironment.VolumePath
     };
 

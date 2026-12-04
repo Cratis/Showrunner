@@ -55,6 +55,12 @@ public class UnderstudyStorage
     public string Bucket { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the prefix inside the bucket that the Understudy is confined to.
+    /// </summary>
+    [Description("A folder inside the bucket or volume, such as understudy/. The Understudy writes, lists, prunes and expires only under it, so a bucket that already holds backups made another way is left alone. Set it whenever the bucket is shared. Empty means the whole bucket.")]
+    public string Prefix { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets whether the bucket is addressed in the path rather than the host name.
     /// </summary>
     [Description("S3: address the bucket in the path instead of the host name. MinIO and most self-hosted providers need it.")]

@@ -22,6 +22,7 @@ public sealed class S3ObjectStorage : IObjectStorage, IDisposable
 
     readonly AmazonS3Client _client;
     readonly string _bucket;
+    readonly string _expiryPrefix;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="S3ObjectStorage"/> class.
@@ -30,6 +31,9 @@ public sealed class S3ObjectStorage : IObjectStorage, IDisposable
     public S3ObjectStorage(ObjectStorageSettings settings)
     {
         _bucket = settings.Bucket;
+
+        // The expiry rule covers only what the Understudy owns. A bucket shared with other backups must never have them expire with ours.
+        _expiryPrefix = PrefixedObjectStorage.Normalize(settings.Prefix);
         var config = new AmazonS3Config
         {
             ForcePathStyle = settings.PathStyle,
@@ -122,7 +126,7 @@ public sealed class S3ObjectStorage : IObjectStorage, IDisposable
         {
             Id = ExpiryRuleId,
             Status = LifecycleRuleStatus.Enabled,
-            Filter = new LifecycleFilter { LifecycleFilterPredicate = new LifecyclePrefixPredicate { Prefix = string.Empty } },
+            Filter = new LifecycleFilter { LifecycleFilterPredicate = new LifecyclePrefixPredicate { Prefix = _expiryPrefix } },
             Expiration = new LifecycleRuleExpiration { Days = days }
         });
 

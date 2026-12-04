@@ -27,4 +27,9 @@ public static class UnderstudyJobKinds
     /// Take a snapshot of the whole Vault, encrypted to the customer's certificate.
     /// </summary>
     public const string VaultSnapshot = "vault-snapshot";
+
+    /// <summary>
+    /// Copy the archives of the rolling backup script that preceded the Understudy into the Understudy's layout, once.
+    /// </summary>
+    public const string ImportLegacy = "import-legacy";
 }

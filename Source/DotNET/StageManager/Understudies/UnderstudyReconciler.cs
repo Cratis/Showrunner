@@ -4,6 +4,7 @@
 using Cratis.DependencyInjection;
 using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
+using Cratis.Showrunner.StageManager.Understudies.Import;
 using Cratis.Showrunner.StageManager.Understudies.Jobs;
 using Cratis.Showrunner.StageManager.Understudies.Keys;
 using Cratis.Showrunner.StageManager.Understudies.Reporting;
@@ -48,6 +49,38 @@ public class UnderstudyReconciler(
         await cluster.UpdateStatusAsync(understudy, cancellationToken);
         logger.UnderstudyPhase(understudy.Metadata.NamespaceProperty, understudy.Metadata.Name, status.Phase);
         return status.Phase;
+    }
+
+    /// <summary>
+    /// Reads the credentials a storage needs from its Secret and builds its settings.
+    /// </summary>
+    /// <param name="namespace">The namespace of the Secret.</param>
+    /// <param name="spec">The spec of the storage.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The settings, or what is missing from the Secret.</returns>
+    internal async Task<(ObjectStorageSettings? Settings, string? Missing)> SettingsAsync(string @namespace, UnderstudyStorage spec, CancellationToken cancellationToken)
+    {
+        async Task<string?> ValueAsync(string key) => await cluster.GetSecretValueAsync(@namespace, spec.CredentialsSecretName, key, cancellationToken);
+
+        switch (spec.Provider)
+        {
+            case ObjectStorageProviders.S3:
+                var accessKey = await ValueAsync(UnderstudyStorage.AccessKeyKey);
+                var secretKey = await ValueAsync(UnderstudyStorage.SecretKeyKey);
+                return accessKey is null || secretKey is null
+                    ? (null, $"The Secret '{spec.CredentialsSecretName}' must hold the keys '{UnderstudyStorage.AccessKeyKey}' and '{UnderstudyStorage.SecretKeyKey}'.")
+                    : (Settings(spec) with { AccessKey = accessKey, SecretKey = secretKey }, null);
+
+            case ObjectStorageProviders.AzureBlob:
+                var account = await ValueAsync(UnderstudyStorage.AccountNameKey);
+                var key = await ValueAsync(UnderstudyStorage.AccountKeyKey);
+                return account is null || key is null
+                    ? (null, $"The Secret '{spec.CredentialsSecretName}' must hold the keys '{UnderstudyStorage.AccountNameKey}' and '{UnderstudyStorage.AccountKeyKey}'.")
+                    : (Settings(spec) with { AccountName = account, AccountKey = key }, null);
+
+            default:
+                return (Settings(spec), null);
+        }
     }
 
     static IReadOnlyList<LastBackupStatus> LastBackupsOf(IEnumerable<CatalogEntry> entries)
@@ -102,7 +135,7 @@ public class UnderstudyReconciler(
 
         status.Set(UnderstudyConditions.SpecValid, true, "Valid", "The spec is valid.");
         var @namespace = understudy.Metadata.NamespaceProperty;
-        var production = await cluster.GetProductionAsync(@namespace, understudy.Spec.ProductionRef, cancellationToken);
+        var production = understudy.Spec.Target?.ToProduction(@namespace) ?? await cluster.GetProductionAsync(@namespace, understudy.Spec.ProductionRef, cancellationToken);
         if (production is null)
         {
             status.Set(UnderstudyConditions.ProductionFound, false, "ProductionNotFound", $"The Production '{understudy.Spec.ProductionRef}' does not exist in this namespace.");
@@ -134,6 +167,12 @@ public class UnderstudyReconciler(
         var keysReady = await PrepareKeysAsync(understudy, production, status, keyCatalogs, cancellationToken);
 
         await cluster.ApplyAsync(UnderstudyWorkload.BackupCronJob(understudy, production, options), cancellationToken);
+        if (understudy.Spec.LegacyImport is not null)
+        {
+            // Created once and kept: its existence is what makes the import run only once. Delete the Job to run it again.
+            await cluster.TryCreateAsync(UnderstudyWorkload.LegacyImportJob(understudy, production, options), cancellationToken);
+        }
+
         if (keysReady)
         {
             await cluster.ApplyAsync(UnderstudyWorkload.KeysCronJob(understudy, production, options), cancellationToken);
@@ -174,31 +213,6 @@ public class UnderstudyReconciler(
         status.End(PhaseOf(degraded, last.Count));
     }
 
-    async Task<(ObjectStorageSettings? Settings, string? Missing)> SettingsAsync(string @namespace, UnderstudyStorage spec, CancellationToken cancellationToken)
-    {
-        async Task<string?> ValueAsync(string key) => await cluster.GetSecretValueAsync(@namespace, spec.CredentialsSecretName, key, cancellationToken);
-
-        switch (spec.Provider)
-        {
-            case ObjectStorageProviders.S3:
-                var accessKey = await ValueAsync(UnderstudyStorage.AccessKeyKey);
-                var secretKey = await ValueAsync(UnderstudyStorage.SecretKeyKey);
-                return accessKey is null || secretKey is null
-                    ? (null, $"The Secret '{spec.CredentialsSecretName}' must hold the keys '{UnderstudyStorage.AccessKeyKey}' and '{UnderstudyStorage.SecretKeyKey}'.")
-                    : (Settings(spec) with { AccessKey = accessKey, SecretKey = secretKey }, null);
-
-            case ObjectStorageProviders.AzureBlob:
-                var account = await ValueAsync(UnderstudyStorage.AccountNameKey);
-                var key = await ValueAsync(UnderstudyStorage.AccountKeyKey);
-                return account is null || key is null
-                    ? (null, $"The Secret '{spec.CredentialsSecretName}' must hold the keys '{UnderstudyStorage.AccountNameKey}' and '{UnderstudyStorage.AccountKeyKey}'.")
-                    : (Settings(spec) with { AccountName = account, AccountKey = key }, null);
-
-            default:
-                return (Settings(spec), null);
-        }
-    }
-
     ObjectStorageSettings Settings(UnderstudyStorage spec) => new()
     {
         Provider = spec.Provider,
@@ -207,6 +221,7 @@ public class UnderstudyReconciler(
         Bucket = spec.Bucket,
         PathStyle = spec.PathStyle,
         BlobServiceUrl = spec.BlobServiceUrl,
+        Prefix = spec.Prefix,
         VolumePath = UnderstudyJobEnvironment.VolumePath
     };
 
@@ -251,7 +266,7 @@ public class UnderstudyReconciler(
                 status.Set(UnderstudyConditions.LifecycleEnforced, false, applied ? "NotReadBack" : "NotSupported", $"The {storage.Provider} provider does not show an expiry rule of {days} days. Retention then depends on the backup job running.");
             }
 
-            var production = understudy.Spec.ProductionRef;
+            var production = understudy.Spec.NameOfProduction();
             catalog.AddRange(await new BackupCatalog(storage).ListAsync(production, understudy.Spec.ToRetentionPolicy(), time.GetUtcNow(), cancellationToken));
             await using var plan = await storage.OpenReadAsync(PlanReport.KeyOf(production), cancellationToken);
             return (true, plan is null ? [] : PlanReport.FromJson(plan).Unclaimed);
@@ -325,7 +340,7 @@ public class UnderstudyReconciler(
             status.Set(UnderstudyConditions.KeyBackupsReady, check.Holds, check.Reason, check.Message);
             if (check.Holds)
             {
-                catalog.AddRange(await new BackupCatalog(storage).ListAsync(understudy.Spec.ProductionRef, understudy.Spec.ToRetentionPolicy() with { MaxAgeDays = keys.MaxAgeDays }, time.GetUtcNow(), cancellationToken));
+                catalog.AddRange(await new BackupCatalog(storage).ListAsync(understudy.Spec.NameOfProduction(), understudy.Spec.ToRetentionPolicy() with { MaxAgeDays = keys.MaxAgeDays }, time.GetUtcNow(), cancellationToken));
             }
 
             return check.Holds;
@@ -369,7 +384,24 @@ public class UnderstudyReconciler(
         foreach (var job in jobs.Where(job => !reported.Contains(job.Metadata.Name)))
         {
             var kind = KindOf(job);
-            if (job.Status.Succeeded > 0)
+            try
+            {
+            if (job.Status.Succeeded > 0 && kind == UnderstudyJobKinds.ImportLegacy)
+            {
+                // Imported runs carry the time the old script took them, not the time of this job, so they are found by what marks them.
+                var imported = data.Where(entry => entry.Manifest.ChronicleVersion == LegacyBackupImporter.ImportedVersion).ToList();
+                if (imported.Count == 0)
+                {
+                    // The catalog this pass read may predate the end of the job. Look again on the next pass.
+                    continue;
+                }
+
+                foreach (var entry in imported)
+                {
+                    await reporter.BackupTakenAsync(understudy, entry, kind, cancellationToken);
+                }
+            }
+            else if (job.Status.Succeeded > 0)
             {
                 var started = new DateTimeOffset(DateTime.SpecifyKind(job.Status.StartTime ?? DateTime.UnixEpoch, DateTimeKind.Utc), TimeSpan.Zero);
                 var finished = FinishedAt(job);
@@ -384,6 +416,13 @@ public class UnderstudyReconciler(
                 var condition = job.Status.Conditions?.FirstOrDefault(item => item.Type == "Failed");
                 var reason = $"The {kind} job failed ({condition?.Reason ?? "Failed"}). See the log of its pod.";
                 await reporter.BackupFailedAsync(understudy, production.Metadata.Name, job.Metadata.Name, kind, FinishedAt(job), reason, cancellationToken);
+            }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // A sink that cannot be reached must not stop the status from being written. The job stays unreported, so the next pass publishes it again.
+                logger.ReportingFailed(understudy.Metadata.NamespaceProperty, understudy.Metadata.Name, job.Metadata.Name, exception.GetType().Name);
+                continue;
             }
 
             reported.Add(job.Metadata.Name);

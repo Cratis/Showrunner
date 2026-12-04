@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
+using Cratis.Showrunner.StageManager.Understudies.Reporting;
 
 namespace Cratis.Showrunner.StageManager.Understudies;
 
@@ -18,9 +19,14 @@ public class UnderstudySpec
     /// <summary>
     /// Gets or sets the name of the Production to back up.
     /// </summary>
-    [Required]
-    [Description("The name of the Production to back up, in the namespace of the Understudy.")]
+    [Description("The name of the Production to back up, in the namespace of the Understudy. Give this or target, not both.")]
     public string ProductionRef { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets a Chronicle that Stage Manager does not run, to back up instead of a Production.
+    /// </summary>
+    [Description("A Chronicle that Stage Manager does not run, backed up instead of a Production. Give this or productionRef, not both.")]
+    public UnderstudyTarget? Target { get; set; }
 
     /// <summary>
     /// Gets or sets the cron schedule of the database backups.
@@ -65,6 +71,18 @@ public class UnderstudySpec
     public UnderstudyKeys? Keys { get; set; }
 
     /// <summary>
+    /// Gets or sets where the facts of the backups are published for the operator of the product.
+    /// </summary>
+    [Description("Where the facts of the backups (taken, failed, downloaded, restored) are appended, so the Chronicle's link to the operator carries them. Absent means they are only Kubernetes events and metrics.")]
+    public UnderstudyReporting? Reporting { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the archives of the rolling backup script that preceded the Understudy are, to be imported once.
+    /// </summary>
+    [Description("Where the archives of the rolling backup script that preceded this Understudy are. They are copied into the Understudy's layout once, verified, and reported like any backup. The originals are never changed. Remove it when the import has completed.")]
+    public UnderstudyLegacyImport? LegacyImport { get; set; }
+
+    /// <summary>
     /// Gets or sets the image of the job that takes the backups.
     /// </summary>
     [Description("The image of the job that takes the backups. Defaults to the Understudy image of the operator's release.")]
@@ -81,6 +99,12 @@ public class UnderstudySpec
     /// </summary>
     [Description("Pause the scheduled backups.")]
     public bool Suspend { get; set; }
+
+    /// <summary>
+    /// Gets the name the backups are filed under: the name of the target, or of the Production.
+    /// </summary>
+    /// <returns>The name.</returns>
+    public string NameOfProduction() => Target?.Name ?? ProductionRef;
 
     /// <summary>
     /// Gets the retention policy the spec asks for.

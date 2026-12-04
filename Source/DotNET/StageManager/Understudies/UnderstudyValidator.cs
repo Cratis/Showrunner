@@ -22,9 +22,20 @@ public static partial class UnderstudyValidator
     public static IReadOnlyList<UnderstudyProblem> Validate(UnderstudySpec spec)
     {
         var problems = new List<UnderstudyProblem>();
-        if (string.IsNullOrWhiteSpace(spec.ProductionRef))
+        var hasRef = !string.IsNullOrWhiteSpace(spec.ProductionRef);
+        if (!hasRef && spec.Target is null)
         {
-            problems.Add(new("ProductionRefMissing", "productionRef names no Production."));
+            problems.Add(new("ProductionRefMissing", "productionRef names no Production, and no target is given."));
+        }
+
+        if (hasRef && spec.Target is not null)
+        {
+            problems.Add(new("ProductionAndTarget", "Give productionRef or target, not both."));
+        }
+
+        if (spec.Target is { } target && (string.IsNullOrWhiteSpace(target.Name) || string.IsNullOrWhiteSpace(target.ChronicleConnectionSecretName) || string.IsNullOrWhiteSpace(target.DatabaseConnectionSecretName)))
+        {
+            problems.Add(new("TargetIncomplete", "target needs a name, chronicleConnectionSecretName and databaseConnectionSecretName."));
         }
 
         if (!IsCron(spec.Schedule))
@@ -44,6 +55,15 @@ public static partial class UnderstudyValidator
         }
 
         problems.AddRange(ValidateStorage("storage", spec.Storage));
+        if (spec.LegacyImport is { } legacy)
+        {
+            problems.AddRange(ValidateStorage("legacyImport.storage", legacy.Storage));
+            if (SameBucket(spec.Storage, legacy.Storage) && PrefixedObjectStorage.Normalize(spec.Storage.Prefix).Length == 0)
+            {
+                problems.Add(new("LegacyBucketNeedsPrefix", "legacyImport.storage is the bucket of the data backups. Give storage a prefix, so the pruner and the expiry rule can reach nothing but the Understudy's own backups."));
+            }
+        }
+
         if (spec.Keys is { } keys)
         {
             problems.AddRange(ValidateKeys(spec, keys));
@@ -64,6 +84,19 @@ public static partial class UnderstudyValidator
         string.Equals(first.Bucket, second.Bucket, StringComparison.Ordinal) &&
         string.Equals(first.VolumeClaimName, second.VolumeClaimName, StringComparison.Ordinal);
 
+    static bool PrefixProblem(string prefix)
+    {
+        try
+        {
+            PrefixedObjectStorage.Normalize(prefix);
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return true;
+        }
+    }
+
     static bool IsCron(string schedule) => !string.IsNullOrWhiteSpace(schedule) && CronPattern.IsMatch(schedule.Trim());
 
     static IEnumerable<UnderstudyProblem> ValidateStorage(string path, UnderstudyStorage storage)
@@ -72,6 +105,11 @@ public static partial class UnderstudyValidator
         {
             yield return new("UnsupportedProvider", $"{path}.provider '{storage.Provider}' is not supported. Use S3, AzureBlob or Volume.");
             yield break;
+        }
+
+        if (PrefixProblem(storage.Prefix))
+        {
+            yield return new("PrefixInvalid", $"{path}.prefix must be a plain folder such as understudy/, with no empty, '.' or '..' segments.");
         }
 
         if (string.Equals(storage.Provider, ObjectStorageProviders.Volume, StringComparison.Ordinal))

@@ -32,7 +32,7 @@ public static partial class UnderstudyLogMessages
     [LoggerMessage(LogLevel.Information, "Backed up the keys of {Production}/{EventStore}/{Namespace}")]
     internal static partial void KeysBackedUp(this ILogger logger, string production, string eventStore, string @namespace);
 
-    [LoggerMessage(LogLevel.Error, "The job kind '{Kind}' is not supported. Use backup, keys or vault-snapshot")]
+    [LoggerMessage(LogLevel.Error, "The job kind '{Kind}' is not supported. Use backup, keys, vault-snapshot or import-legacy")]
     internal static partial void JobKindNotSupported(this ILogger logger, string kind);
 
     [LoggerMessage(LogLevel.Error, "The {Kind} job failed ({Type}): {Message}")]
@@ -40,6 +40,30 @@ public static partial class UnderstudyLogMessages
 
     [LoggerMessage(LogLevel.Warning, "The metrics endpoint could not listen on port {Port} ({Type}); metrics are not served")]
     internal static partial void MetricsEndpointNotStarted(this ILogger logger, int port, string type);
+
+    [LoggerMessage(LogLevel.Error, "The legacy archive of scope {Scope} in slot {Slot} was not imported ({Type}): {Message}")]
+    internal static partial void LegacyArchiveNotImported(this ILogger logger, string scope, string slot, string type, string message);
+
+    [LoggerMessage(LogLevel.Information, "Imported the legacy backups of {Production}: {Imported} run(s) written, {Already} already there, {NotKept} not kept by retention, {Problems} problem(s)")]
+    internal static partial void LegacyImportFinished(this ILogger logger, string production, int imported, int already, int notKept, int problems);
+
+    [LoggerMessage(LogLevel.Warning, "The outcome of job {Job} of Understudy {Namespace}/{Understudy} could not be published ({Type}); it is tried again on the next pass")]
+    internal static partial void ReportingFailed(this ILogger logger, string @namespace, string understudy, string job, string type);
+
+    [LoggerMessage(LogLevel.Information, "Appended {Fact} to the outbox")]
+    internal static partial void FactAppended(this ILogger logger, string fact);
+
+    [LoggerMessage(LogLevel.Warning, "A request for a file of {Production} at inbox position {Sequence} was ignored: it expired, is for another Production, or names an address the Understudy may not send to")]
+    internal static partial void DownloadIgnored(this ILogger logger, string production, long sequence);
+
+    [LoggerMessage(LogLevel.Warning, "A request for a file of {Production} names a backup or a file the catalog does not hold")]
+    internal static partial void DownloadNotInTheCatalog(this ILogger logger, string production);
+
+    [LoggerMessage(LogLevel.Warning, "Sending a requested file of {Production} failed ({Type})")]
+    internal static partial void DownloadFailed(this ILogger logger, string production, string type);
+
+    [LoggerMessage(LogLevel.Warning, "A pass over the requests for files failed ({Type})")]
+    internal static partial void DownloadPassFailed(this ILogger logger, string type);
 
     [LoggerMessage(LogLevel.Information, "Took the Vault snapshot of {Production}")]
     internal static partial void VaultSnapshotTaken(this ILogger logger, string production);

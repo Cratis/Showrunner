@@ -48,6 +48,10 @@ public class UnderstudyCluster(IKubernetesClient client, IClusterResources resou
         [.. await client.ListAsync<V1Job>(@namespace, labelSelector: $"{UnderstudyMetadata.UnderstudyLabel}={understudy}", cancellationToken: cancellationToken)];
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<Understudy>> ListUnderstudiesAsync(CancellationToken cancellationToken) =>
+        [.. await client.ListAsync<Understudy>(cancellationToken: cancellationToken)];
+
+    /// <inheritdoc/>
     public async Task UpdateStatusAsync(Understudy understudy, CancellationToken cancellationToken) =>
         await client.UpdateStatusAsync(understudy, cancellationToken);
 }

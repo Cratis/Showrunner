@@ -47,6 +47,18 @@ public class UnderstudyStatus
     public string LastVaultSnapshotRequest { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the sequence number of the last request for a file that was read.
+    /// </summary>
+    [Description("The sequence number in the inbox of the last request for a file of a backup that was read, so a request is answered once. For the default destination.")]
+    public long LastRequestSequence { get; set; }
+
+    /// <summary>
+    /// Gets or sets the sequence number of the last request that was read, for each destination that has its own inbox, by event store.
+    /// </summary>
+    [Description("The sequence number of the last request for a file that was read, for each route, by the event store of its outbox.")]
+    public IDictionary<string, long> LastRequestSequences { get; set; } = new Dictionary<string, long>();
+
+    /// <summary>
     /// Gets or sets the conditions that describe the resource.
     /// </summary>
     [Description("The conditions that describe the resource.")]

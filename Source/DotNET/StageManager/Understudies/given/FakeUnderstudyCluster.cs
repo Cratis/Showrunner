@@ -58,6 +58,10 @@ public class FakeUnderstudyCluster : IUnderstudyCluster
     public Task<IReadOnlyList<V1Job>> ListJobsAsync(string @namespace, string understudy, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<V1Job>>([.. Jobs.Concat(Created.OfType<V1Job>())]);
 
+    public List<Understudy> Understudies { get; } = [];
+
+    public Task<IReadOnlyList<Understudy>> ListUnderstudiesAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Understudy>>([.. Understudies]);
+
     public Task UpdateStatusAsync(Understudy understudy, CancellationToken cancellationToken)
     {
         StatusWritten = understudy;

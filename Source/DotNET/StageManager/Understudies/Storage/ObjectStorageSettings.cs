@@ -34,6 +34,11 @@ public sealed record ObjectStorageSettings
     public bool PathStyle { get; init; }
 
     /// <summary>
+    /// Gets the prefix inside the bucket or volume that everything the Understudy writes, lists, prunes and expires is confined to. Empty means the whole bucket.
+    /// </summary>
+    public string Prefix { get; init; } = string.Empty;
+
+    /// <summary>
     /// Gets the access key of an S3-compatible provider.
     /// </summary>
     public string AccessKey { get; init; } = string.Empty;

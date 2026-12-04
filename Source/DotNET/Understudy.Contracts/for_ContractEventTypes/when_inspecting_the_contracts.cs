@@ -7,7 +7,8 @@ using Cratis.Showrunner.Understudy.Contracts.Backups;
 namespace Cratis.Showrunner.Understudy.Contracts.for_ContractEventTypes;
 
 /// <summary>
-/// Stage Manager publishes what it does through the outbox of an event store, so every contract is a public event, and none claims an origin store.
+/// Stage Manager publishes what it does through the outbox of an event store, and is asked for a file of a backup through the one request it understands, so every
+/// contract is a public event, and none claims an origin store.
 /// </summary>
 public class when_inspecting_the_contracts : Specification
 {
@@ -18,9 +19,9 @@ public class when_inspecting_the_contracts : Specification
         .. typeof(UnderstudyBackupTaken).Assembly.GetTypes().Where(type => Attribute.IsDefined(type, typeof(EventTypeAttribute))),
     ];
 
-    [Fact] void should_find_the_seven_facts() => Assert.Equal(7, _eventTypes.Length);
-    [Fact] void should_name_the_facts() => Assert.Equal(
-        ["BackupDownloaded", "BackupFailed", "RehearsalFailed", "RehearsalPassed", "RestoreCompleted", "RestoreFailed", "UnderstudyBackupTaken"],
+    [Fact] void should_find_the_eight_facts_and_the_one_request() => Assert.Equal(9, _eventTypes.Length);
+    [Fact] void should_name_the_contracts() => Assert.Equal(
+        ["BackupDownloadRequested", "BackupDownloaded", "BackupFailed", "BackupFilesListed", "RehearsalFailed", "RehearsalPassed", "RestoreCompleted", "RestoreFailed", "UnderstudyBackupTaken"],
         _eventTypes.Select(type => type.Name).Order(StringComparer.Ordinal));
     [Fact] void should_publish_every_contract() => Assert.All(_eventTypes, type => Assert.True(Attribute.IsDefined(type, typeof(PublicAttribute), false), type.Name));
     [Fact] void should_not_declare_an_origin_store_on_the_assembly() => Assert.False(Attribute.IsDefined(typeof(UnderstudyBackupTaken).Assembly, typeof(EventStoreAttribute)));

@@ -1,4 +1,37 @@
 {
+  "BackupDownloadRequested:1": {
+    "type": "object",
+    "properties": {
+      "production": {
+        "type": "string"
+      },
+      "backupId": {
+        "type": "string"
+      },
+      "file": {
+        "type": "string"
+      },
+      "transferId": {
+        "type": "string"
+      },
+      "endpoint": {
+        "type": "string"
+      },
+      "expiresAt": {
+        "type": "string",
+        "format": "date-time-offset"
+      }
+    },
+    "required": [
+      "production",
+      "backupId",
+      "file",
+      "transferId",
+      "endpoint",
+      "expiresAt"
+    ],
+    "title": "BackupDownloadRequested"
+  },
   "BackupDownloaded:1": {
     "type": "object",
     "properties": {
@@ -52,6 +85,29 @@
       "reason"
     ],
     "title": "BackupFailed"
+  },
+  "BackupFilesListed:1": {
+    "type": "object",
+    "properties": {
+      "production": {
+        "type": "string"
+      },
+      "backupId": {
+        "type": "string"
+      },
+      "files": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "production",
+      "backupId",
+      "files"
+    ],
+    "title": "BackupFilesListed"
   },
   "UnderstudyBackupTaken:1": {
     "type": "object",

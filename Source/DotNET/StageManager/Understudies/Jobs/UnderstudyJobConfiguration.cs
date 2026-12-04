@@ -21,6 +21,7 @@ namespace Cratis.Showrunner.StageManager.Understudies.Jobs;
 /// <param name="KeysMaxAgeDays">How long key backups are kept.</param>
 /// <param name="VaultAddress">The address of the Vault.</param>
 /// <param name="SystemDatabaseName">The name of the database holding the System event store, or empty for Chronicle's default.</param>
+/// <param name="LegacyStorage">Where the archives of the rolling backup script are, for the import of them.</param>
 public record UnderstudyJobConfiguration(
     string Kind,
     string Production,
@@ -33,7 +34,8 @@ public record UnderstudyJobConfiguration(
     UnderstudyStorage? KeysStorage,
     int KeysMaxAgeDays,
     string VaultAddress,
-    string SystemDatabaseName = "")
+    string SystemDatabaseName = "",
+    UnderstudyStorage? LegacyStorage = null)
 {
     static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
 

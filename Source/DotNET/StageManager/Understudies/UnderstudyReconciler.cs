@@ -51,6 +51,38 @@ public class UnderstudyReconciler(
         return status.Phase;
     }
 
+    /// <summary>
+    /// Reads the credentials a storage needs from its Secret and builds its settings.
+    /// </summary>
+    /// <param name="namespace">The namespace of the Secret.</param>
+    /// <param name="spec">The spec of the storage.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The settings, or what is missing from the Secret.</returns>
+    internal async Task<(ObjectStorageSettings? Settings, string? Missing)> SettingsAsync(string @namespace, UnderstudyStorage spec, CancellationToken cancellationToken)
+    {
+        async Task<string?> ValueAsync(string key) => await cluster.GetSecretValueAsync(@namespace, spec.CredentialsSecretName, key, cancellationToken);
+
+        switch (spec.Provider)
+        {
+            case ObjectStorageProviders.S3:
+                var accessKey = await ValueAsync(UnderstudyStorage.AccessKeyKey);
+                var secretKey = await ValueAsync(UnderstudyStorage.SecretKeyKey);
+                return accessKey is null || secretKey is null
+                    ? (null, $"The Secret '{spec.CredentialsSecretName}' must hold the keys '{UnderstudyStorage.AccessKeyKey}' and '{UnderstudyStorage.SecretKeyKey}'.")
+                    : (Settings(spec) with { AccessKey = accessKey, SecretKey = secretKey }, null);
+
+            case ObjectStorageProviders.AzureBlob:
+                var account = await ValueAsync(UnderstudyStorage.AccountNameKey);
+                var key = await ValueAsync(UnderstudyStorage.AccountKeyKey);
+                return account is null || key is null
+                    ? (null, $"The Secret '{spec.CredentialsSecretName}' must hold the keys '{UnderstudyStorage.AccountNameKey}' and '{UnderstudyStorage.AccountKeyKey}'.")
+                    : (Settings(spec) with { AccountName = account, AccountKey = key }, null);
+
+            default:
+                return (Settings(spec), null);
+        }
+    }
+
     static IReadOnlyList<LastBackupStatus> LastBackupsOf(IEnumerable<CatalogEntry> entries)
     {
         var latestPerScope = entries
@@ -179,31 +211,6 @@ public class UnderstudyReconciler(
         var degraded = !healthy || !storageOk || keysRefused;
         reporter.Observe(production.Metadata.Name, last, !degraded, unclaimed.Count);
         status.End(PhaseOf(degraded, last.Count));
-    }
-
-    internal async Task<(ObjectStorageSettings? Settings, string? Missing)> SettingsAsync(string @namespace, UnderstudyStorage spec, CancellationToken cancellationToken)
-    {
-        async Task<string?> ValueAsync(string key) => await cluster.GetSecretValueAsync(@namespace, spec.CredentialsSecretName, key, cancellationToken);
-
-        switch (spec.Provider)
-        {
-            case ObjectStorageProviders.S3:
-                var accessKey = await ValueAsync(UnderstudyStorage.AccessKeyKey);
-                var secretKey = await ValueAsync(UnderstudyStorage.SecretKeyKey);
-                return accessKey is null || secretKey is null
-                    ? (null, $"The Secret '{spec.CredentialsSecretName}' must hold the keys '{UnderstudyStorage.AccessKeyKey}' and '{UnderstudyStorage.SecretKeyKey}'.")
-                    : (Settings(spec) with { AccessKey = accessKey, SecretKey = secretKey }, null);
-
-            case ObjectStorageProviders.AzureBlob:
-                var account = await ValueAsync(UnderstudyStorage.AccountNameKey);
-                var key = await ValueAsync(UnderstudyStorage.AccountKeyKey);
-                return account is null || key is null
-                    ? (null, $"The Secret '{spec.CredentialsSecretName}' must hold the keys '{UnderstudyStorage.AccountNameKey}' and '{UnderstudyStorage.AccountKeyKey}'.")
-                    : (Settings(spec) with { AccountName = account, AccountKey = key }, null);
-
-            default:
-                return (Settings(spec), null);
-        }
     }
 
     ObjectStorageSettings Settings(UnderstudyStorage spec) => new()

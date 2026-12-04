@@ -18,16 +18,19 @@ public class ChronicleUnderstudyOutboxes : IUnderstudyOutboxes
     /// <inheritdoc/>
     public async Task<IUnderstudyOutbox> OpenAsync(string connectionString, string eventStore, string @namespace, CancellationToken cancellationToken)
     {
-        var client = new ChronicleClient(new ChronicleOptions(new ChronicleConnectionString(connectionString)));
+        ChronicleClient? client = null;
         try
         {
+            client = new ChronicleClient(new ChronicleOptions(new ChronicleConnectionString(connectionString)));
             var store = await client.GetEventStore(eventStore, @namespace);
-            return new Outbox(client, store.GetEventSequence(EventSequenceId.Outbox));
+            var outbox = new Outbox(client, store.GetEventSequence(EventSequenceId.Outbox));
+            client = null;
+            return outbox;
         }
-        catch
+        finally
         {
-            client.Dispose();
-            throw;
+            // Only reached with a client when opening failed; once the outbox owns it, it is the outbox that disposes it.
+            client?.Dispose();
         }
     }
 

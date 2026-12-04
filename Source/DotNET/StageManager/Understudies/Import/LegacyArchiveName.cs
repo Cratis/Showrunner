@@ -13,6 +13,12 @@ namespace Cratis.Showrunner.StageManager.Understudies.Import;
 /// <param name="Slot">The rolling slot it fills, such as <c>hour-03</c>, or the year for an annual archive.</param>
 public partial record LegacyArchiveName(string Scope, string Slot)
 {
+    [GeneratedRegex(@"^(?<scope>[^/]+(?:/[^/]+)?)/\d{4}/(?<slot>hour-\d{2}|day-[a-z]{3}|week-\d{2}|month-\d{2})\.tgz$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex RollingSlot { get; }
+
+    [GeneratedRegex(@"^(?<scope>[^/]+(?:/[^/]+)?)/(?<year>\d{4})\.tgz$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex AnnualSlot { get; }
+
     /// <summary>
     /// Reads the key of an object.
     /// </summary>
@@ -20,19 +26,13 @@ public partial record LegacyArchiveName(string Scope, string Slot)
     /// <returns>The name, or null when the key is not a legacy archive (key sidecars, partial uploads, state files and anything else).</returns>
     public static LegacyArchiveName? From(string key)
     {
-        var rolling = RollingSlot().Match(key);
+        var rolling = RollingSlot.Match(key);
         if (rolling.Success)
         {
             return new(rolling.Groups["scope"].Value, rolling.Groups["slot"].Value);
         }
 
-        var annual = AnnualSlot().Match(key);
+        var annual = AnnualSlot.Match(key);
         return annual.Success ? new(annual.Groups["scope"].Value, annual.Groups["year"].Value) : null;
     }
-
-    [GeneratedRegex(@"^(?<scope>[^/]+(?:/[^/]+)?)/\d{4}/(?<slot>hour-\d{2}|day-[a-z]{3}|week-\d{2}|month-\d{2})\.tgz$", RegexOptions.CultureInvariant)]
-    private static partial Regex RollingSlot();
-
-    [GeneratedRegex(@"^(?<scope>[^/]+(?:/[^/]+)?)/(?<year>\d{4})\.tgz$", RegexOptions.CultureInvariant)]
-    private static partial Regex AnnualSlot();
 }

@@ -20,19 +20,3 @@ public interface IUnderstudyOutbox : IAsyncDisposable
     /// <exception cref="InvalidOperationException">Thrown when the outbox did not take the event.</exception>
     Task AppendOnceAsync(string eventSourceId, object payload, string idempotencyKey, string audience, CancellationToken cancellationToken);
 }
-
-/// <summary>
-/// Opens the outbox of an event store.
-/// </summary>
-public interface IUnderstudyOutboxes
-{
-    /// <summary>
-    /// Opens the outbox.
-    /// </summary>
-    /// <param name="connectionString">The connection string of the Chronicle. It carries credentials and is never logged.</param>
-    /// <param name="eventStore">The event store.</param>
-    /// <param name="namespace">The namespace.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The outbox, which the caller disposes.</returns>
-    Task<IUnderstudyOutbox> OpenAsync(string connectionString, string eventStore, string @namespace, CancellationToken cancellationToken);
-}

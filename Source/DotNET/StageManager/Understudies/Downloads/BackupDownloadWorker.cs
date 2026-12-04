@@ -19,16 +19,6 @@ public class BackupDownloadWorker(IUnderstudyCluster cluster, BackupDownloads do
     /// </summary>
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
 
-    /// <inheritdoc/>
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using var timer = new PeriodicTimer(Interval);
-        while (await timer.WaitForNextTickAsync(stoppingToken))
-        {
-            await PassAsync(stoppingToken);
-        }
-    }
-
     /// <summary>
     /// Makes one pass over the Understudies.
     /// </summary>
@@ -58,6 +48,16 @@ public class BackupDownloadWorker(IUnderstudyCluster cluster, BackupDownloads do
                 // One Understudy whose Chronicle cannot be reached must not keep the others from being served.
                 logger.DownloadPassFailed(exception.GetType().Name);
             }
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(Interval);
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            await PassAsync(stoppingToken);
         }
     }
 }

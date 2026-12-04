@@ -131,14 +131,14 @@ public static class UnderstudyWorkload
         var labels = UnderstudyMetadata.Create(understudy, understudy.Metadata.Name, kind).Labels;
         var volumes = new List<V1Volume> { new() { Name = WorkVolume, EmptyDir = new() { SizeLimit = new ResourceQuantity(understudy.Spec.WorkSize) } } };
         var mounts = new List<V1VolumeMount> { new() { Name = WorkVolume, MountPath = WorkPath } };
-        var storage = kind is UnderstudyJobKinds.Backup or UnderstudyJobKinds.ImportLegacy ? understudy.Spec.Storage : understudy.Spec.Keys!.Storage;
+        var storage = string.Equals(kind, UnderstudyJobKinds.Backup, StringComparison.Ordinal) || string.Equals(kind, UnderstudyJobKinds.ImportLegacy, StringComparison.Ordinal) ? understudy.Spec.Storage : understudy.Spec.Keys!.Storage;
         if (string.Equals(storage.Provider, ObjectStorageProviders.Volume, StringComparison.Ordinal))
         {
             volumes.Add(new() { Name = BackupsVolume, PersistentVolumeClaim = new() { ClaimName = storage.VolumeClaimName } });
             mounts.Add(new() { Name = BackupsVolume, MountPath = UnderstudyJobEnvironment.VolumePath });
         }
 
-        if (kind == UnderstudyJobKinds.ImportLegacy && understudy.Spec.LegacyImport is { Storage.Provider: ObjectStorageProviders.Volume } legacy)
+        if (string.Equals(kind, UnderstudyJobKinds.ImportLegacy, StringComparison.Ordinal) && understudy.Spec.LegacyImport is { } legacy && string.Equals(legacy.Storage.Provider, ObjectStorageProviders.Volume, StringComparison.Ordinal))
         {
             volumes.Add(new() { Name = LegacyVolume, PersistentVolumeClaim = new() { ClaimName = legacy.Storage.VolumeClaimName, ReadOnlyProperty = true } });
             mounts.Add(new() { Name = LegacyVolume, MountPath = UnderstudyJobEnvironment.LegacyVolumePath, ReadOnlyProperty = true });

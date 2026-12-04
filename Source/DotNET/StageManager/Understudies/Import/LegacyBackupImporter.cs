@@ -153,7 +153,7 @@ public class LegacyBackupImporter(IObjectStorage legacy, IObjectStorage destinat
         var keyFiles = 0;
         await using var source = await legacy.OpenReadAsync(key, cancellationToken) ?? throw new FileNotFoundException("The legacy archive is gone.", key);
         await using var gzip = new GZipStream(source, CompressionMode.Decompress);
-        using var tar = new TarReader(gzip);
+        await using var tar = new TarReader(gzip);
         while (await tar.GetNextEntryAsync(copyData: false, cancellationToken) is { } entry)
         {
             var name = entry.Name.StartsWith("./", StringComparison.Ordinal) ? entry.Name[2..] : entry.Name;

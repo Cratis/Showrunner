@@ -36,7 +36,7 @@ public sealed class PrefixedObjectStorage(IObjectStorage inner, string prefix) :
             return string.Empty;
         }
 
-        if (trimmed.Split('/').Any(segment => segment.Length == 0 || segment is "." or ".."))
+        if (trimmed.Split('/').Any(segment => segment.Length == 0 || string.Equals(segment, ".", StringComparison.Ordinal) || string.Equals(segment, "..", StringComparison.Ordinal)))
         {
             throw new ArgumentException("A prefix cannot hold empty, '.' or '..' segments.", nameof(prefix));
         }
@@ -80,7 +80,7 @@ public sealed class PrefixedObjectStorage(IObjectStorage inner, string prefix) :
 
     string Within(string key)
     {
-        if (key.Split('/').Any(segment => segment is ".."))
+        if (key.Split('/').Any(segment => string.Equals(segment, "..", StringComparison.Ordinal)))
         {
             throw new ArgumentException("A key cannot climb out of the prefix.", nameof(key));
         }

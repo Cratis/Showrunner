@@ -65,6 +65,12 @@ public class UnderstudySpec
     public UnderstudyKeys? Keys { get; set; }
 
     /// <summary>
+    /// Gets or sets where the archives of the rolling backup script that preceded the Understudy are, to be imported once.
+    /// </summary>
+    [Description("Where the archives of the rolling backup script that preceded this Understudy are. They are copied into the Understudy's layout once, verified, and reported like any backup. The originals are never changed. Remove it when the import has completed.")]
+    public UnderstudyLegacyImport? LegacyImport { get; set; }
+
+    /// <summary>
     /// Gets or sets the image of the job that takes the backups.
     /// </summary>
     [Description("The image of the job that takes the backups. Defaults to the Understudy image of the operator's release.")]

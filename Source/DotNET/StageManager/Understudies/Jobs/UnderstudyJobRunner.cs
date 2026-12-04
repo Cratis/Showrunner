@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Showrunner.StageManager.Understudies.Discovery;
+using Cratis.Showrunner.StageManager.Understudies.Import;
 using Cratis.Showrunner.StageManager.Understudies.Keys;
 using Cratis.Showrunner.StageManager.Understudies.Storage;
 
@@ -50,16 +51,18 @@ public static class UnderstudyJobRunner
             var configuration = UnderstudyJobConfiguration.FromJson(Required(environment, UnderstudyJobEnvironment.Configuration));
             var work = environment.GetValueOrDefault(UnderstudyJobEnvironment.WorkDirectory) ?? Path.GetTempPath();
             var factory = storages ?? new ObjectStorageFactory();
-            var directory = new ChronicleDirectory(Required(environment, UnderstudyJobEnvironment.ChronicleConnection));
 
             switch (kind)
             {
                 case UnderstudyJobKinds.Backup:
-                    return await BackupAsync(configuration, environment, factory, directory, work, loggers, cancellationToken);
+                    return await BackupAsync(configuration, environment, factory, ChronicleDirectoryOf(environment), work, loggers, cancellationToken);
 
                 case UnderstudyJobKinds.Keys:
                 case UnderstudyJobKinds.VaultSnapshot:
-                    return await KeysAsync(kind, configuration, environment, factory, directory, loggers, cancellationToken);
+                    return await KeysAsync(kind, configuration, environment, factory, ChronicleDirectoryOf(environment), loggers, cancellationToken);
+
+                case UnderstudyJobKinds.ImportLegacy:
+                    return await ImportLegacyAsync(configuration, environment, factory, work, loggers, cancellationToken);
 
                 default:
                     logger.JobKindNotSupported(kind);
@@ -81,7 +84,18 @@ public static class UnderstudyJobRunner
     /// <param name="prefix">The prefix of the variables that carry the credentials.</param>
     /// <param name="environment">The environment variables.</param>
     /// <returns>The settings.</returns>
-    public static ObjectStorageSettings SettingsOf(UnderstudyStorage spec, string prefix, IReadOnlyDictionary<string, string> environment) => new()
+    public static ObjectStorageSettings SettingsOf(UnderstudyStorage spec, string prefix, IReadOnlyDictionary<string, string> environment) =>
+        SettingsOf(spec, prefix, environment, UnderstudyJobEnvironment.VolumePath);
+
+    /// <summary>
+    /// Builds the settings of a bucket from its spec and the credentials in the environment, with the directory a volume is mounted at.
+    /// </summary>
+    /// <param name="spec">The spec of the storage.</param>
+    /// <param name="prefix">The prefix of the variables that carry the credentials.</param>
+    /// <param name="environment">The environment variables.</param>
+    /// <param name="volumePath">Where a volume provider is mounted.</param>
+    /// <returns>The settings.</returns>
+    public static ObjectStorageSettings SettingsOf(UnderstudyStorage spec, string prefix, IReadOnlyDictionary<string, string> environment, string volumePath) => new()
     {
         Provider = spec.Provider,
         Endpoint = spec.Endpoint,
@@ -90,12 +104,39 @@ public static class UnderstudyJobRunner
         PathStyle = spec.PathStyle,
         BlobServiceUrl = spec.BlobServiceUrl,
         Prefix = spec.Prefix,
-        VolumePath = UnderstudyJobEnvironment.VolumePath,
+        VolumePath = volumePath,
         AccessKey = environment.GetValueOrDefault(prefix + UnderstudyJobEnvironment.AccessKey) ?? string.Empty,
         SecretKey = environment.GetValueOrDefault(prefix + UnderstudyJobEnvironment.SecretKey) ?? string.Empty,
         AccountName = environment.GetValueOrDefault(prefix + UnderstudyJobEnvironment.AccountName) ?? string.Empty,
         AccountKey = environment.GetValueOrDefault(prefix + UnderstudyJobEnvironment.AccountKey) ?? string.Empty
     };
+
+    static ChronicleDirectory ChronicleDirectoryOf(IReadOnlyDictionary<string, string> environment) =>
+        new(Required(environment, UnderstudyJobEnvironment.ChronicleConnection));
+
+    static async Task<int> ImportLegacyAsync(
+        UnderstudyJobConfiguration configuration,
+        IReadOnlyDictionary<string, string> environment,
+        IObjectStorageFactory factory,
+        string work,
+        ILoggerFactory loggers,
+        CancellationToken cancellationToken)
+    {
+        var legacySpec = configuration.LegacyStorage ?? throw new InvalidOperationException("The job has no legacy storage to import from.");
+        var legacy = factory.Create(SettingsOf(legacySpec, UnderstudyJobEnvironment.LegacyStoragePrefix, environment, UnderstudyJobEnvironment.LegacyVolumePath));
+        var destination = factory.Create(SettingsOf(configuration.Storage, UnderstudyJobEnvironment.StoragePrefix, environment));
+        try
+        {
+            var importer = new LegacyBackupImporter(legacy, destination, work, TimeProvider.System, loggers.CreateLogger<LegacyBackupImporter>());
+            var report = await importer.ImportAsync(configuration.Production, configuration.DatabasePrefix, configuration.Retention, cancellationToken);
+            return report.Succeeded ? Succeeded : Failed;
+        }
+        finally
+        {
+            (legacy as IDisposable)?.Dispose();
+            (destination as IDisposable)?.Dispose();
+        }
+    }
 
     static string Required(IReadOnlyDictionary<string, string> environment, string name) =>
         environment.TryGetValue(name, out var value) && !string.IsNullOrEmpty(value)

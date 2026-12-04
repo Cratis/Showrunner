@@ -34,6 +34,16 @@ public static class UnderstudyJobEnvironment
     public const string KeysStoragePrefix = "UNDERSTUDY_KEYS_STORAGE_";
 
     /// <summary>
+    /// The prefix of the variables that carry the credentials of the storage the rolling script's archives are read from.
+    /// </summary>
+    public const string LegacyStoragePrefix = "UNDERSTUDY_LEGACY_STORAGE_";
+
+    /// <summary>
+    /// The directory the volume holding the rolling script's archives is mounted at, read-only.
+    /// </summary>
+    public const string LegacyVolumePath = "/legacy-backups";
+
+    /// <summary>
     /// The token the Vault is read with.
     /// </summary>
     public const string VaultToken = "UNDERSTUDY_VAULT_TOKEN";

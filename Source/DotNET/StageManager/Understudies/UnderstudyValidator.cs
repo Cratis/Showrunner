@@ -44,6 +44,15 @@ public static partial class UnderstudyValidator
         }
 
         problems.AddRange(ValidateStorage("storage", spec.Storage));
+        if (spec.LegacyImport is { } legacy)
+        {
+            problems.AddRange(ValidateStorage("legacyImport.storage", legacy.Storage));
+            if (SameBucket(spec.Storage, legacy.Storage) && PrefixedObjectStorage.Normalize(spec.Storage.Prefix).Length == 0)
+            {
+                problems.Add(new("LegacyBucketNeedsPrefix", "legacyImport.storage is the bucket of the data backups. Give storage a prefix, so the pruner and the expiry rule can reach nothing but the Understudy's own backups."));
+            }
+        }
+
         if (spec.Keys is { } keys)
         {
             problems.AddRange(ValidateKeys(spec, keys));

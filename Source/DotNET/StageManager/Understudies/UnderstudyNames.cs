@@ -23,6 +23,11 @@ public readonly record struct UnderstudyNames(string Understudy)
     public string KeysCronJob => $"{Understudy}-keys";
 
     /// <summary>
+    /// Gets the name of the job that imports the archives of the rolling backup script. There is one, so it runs once.
+    /// </summary>
+    public string LegacyImportJob => $"{Understudy}-legacy-import";
+
+    /// <summary>
     /// Gets the name of the job that takes a Vault snapshot for a request.
     /// </summary>
     /// <param name="request">The value of the request annotation, so a new value is a new job.</param>

@@ -15,6 +15,7 @@ public static class UnderstudyWorkload
 {
     const string WorkVolume = "work";
     const string BackupsVolume = "backups";
+    const string LegacyVolume = "legacy-backups";
     const string WorkPath = "/work";
 
     /// <summary>
@@ -54,6 +55,21 @@ public static class UnderstudyWorkload
     };
 
     /// <summary>
+    /// Builds the Job that copies the archives of the rolling backup script into the Understudy's layout.
+    /// </summary>
+    /// <param name="understudy">The Understudy.</param>
+    /// <param name="production">The Production it backs up.</param>
+    /// <param name="options">The options of the operator.</param>
+    /// <returns>The Job.</returns>
+    public static V1Job LegacyImportJob(Understudy understudy, Production production, UnderstudyOptions options) => new()
+    {
+        ApiVersion = "batch/v1",
+        Kind = "Job",
+        Metadata = UnderstudyMetadata.Create(understudy, UnderstudyNames.For(understudy).LegacyImportJob, UnderstudyJobKinds.ImportLegacy),
+        Spec = JobSpec(understudy, production, options, UnderstudyJobKinds.ImportLegacy)
+    };
+
+    /// <summary>
     /// Builds the configuration a job is told.
     /// </summary>
     /// <param name="understudy">The Understudy.</param>
@@ -72,7 +88,8 @@ public static class UnderstudyWorkload
         understudy.Spec.Keys?.Storage,
         understudy.Spec.Keys?.MaxAgeDays ?? Catalog.RetentionPolicy.DefaultMaxAgeDays,
         VaultAddress(production),
-        production.Spec.Database.SystemDatabaseName);
+        production.Spec.Database.SystemDatabaseName,
+        understudy.Spec.LegacyImport?.Storage);
 
     /// <summary>
     /// Gets the address of the Vault of a Production: the one declared for an External Vault, the Service of the Vault Stage Manager runs for a Managed one.
@@ -114,11 +131,17 @@ public static class UnderstudyWorkload
         var labels = UnderstudyMetadata.Create(understudy, understudy.Metadata.Name, kind).Labels;
         var volumes = new List<V1Volume> { new() { Name = WorkVolume, EmptyDir = new() { SizeLimit = new ResourceQuantity(understudy.Spec.WorkSize) } } };
         var mounts = new List<V1VolumeMount> { new() { Name = WorkVolume, MountPath = WorkPath } };
-        var storage = kind == UnderstudyJobKinds.Backup ? understudy.Spec.Storage : understudy.Spec.Keys!.Storage;
+        var storage = kind is UnderstudyJobKinds.Backup or UnderstudyJobKinds.ImportLegacy ? understudy.Spec.Storage : understudy.Spec.Keys!.Storage;
         if (string.Equals(storage.Provider, ObjectStorageProviders.Volume, StringComparison.Ordinal))
         {
             volumes.Add(new() { Name = BackupsVolume, PersistentVolumeClaim = new() { ClaimName = storage.VolumeClaimName } });
             mounts.Add(new() { Name = BackupsVolume, MountPath = UnderstudyJobEnvironment.VolumePath });
+        }
+
+        if (kind == UnderstudyJobKinds.ImportLegacy && understudy.Spec.LegacyImport is { Storage.Provider: ObjectStorageProviders.Volume } legacy)
+        {
+            volumes.Add(new() { Name = LegacyVolume, PersistentVolumeClaim = new() { ClaimName = legacy.Storage.VolumeClaimName, ReadOnlyProperty = true } });
+            mounts.Add(new() { Name = LegacyVolume, MountPath = UnderstudyJobEnvironment.LegacyVolumePath, ReadOnlyProperty = true });
         }
 
         return new()
@@ -163,6 +186,13 @@ public static class UnderstudyWorkload
             new() { Name = UnderstudyJobEnvironment.WorkDirectory, Value = WorkPath },
             FromSecret(UnderstudyJobEnvironment.ChronicleConnection, names.Connection, ProductionSecretReference.DefaultKey)
         };
+
+        if (kind == UnderstudyJobKinds.ImportLegacy)
+        {
+            environment.AddRange(Credentials(UnderstudyJobEnvironment.StoragePrefix, understudy.Spec.Storage));
+            environment.AddRange(Credentials(UnderstudyJobEnvironment.LegacyStoragePrefix, understudy.Spec.LegacyImport!.Storage));
+            return environment;
+        }
 
         if (kind == UnderstudyJobKinds.Backup)
         {

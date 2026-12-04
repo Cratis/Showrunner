@@ -32,7 +32,7 @@ public static partial class UnderstudyLogMessages
     [LoggerMessage(LogLevel.Information, "Backed up the keys of {Production}/{EventStore}/{Namespace}")]
     internal static partial void KeysBackedUp(this ILogger logger, string production, string eventStore, string @namespace);
 
-    [LoggerMessage(LogLevel.Error, "The job kind '{Kind}' is not supported. Use backup, keys or vault-snapshot")]
+    [LoggerMessage(LogLevel.Error, "The job kind '{Kind}' is not supported. Use backup, keys, vault-snapshot or import-legacy")]
     internal static partial void JobKindNotSupported(this ILogger logger, string kind);
 
     [LoggerMessage(LogLevel.Error, "The {Kind} job failed ({Type}): {Message}")]
@@ -40,6 +40,12 @@ public static partial class UnderstudyLogMessages
 
     [LoggerMessage(LogLevel.Warning, "The metrics endpoint could not listen on port {Port} ({Type}); metrics are not served")]
     internal static partial void MetricsEndpointNotStarted(this ILogger logger, int port, string type);
+
+    [LoggerMessage(LogLevel.Error, "The legacy archive of scope {Scope} in slot {Slot} was not imported ({Type}): {Message}")]
+    internal static partial void LegacyArchiveNotImported(this ILogger logger, string scope, string slot, string type, string message);
+
+    [LoggerMessage(LogLevel.Information, "Imported the legacy backups of {Production}: {Imported} run(s) written, {Already} already there, {NotKept} not kept by retention, {Problems} problem(s)")]
+    internal static partial void LegacyImportFinished(this ILogger logger, string production, int imported, int already, int notKept, int problems);
 
     [LoggerMessage(LogLevel.Information, "Took the Vault snapshot of {Production}")]
     internal static partial void VaultSnapshotTaken(this ILogger logger, string production);

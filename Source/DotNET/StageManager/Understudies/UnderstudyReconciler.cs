@@ -4,6 +4,7 @@
 using Cratis.DependencyInjection;
 using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
+using Cratis.Showrunner.StageManager.Understudies.Import;
 using Cratis.Showrunner.StageManager.Understudies.Jobs;
 using Cratis.Showrunner.StageManager.Understudies.Keys;
 using Cratis.Showrunner.StageManager.Understudies.Reporting;
@@ -134,6 +135,12 @@ public class UnderstudyReconciler(
         var keysReady = await PrepareKeysAsync(understudy, production, status, keyCatalogs, cancellationToken);
 
         await cluster.ApplyAsync(UnderstudyWorkload.BackupCronJob(understudy, production, options), cancellationToken);
+        if (understudy.Spec.LegacyImport is not null)
+        {
+            // Created once and kept: its existence is what makes the import run only once. Delete the Job to run it again.
+            await cluster.TryCreateAsync(UnderstudyWorkload.LegacyImportJob(understudy, production, options), cancellationToken);
+        }
+
         if (keysReady)
         {
             await cluster.ApplyAsync(UnderstudyWorkload.KeysCronJob(understudy, production, options), cancellationToken);
@@ -370,7 +377,22 @@ public class UnderstudyReconciler(
         foreach (var job in jobs.Where(job => !reported.Contains(job.Metadata.Name)))
         {
             var kind = KindOf(job);
-            if (job.Status.Succeeded > 0)
+            if (job.Status.Succeeded > 0 && kind == UnderstudyJobKinds.ImportLegacy)
+            {
+                // Imported runs carry the time the old script took them, not the time of this job, so they are found by what marks them.
+                var imported = data.Where(entry => entry.Manifest.ChronicleVersion == LegacyBackupImporter.ImportedVersion).ToList();
+                if (imported.Count == 0)
+                {
+                    // The catalog this pass read may predate the end of the job. Look again on the next pass.
+                    continue;
+                }
+
+                foreach (var entry in imported)
+                {
+                    await reporter.BackupTakenAsync(understudy, entry, kind, cancellationToken);
+                }
+            }
+            else if (job.Status.Succeeded > 0)
             {
                 var started = new DateTimeOffset(DateTime.SpecifyKind(job.Status.StartTime ?? DateTime.UnixEpoch, DateTimeKind.Utc), TimeSpan.Zero);
                 var finished = FinishedAt(job);

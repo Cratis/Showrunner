@@ -32,6 +32,7 @@ spec:
 | Field | Meaning |
 | --- | --- |
 | `productionRef` | The Production in the same namespace to back up |
+| `target` | Instead of `productionRef`: a Chronicle that Stage Manager does not run, named by the Secrets that hold its connection string and its MongoDB connection string, and optionally its Vault address. The Understudy reads what that Chronicle uses and creates or changes nothing of it. Backups are filed under `target.name`, which a Production of the same name later keeps |
 | `schedule` | A cron expression. Defaults to hourly |
 | `retention` | How many hourly, daily, weekly, monthly and yearly backups to keep. Defaults to 24 hourly, 7 daily and 4 weekly |
 | `maxAgeDays` | The age after which a backup is removed whatever the tiers say. Defaults to 35 |

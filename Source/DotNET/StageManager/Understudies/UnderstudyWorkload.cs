@@ -184,7 +184,7 @@ public static class UnderstudyWorkload
         {
             new() { Name = UnderstudyJobEnvironment.Configuration, Value = Configuration(understudy, production, kind).ToJson() },
             new() { Name = UnderstudyJobEnvironment.WorkDirectory, Value = WorkPath },
-            FromSecret(UnderstudyJobEnvironment.ChronicleConnection, names.Connection, ProductionSecretReference.DefaultKey)
+            FromSecret(UnderstudyJobEnvironment.ChronicleConnection, understudy.Spec.Target?.ChronicleConnectionSecretName ?? names.Connection, ProductionSecretReference.DefaultKey)
         };
 
         if (kind == UnderstudyJobKinds.ImportLegacy)

@@ -103,7 +103,7 @@ public class UnderstudyReconciler(
 
         status.Set(UnderstudyConditions.SpecValid, true, "Valid", "The spec is valid.");
         var @namespace = understudy.Metadata.NamespaceProperty;
-        var production = await cluster.GetProductionAsync(@namespace, understudy.Spec.ProductionRef, cancellationToken);
+        var production = understudy.Spec.Target?.ToProduction(@namespace) ?? await cluster.GetProductionAsync(@namespace, understudy.Spec.ProductionRef, cancellationToken);
         if (production is null)
         {
             status.Set(UnderstudyConditions.ProductionFound, false, "ProductionNotFound", $"The Production '{understudy.Spec.ProductionRef}' does not exist in this namespace.");
@@ -259,7 +259,7 @@ public class UnderstudyReconciler(
                 status.Set(UnderstudyConditions.LifecycleEnforced, false, applied ? "NotReadBack" : "NotSupported", $"The {storage.Provider} provider does not show an expiry rule of {days} days. Retention then depends on the backup job running.");
             }
 
-            var production = understudy.Spec.ProductionRef;
+            var production = understudy.Spec.NameOfProduction();
             catalog.AddRange(await new BackupCatalog(storage).ListAsync(production, understudy.Spec.ToRetentionPolicy(), time.GetUtcNow(), cancellationToken));
             await using var plan = await storage.OpenReadAsync(PlanReport.KeyOf(production), cancellationToken);
             return (true, plan is null ? [] : PlanReport.FromJson(plan).Unclaimed);
@@ -333,7 +333,7 @@ public class UnderstudyReconciler(
             status.Set(UnderstudyConditions.KeyBackupsReady, check.Holds, check.Reason, check.Message);
             if (check.Holds)
             {
-                catalog.AddRange(await new BackupCatalog(storage).ListAsync(understudy.Spec.ProductionRef, understudy.Spec.ToRetentionPolicy() with { MaxAgeDays = keys.MaxAgeDays }, time.GetUtcNow(), cancellationToken));
+                catalog.AddRange(await new BackupCatalog(storage).ListAsync(understudy.Spec.NameOfProduction(), understudy.Spec.ToRetentionPolicy() with { MaxAgeDays = keys.MaxAgeDays }, time.GetUtcNow(), cancellationToken));
             }
 
             return check.Holds;

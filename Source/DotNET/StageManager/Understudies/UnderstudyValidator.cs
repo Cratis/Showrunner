@@ -22,9 +22,20 @@ public static partial class UnderstudyValidator
     public static IReadOnlyList<UnderstudyProblem> Validate(UnderstudySpec spec)
     {
         var problems = new List<UnderstudyProblem>();
-        if (string.IsNullOrWhiteSpace(spec.ProductionRef))
+        var hasRef = !string.IsNullOrWhiteSpace(spec.ProductionRef);
+        if (!hasRef && spec.Target is null)
         {
-            problems.Add(new("ProductionRefMissing", "productionRef names no Production."));
+            problems.Add(new("ProductionRefMissing", "productionRef names no Production, and no target is given."));
+        }
+
+        if (hasRef && spec.Target is not null)
+        {
+            problems.Add(new("ProductionAndTarget", "Give productionRef or target, not both."));
+        }
+
+        if (spec.Target is { } target && (string.IsNullOrWhiteSpace(target.Name) || string.IsNullOrWhiteSpace(target.ChronicleConnectionSecretName) || string.IsNullOrWhiteSpace(target.DatabaseConnectionSecretName)))
+        {
+            problems.Add(new("TargetIncomplete", "target needs a name, chronicleConnectionSecretName and databaseConnectionSecretName."));
         }
 
         if (!IsCron(spec.Schedule))

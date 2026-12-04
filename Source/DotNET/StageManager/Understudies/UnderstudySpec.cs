@@ -18,9 +18,14 @@ public class UnderstudySpec
     /// <summary>
     /// Gets or sets the name of the Production to back up.
     /// </summary>
-    [Required]
-    [Description("The name of the Production to back up, in the namespace of the Understudy.")]
+    [Description("The name of the Production to back up, in the namespace of the Understudy. Give this or target, not both.")]
     public string ProductionRef { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets a Chronicle that Stage Manager does not run, to back up instead of a Production.
+    /// </summary>
+    [Description("A Chronicle that Stage Manager does not run, backed up instead of a Production. Give this or productionRef, not both.")]
+    public UnderstudyTarget? Target { get; set; }
 
     /// <summary>
     /// Gets or sets the cron schedule of the database backups.
@@ -87,6 +92,12 @@ public class UnderstudySpec
     /// </summary>
     [Description("Pause the scheduled backups.")]
     public bool Suspend { get; set; }
+
+    /// <summary>
+    /// Gets the name the backups are filed under: the name of the target, or of the Production.
+    /// </summary>
+    /// <returns>The name.</returns>
+    public string NameOfProduction() => Target?.Name ?? ProductionRef;
 
     /// <summary>
     /// Gets the retention policy the spec asks for.

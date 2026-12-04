@@ -68,18 +68,18 @@
         "react-markdown": "10.1.0"
     },
     "devDependencies": {
-        "@cratis/arc": "24.8.0",
-        "@cratis/arc.react": "24.8.0",
-        "@cratis/components": "4.38.0",
+        "@cratis/arc": "25.18.0",
+        "@cratis/arc.react": "25.18.0",
+        "@cratis/components": "4.63.2",
         "@cratis/fundamentals": "7.34.4",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "reflect-metadata": "0.2.2"
     },
     "peerDependencies": {
-        "@cratis/arc": "^24.8.0",
-        "@cratis/arc.react": "^24.8.0",
-        "@cratis/components": "^4.38.0",
+        "@cratis/arc": "^24.8.0 || ^25.0.0",
+        "@cratis/arc.react": "^24.8.0 || ^25.0.0",
+        "@cratis/components": "^4.63.2",
         "@cratis/fundamentals": "^7.34.4",
         "react": "^19.0.0"
     },

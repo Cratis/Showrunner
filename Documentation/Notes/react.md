@@ -17,7 +17,7 @@ Notes needs the backend, the provider and a button.
 yarn add @cratis/showrunner.notes.react @cratis/showrunner.notes @cratis/arc @cratis/arc.react @cratis/components @cratis/fundamentals
 ```
 
-It needs `@cratis/arc.react` 22.155 or later, for the application context and slice markers, and `@cratis/components` 4.39 or later, for the component picker and dialog header actions.
+Use `@cratis/arc` and `@cratis/arc.react` 24.8 or later within Arc 24, or any Arc 25 release. Use `@cratis/components` 4.63.2 or later within Components 4; earlier Components versions don't declare support for Arc 25.
 
 Import the stylesheet once, after the Cratis Components stylesheets:
 

@@ -252,32 +252,36 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cratis/arc.react@npm:24.8.0":
-  version: 24.8.0
-  resolution: "@cratis/arc.react@npm:24.8.0"
+"@cratis/arc.react@npm:25.18.0":
+  version: 25.18.0
+  resolution: "@cratis/arc.react@npm:25.18.0"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
+    "@cratis/arc": "npm:25.18.0"
     "@cratis/fundamentals": "npm:^7.34.4"
     tsyringe: "npm:^4.10.0"
   peerDependencies:
     react: ^18.0.0 || ^19.0.0
-  checksum: 10/8404fb9156cf2294d39ea2f157c2beeb82955884c40a8ce52de524d189001ec05499001e6695e2838f291739ebe007489f02956673d9476751a06d9c24e2788a
+  checksum: 10/c477647dbf88f8e6d259a31b19b0c5d40f54e1c5a365ec75c864a86b935a6ef0410ec2ab96a0c9569c84e466797bf217d6474dd37ef75f8631b56b49e41ce44f
   languageName: node
   linkType: hard
 
-"@cratis/arc@npm:24.8.0":
-  version: 24.8.0
-  resolution: "@cratis/arc@npm:24.8.0"
+"@cratis/arc@npm:25.18.0":
+  version: 25.18.0
+  resolution: "@cratis/arc@npm:25.18.0"
   dependencies:
     "@cratis/fundamentals": "npm:^7.34.4"
+    intl-messageformat: "npm:^10.7.18"
     rxjs: "npm:^7.8.2"
-  checksum: 10/c86d3592fea17b62c53ea814706c2ef66574d9fcdf9516e05bcb8765f4c122177848625713699c3c2158550e682e06c47c1372d17a9d062e3a7bc699d6c346de
+    semver: "npm:^7.7.3"
+  bin:
+    cratis-l10n: dist/esm/localization/tooling/cli.js
+  checksum: 10/e970abc342f6e67d8463227b8fa2bbe2609af080fc259e71cd99d5e6a2e1c7d28f13e7879e4e3e7ac49f832c8631e9b4d3a55511511112a16190321d622d9cca
   languageName: node
   linkType: hard
 
-"@cratis/components@npm:4.38.0":
-  version: 4.38.0
-  resolution: "@cratis/components@npm:4.38.0"
+"@cratis/components@npm:4.63.2":
+  version: 4.63.2
+  resolution: "@cratis/components@npm:4.63.2"
   dependencies:
     "@internationalized/date": "npm:3.12.4"
     allotment: "npm:1.20.5"
@@ -287,8 +291,8 @@ __metadata:
     react-icons: "npm:5.7.0"
     ts-deepmerge: "npm:8.0.0"
   peerDependencies:
-    "@cratis/arc": ">=20.3.1 <23"
-    "@cratis/arc.react": ">=20.3.1 <23"
+    "@cratis/arc": ">=20.3.1 <26"
+    "@cratis/arc.react": ">=20.3.1 <26"
     "@cratis/fundamentals": ^7.10.3
     pixi.js: ^8.20.0
     react: ^19.0.0
@@ -300,36 +304,7 @@ __metadata:
       optional: true
     tsyringe:
       optional: true
-  checksum: 10/c1d3c65881865e44bcdf8d2522230a523f2423720f70c2ed2b815753a1cb55f0fda834343fdcf4479d669c6362ab20e623686918bb0ad4d019a6a885d8b4d7b8
-  languageName: node
-  linkType: hard
-
-"@cratis/components@npm:^4.39.0":
-  version: 4.39.0
-  resolution: "@cratis/components@npm:4.39.0"
-  dependencies:
-    "@internationalized/date": "npm:3.12.4"
-    allotment: "npm:1.20.5"
-    framer-motion: "npm:13.5.0"
-    react-aria: "npm:3.52.1"
-    react-aria-components: "npm:1.21.1"
-    react-icons: "npm:5.7.0"
-    ts-deepmerge: "npm:8.0.0"
-  peerDependencies:
-    "@cratis/arc": ">=20.3.1 <23"
-    "@cratis/arc.react": ">=20.3.1 <23"
-    "@cratis/fundamentals": ^7.10.3
-    pixi.js: ^8.20.0
-    react: ^19.0.0
-    react-dom: ^19.0.0
-    reflect-metadata: 0.2.2
-    tsyringe: 4.10.0
-  peerDependenciesMeta:
-    pixi.js:
-      optional: true
-    tsyringe:
-      optional: true
-  checksum: 10/20106280885eaf1c2d95b32b37072fc5f534057fc18947190360cb6d13162a3a0ae2930fb468f323adc84c3c55105efb2c1f9a89678eca48ac09cf63af0442cf
+  checksum: 10/fb70f0ad5cabf2e0513b622b041a986a37dfb2fc65e4da38ed721237d49368c4afcace8173ffb129424a5276847a0c527c795c728cd9405744994c85e5de346d
   languageName: node
   linkType: hard
 
@@ -344,18 +319,18 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.boxoffice.react@workspace:Source/JavaScript/BoxOffice.React"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
-    "@cratis/components": "npm:4.38.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
+    "@cratis/components": "npm:4.63.2"
     "@cratis/fundamentals": "npm:7.34.4"
     "@cratis/showrunner.boxoffice": "npm:1.0.0"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     reflect-metadata: "npm:0.2.2"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
-    "@cratis/components": ^4.38.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
+    "@cratis/components": ^4.63.2
     "@cratis/fundamentals": ^7.34.4
     react: ^19.0.0
   languageName: unknown
@@ -365,12 +340,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.boxoffice@workspace:Source/JavaScript/BoxOffice"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
     "@cratis/fundamentals": "npm:7.34.4"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
     "@cratis/fundamentals": ^7.34.4
   languageName: unknown
   linkType: soft
@@ -379,9 +354,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.cue.react@workspace:Source/JavaScript/Cue.React"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
-    "@cratis/components": "npm:4.38.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
+    "@cratis/components": "npm:4.63.2"
     "@cratis/fundamentals": "npm:7.34.4"
     "@cratis/showrunner.cue": "npm:1.0.0"
     "@storybook/react-vite": "npm:^10.5.10"
@@ -391,9 +366,9 @@ __metadata:
     reflect-metadata: "npm:0.2.2"
     storybook: "npm:^10.5.10"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
-    "@cratis/components": ^4.38.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
+    "@cratis/components": ^4.63.2
     "@cratis/fundamentals": ^7.34.4
     react: ^19.0.0
   languageName: unknown
@@ -403,12 +378,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.cue@workspace:Source/JavaScript/Cue"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
     "@cratis/fundamentals": "npm:7.34.4"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
     "@cratis/fundamentals": ^7.34.4
   languageName: unknown
   linkType: soft
@@ -417,12 +392,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.marquee.authoring@workspace:Source/JavaScript/Marquee.Authoring"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
     "@cratis/fundamentals": "npm:7.34.4"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
     "@cratis/fundamentals": ^7.34.4
   languageName: unknown
   linkType: soft
@@ -431,9 +406,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.marquee.react@workspace:Source/JavaScript/Marquee.React"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
-    "@cratis/components": "npm:4.38.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
+    "@cratis/components": "npm:4.63.2"
     "@cratis/fundamentals": "npm:7.34.4"
     "@cratis/showrunner.marquee": "npm:1.0.0"
     "@storybook/react-vite": "npm:^10.5.10"
@@ -443,9 +418,9 @@ __metadata:
     reflect-metadata: "npm:0.2.2"
     storybook: "npm:^10.5.10"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
-    "@cratis/components": ^4.38.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
+    "@cratis/components": ^4.63.2
     "@cratis/fundamentals": ^7.34.4
     react: ^19.0.0
   languageName: unknown
@@ -455,12 +430,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.marquee@workspace:Source/JavaScript/Marquee"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
     "@cratis/fundamentals": "npm:7.34.4"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
     "@cratis/fundamentals": ^7.34.4
   languageName: unknown
   linkType: soft
@@ -469,18 +444,20 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.notes.react@workspace:Source/JavaScript/Notes.React"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
-    "@cratis/components": "npm:^4.39.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
+    "@cratis/components": "npm:4.63.2"
     "@cratis/fundamentals": "npm:7.34.4"
     "@cratis/showrunner.notes": "npm:1.0.0"
+    "@types/semver": "npm:^7.8.0"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     reflect-metadata: "npm:0.2.2"
+    semver: "npm:^7.7.3"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
-    "@cratis/components": ^4.39.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
+    "@cratis/components": ^4.63.2
     "@cratis/fundamentals": ^7.34.4
     react: ^19.0.0
   languageName: unknown
@@ -490,12 +467,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.notes@workspace:Source/JavaScript/Notes"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
     "@cratis/fundamentals": "npm:7.34.4"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
     "@cratis/fundamentals": ^7.34.4
   languageName: unknown
   linkType: soft
@@ -504,9 +481,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.playbill.react@workspace:Source/JavaScript/Playbill.React"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
-    "@cratis/components": "npm:4.38.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
+    "@cratis/components": "npm:4.63.2"
     "@cratis/fundamentals": "npm:7.34.4"
     "@cratis/showrunner.playbill": "npm:1.0.0"
     react: "npm:^19.3.1"
@@ -514,9 +491,9 @@ __metadata:
     react-markdown: "npm:10.1.0"
     reflect-metadata: "npm:0.2.2"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
-    "@cratis/components": ^4.38.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
+    "@cratis/components": ^4.63.2
     "@cratis/fundamentals": ^7.34.4
     react: ^19.0.0
   languageName: unknown
@@ -526,12 +503,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.playbill@workspace:Source/JavaScript/Playbill"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
     "@cratis/fundamentals": "npm:7.34.4"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
     "@cratis/fundamentals": ^7.34.4
   languageName: unknown
   linkType: soft
@@ -540,18 +517,18 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.usher.react@workspace:Source/JavaScript/Usher.React"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
-    "@cratis/components": "npm:4.38.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
+    "@cratis/components": "npm:4.63.2"
     "@cratis/fundamentals": "npm:7.34.4"
     "@cratis/showrunner.usher": "npm:1.0.0"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     reflect-metadata: "npm:0.2.2"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
-    "@cratis/components": ^4.38.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
+    "@cratis/components": ^4.63.2
     "@cratis/fundamentals": ^7.34.4
     react: ^19.0.0
   languageName: unknown
@@ -561,12 +538,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.usher@workspace:Source/JavaScript/Usher"
   dependencies:
-    "@cratis/arc": "npm:24.8.0"
-    "@cratis/arc.react": "npm:24.8.0"
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
     "@cratis/fundamentals": "npm:7.34.4"
   peerDependencies:
-    "@cratis/arc": ^24.8.0
-    "@cratis/arc.react": ^24.8.0
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
     "@cratis/fundamentals": ^7.34.4
   languageName: unknown
   linkType: soft
@@ -983,6 +960,57 @@ __metadata:
   version: 2.0.2
   resolution: "@fastify/deepmerge@npm:2.0.2"
   checksum: 10/c2cc3c23b472264517cfaa2cfe30bb8f05488c0126ad6490588c0b5b068032b699827588cb0d609d5407770d3e748d87ab5a09c0edfd1b89e68351b520009721
+  languageName: node
+  linkType: hard
+
+"@formatjs/ecma402-abstract@npm:2.3.6":
+  version: 2.3.6
+  resolution: "@formatjs/ecma402-abstract@npm:2.3.6"
+  dependencies:
+    "@formatjs/fast-memoize": "npm:2.2.7"
+    "@formatjs/intl-localematcher": "npm:0.6.2"
+    decimal.js: "npm:^10.4.3"
+    tslib: "npm:^2.8.0"
+  checksum: 10/30b1b5cd6b62ba46245f934429936592df5500bc1b089dc92dd49c826757b873dd92c305dcfe370701e4df6b057bf007782113abb9b65db550d73be4961718bc
+  languageName: node
+  linkType: hard
+
+"@formatjs/fast-memoize@npm:2.2.7":
+  version: 2.2.7
+  resolution: "@formatjs/fast-memoize@npm:2.2.7"
+  dependencies:
+    tslib: "npm:^2.8.0"
+  checksum: 10/e7e6efc677d63a13d99a854305db471b69f64cbfebdcb6dbe507dab9aa7eaae482ca5de86f343c856ca0a2c8f251672bd1f37c572ce14af602c0287378097d43
+  languageName: node
+  linkType: hard
+
+"@formatjs/icu-messageformat-parser@npm:2.11.4":
+  version: 2.11.4
+  resolution: "@formatjs/icu-messageformat-parser@npm:2.11.4"
+  dependencies:
+    "@formatjs/ecma402-abstract": "npm:2.3.6"
+    "@formatjs/icu-skeleton-parser": "npm:1.8.16"
+    tslib: "npm:^2.8.0"
+  checksum: 10/2acb100c06c2ade666d72787fb9f9795b1ace41e8e73bfadc2b1a7b8562e81f655e484f0f33d8c39473aa17bf0ad96fb2228871806a9b3dc4f5f876754a0de3a
+  languageName: node
+  linkType: hard
+
+"@formatjs/icu-skeleton-parser@npm:1.8.16":
+  version: 1.8.16
+  resolution: "@formatjs/icu-skeleton-parser@npm:1.8.16"
+  dependencies:
+    "@formatjs/ecma402-abstract": "npm:2.3.6"
+    tslib: "npm:^2.8.0"
+  checksum: 10/428001e5bed81889b276a2356a1393157af91dc59220b765a1a132f6407ac5832b7ac6ae9737674ac38e44035295c0c1c310b2630f383f2b5779ea90bf2849e6
+  languageName: node
+  linkType: hard
+
+"@formatjs/intl-localematcher@npm:0.6.2":
+  version: 0.6.2
+  resolution: "@formatjs/intl-localematcher@npm:0.6.2"
+  dependencies:
+    tslib: "npm:^2.8.0"
+  checksum: 10/eb12a7f5367bbecdfafc20d7f005559ce840f420e970f425c5213d35e94e86dfe75bde03464971a26494bf8427d4961269db22ecad2834f2a19d888b5d9cc064
   languageName: node
   linkType: hard
 
@@ -2345,6 +2373,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/semver@npm:^7.8.0":
+  version: 7.8.0
+  resolution: "@types/semver@npm:7.8.0"
+  checksum: 10/bbb33a88cdbc72759cf6b2750f1a28468f4470a61a1543061f494c21a53ad53bb85976e5282d79c811579e7073db0ecb6643ee0bcbf0466e8b5b3cb57ea97de0
+  languageName: node
+  linkType: hard
+
 "@types/sinon-chai@npm:4.0.0":
   version: 4.0.0
   resolution: "@types/sinon-chai@npm:4.0.0"
@@ -3265,7 +3300,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"decimal.js@npm:^10.6.0":
+"decimal.js@npm:^10.4.3, decimal.js@npm:^10.6.0":
   version: 10.6.0
   resolution: "decimal.js@npm:10.6.0"
   checksum: 10/c0d45842d47c311d11b38ce7ccc911121953d4df3ebb1465d92b31970eb4f6738a065426a06094af59bee4b0d64e42e7c8984abd57b6767c64ea90cf90bb4a69
@@ -4471,6 +4506,18 @@ __metadata:
     hasown: "npm:^2.0.2"
     side-channel: "npm:^1.1.0"
   checksum: 10/1d5219273a3dab61b165eddf358815eefc463207db33c20fcfca54717da02e3f492003757721f972fd0bf21e4b426cab389c5427b99ceea4b8b670dc88ee6d4a
+  languageName: node
+  linkType: hard
+
+"intl-messageformat@npm:^10.7.18":
+  version: 10.7.18
+  resolution: "intl-messageformat@npm:10.7.18"
+  dependencies:
+    "@formatjs/ecma402-abstract": "npm:2.3.6"
+    "@formatjs/fast-memoize": "npm:2.2.7"
+    "@formatjs/icu-messageformat-parser": "npm:2.11.4"
+    tslib: "npm:^2.8.0"
+  checksum: 10/96650d673912763d21bbfa14b50749b992d45f1901092a020e3155961e3c70f4644dd1731c3ecb1207a1eb94d84bedf4c34b1ac8127c29ad6b015b6a2a4045cb
   languageName: node
   linkType: hard
 

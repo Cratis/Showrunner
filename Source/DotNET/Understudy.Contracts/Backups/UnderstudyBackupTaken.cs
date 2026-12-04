@@ -13,6 +13,7 @@ namespace Cratis.Showrunner.Understudy.Contracts.Backups;
 /// <param name="TakenAt">When the run started.</param>
 /// <param name="Types">What the run holds: Events, ReadModels, Database, EventStore, Cluster, Keys or VaultSnapshot.</param>
 /// <param name="SizeBytes">The size of the files of the run.</param>
+/// <param name="Files">The names of the files of the run, as a download of one of them asks for them. Absent for a run reported before they were listed.</param>
 [EventType]
 [Public]
-public record UnderstudyBackupTaken(ProductionName Production, BackupId BackupId, string EventStore, string Namespace, DateTimeOffset TakenAt, IEnumerable<string> Types, long SizeBytes);
+public record UnderstudyBackupTaken(ProductionName Production, BackupId BackupId, string EventStore, string Namespace, DateTimeOffset TakenAt, IEnumerable<string> Types, long SizeBytes, IEnumerable<string>? Files = null);

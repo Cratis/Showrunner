@@ -181,7 +181,7 @@ public class UnderstudyReconciler(
         status.End(PhaseOf(degraded, last.Count));
     }
 
-    async Task<(ObjectStorageSettings? Settings, string? Missing)> SettingsAsync(string @namespace, UnderstudyStorage spec, CancellationToken cancellationToken)
+    internal async Task<(ObjectStorageSettings? Settings, string? Missing)> SettingsAsync(string @namespace, UnderstudyStorage spec, CancellationToken cancellationToken)
     {
         async Task<string?> ValueAsync(string key) => await cluster.GetSecretValueAsync(@namespace, spec.CredentialsSecretName, key, cancellationToken);
 

@@ -40,6 +40,7 @@ spec:
 | `storage` | Where the backups go |
 | `keys` | Optional: back up the Production's encryption keys, see below |
 | `reporting` | Optional: `eventStore`, `namespace` and `operatorAudience` of the Chronicle outbox the facts of the backups (`UnderstudyBackupTaken`, `BackupFailed` and the others) are appended to. The Chronicle's own link to the operator carries them, so Stage Manager exposes nothing for the operator to call and dials nothing itself. A fact that cannot be appended stays unreported and is tried again on the next pass |
+| `reporting.inboxSequence`, `reporting.transferHost` | Optional: lets the operator ask for a file of a backup. The Understudy reads `BackupDownloadRequested` from that inbox sequence of the Chronicle and sends the file with an HTTPS `PUT` to the address in the request, over a connection it opens itself. It answers only requests for its own Production that have not expired, whose address is HTTPS with no credentials on exactly `transferHost`, and whose file the manifest of that backup lists. It follows no redirect and reports `BackupDownloaded` when the receiver accepted the file |
 | `legacyImport` | Optional: where the archives of an earlier rolling backup script are, to be copied into the Understudy's layout once. See [Taking over from an earlier backup script](#taking-over-from-an-earlier-backup-script) |
 | `image`, `workSize` | The job image and the scratch space it dumps into. The image defaults to the operator's own Understudy image |
 

@@ -23,6 +23,18 @@ public class UnderstudyReporting
     public string Namespace { get; set; } = "Default";
 
     /// <summary>
+    /// Gets or sets the inbox sequence the operator's requests arrive in.
+    /// </summary>
+    [Description("The event sequence of the Chronicle the link delivers the operator's requests into, such as inbox-direct. Needed to be asked for a file of a backup. Empty means requests are not read.")]
+    public string InboxSequence { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the host the Understudy may send a requested file to.
+    /// </summary>
+    [Description("The only host the Understudy sends a requested file to, such as direct.cratis.io. The address in a request must be HTTPS on exactly this host, or the request is ignored. Needed to be asked for a file of a backup.")]
+    public string TransferHost { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the audience the facts are addressed to.
     /// </summary>
     [Description("The audience the facts are addressed to, when the Chronicle's outbox is shared by more than one reader. Empty addresses no one in particular.")]

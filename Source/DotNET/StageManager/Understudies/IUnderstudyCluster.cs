@@ -59,6 +59,13 @@ public interface IUnderstudyCluster
     Task<IReadOnlyList<V1Job>> ListJobsAsync(string @namespace, string understudy, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Lists the Understudies of every namespace.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The Understudies.</returns>
+    Task<IReadOnlyList<Understudy>> ListUnderstudiesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Writes the status of an Understudy.
     /// </summary>
     /// <param name="understudy">The Understudy, with its status filled in.</param>

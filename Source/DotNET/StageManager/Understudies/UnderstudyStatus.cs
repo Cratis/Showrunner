@@ -47,6 +47,12 @@ public class UnderstudyStatus
     public string LastVaultSnapshotRequest { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the sequence number of the last request for a file that was read.
+    /// </summary>
+    [Description("The sequence number in the inbox of the last request for a file of a backup that was read, so a request is answered once.")]
+    public long LastRequestSequence { get; set; }
+
+    /// <summary>
     /// Gets or sets the conditions that describe the resource.
     /// </summary>
     [Description("The conditions that describe the resource.")]

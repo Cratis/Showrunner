@@ -5,6 +5,7 @@ using System.Collections;
 using Cratis.Showrunner.StageManager.Performances;
 using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Understudies;
+using Cratis.Showrunner.StageManager.Understudies.Downloads;
 using Cratis.Showrunner.StageManager.Understudies.Jobs;
 using Cratis.Showrunner.StageManager.Understudies.Reporting;
 using Cratis.Showrunner.StageManager.Understudies.Storage;
@@ -45,6 +46,10 @@ builder.Services.AddSingleton<IUnderstudyEventSink, KubernetesEventSink>();
 builder.Services.AddSingleton<IUnderstudyOutboxes, ChronicleUnderstudyOutboxes>();
 builder.Services.AddSingleton<IUnderstudyEventSink, ChronicleOutboxEventSink>();
 builder.Services.AddSingleton<UnderstudyReporter>();
+builder.Services.AddSingleton<IUnderstudyInbox, ChronicleUnderstudyInbox>();
+builder.Services.AddSingleton<IBackupUploader, HttpBackupUploader>();
+builder.Services.AddSingleton<BackupDownloads>();
+builder.Services.AddHostedService<BackupDownloadWorker>();
 builder.Services.AddSingleton<UnderstudyReconciler>();
 
 await builder.Build().RunAsync();

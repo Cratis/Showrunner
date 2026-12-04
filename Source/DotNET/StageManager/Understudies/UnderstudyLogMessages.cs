@@ -53,6 +53,18 @@ public static partial class UnderstudyLogMessages
     [LoggerMessage(LogLevel.Information, "Appended {Fact} to the outbox")]
     internal static partial void FactAppended(this ILogger logger, string fact);
 
+    [LoggerMessage(LogLevel.Warning, "A request for a file of {Production} at inbox position {Sequence} was ignored: it expired, is for another Production, or names an address the Understudy may not send to")]
+    internal static partial void DownloadIgnored(this ILogger logger, string production, long sequence);
+
+    [LoggerMessage(LogLevel.Warning, "A request for a file of {Production} names a backup or a file the catalog does not hold")]
+    internal static partial void DownloadNotInTheCatalog(this ILogger logger, string production);
+
+    [LoggerMessage(LogLevel.Warning, "Sending a requested file of {Production} failed ({Type})")]
+    internal static partial void DownloadFailed(this ILogger logger, string production, string type);
+
+    [LoggerMessage(LogLevel.Warning, "A pass over the requests for files failed ({Type})")]
+    internal static partial void DownloadPassFailed(this ILogger logger, string type);
+
     [LoggerMessage(LogLevel.Information, "Took the Vault snapshot of {Production}")]
     internal static partial void VaultSnapshotTaken(this ILogger logger, string production);
 }

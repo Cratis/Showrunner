@@ -42,7 +42,8 @@ public class UnderstudyReporter(IEnumerable<IUnderstudyEventSink> sinks, Underst
             manifest.Namespace ?? string.Empty,
             manifest.TakenAt,
             manifest.Entries.Select(item => item.Type.ToString()).Distinct(StringComparer.Ordinal).ToList(),
-            manifest.Entries.Sum(item => item.SizeBytes));
+            manifest.Entries.Sum(item => item.SizeBytes),
+            manifest.Entries.Select(item => item.File).ToList());
 
         await PublishAsync(understudy, new($"UnderstudyBackupTaken:{id}", nameof(UnderstudyBackupTaken), payload, false), cancellationToken);
         metrics.CountRun(manifest.Production, kind, "taken");
@@ -64,6 +65,24 @@ public class UnderstudyReporter(IEnumerable<IUnderstudyEventSink> sinks, Underst
         var payload = new BackupFailed(production, jobName, failedAt, kind, reason);
         await PublishAsync(understudy, new($"BackupFailed:{jobName}", nameof(BackupFailed), payload, true), cancellationToken);
         metrics.CountRun(production, kind, "failed");
+    }
+
+    /// <summary>
+    /// Reports that a file of a backup was sent to the operator on request.
+    /// </summary>
+    /// <param name="understudy">The Understudy.</param>
+    /// <param name="production">The name of the Production.</param>
+    /// <param name="backup">The backup the file is of.</param>
+    /// <param name="file">The file.</param>
+    /// <param name="transferId">The transfer it was sent under, which makes the fact the same fact when it is published twice.</param>
+    /// <param name="downloadedAt">When it was sent.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when the fact is published.</returns>
+    public async Task BackupDownloadedAsync(Understudy understudy, string production, string backup, string file, string transferId, DateTimeOffset downloadedAt, CancellationToken cancellationToken)
+    {
+        var payload = new BackupDownloaded(production, backup, file, downloadedAt);
+        await PublishAsync(understudy, new($"BackupDownloaded:{backup}:{transferId}", nameof(BackupDownloaded), payload, false), cancellationToken);
+        metrics.CountRun(production, "download", "taken");
     }
 
     /// <summary>

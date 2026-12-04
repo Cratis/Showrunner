@@ -47,6 +47,12 @@ public static partial class UnderstudyLogMessages
     [LoggerMessage(LogLevel.Information, "Imported the legacy backups of {Production}: {Imported} run(s) written, {Already} already there, {NotKept} not kept by retention, {Problems} problem(s)")]
     internal static partial void LegacyImportFinished(this ILogger logger, string production, int imported, int already, int notKept, int problems);
 
+    [LoggerMessage(LogLevel.Warning, "The outcome of job {Job} of Understudy {Namespace}/{Understudy} could not be published ({Type}); it is tried again on the next pass")]
+    internal static partial void ReportingFailed(this ILogger logger, string @namespace, string understudy, string job, string type);
+
+    [LoggerMessage(LogLevel.Information, "Appended {Fact} to the outbox")]
+    internal static partial void FactAppended(this ILogger logger, string fact);
+
     [LoggerMessage(LogLevel.Information, "Took the Vault snapshot of {Production}")]
     internal static partial void VaultSnapshotTaken(this ILogger logger, string production);
 }

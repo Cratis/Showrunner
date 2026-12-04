@@ -42,6 +42,8 @@ builder.Services.AddSingleton<UnderstudyMetrics>();
 builder.Services.AddSingleton<PrometheusExporter>();
 builder.Services.AddHostedService<PrometheusEndpoint>();
 builder.Services.AddSingleton<IUnderstudyEventSink, KubernetesEventSink>();
+builder.Services.AddSingleton<IUnderstudyOutboxes, ChronicleUnderstudyOutboxes>();
+builder.Services.AddSingleton<IUnderstudyEventSink, ChronicleOutboxEventSink>();
 builder.Services.AddSingleton<UnderstudyReporter>();
 builder.Services.AddSingleton<UnderstudyReconciler>();
 

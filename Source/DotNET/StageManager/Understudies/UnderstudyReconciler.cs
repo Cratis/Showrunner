@@ -377,6 +377,8 @@ public class UnderstudyReconciler(
         foreach (var job in jobs.Where(job => !reported.Contains(job.Metadata.Name)))
         {
             var kind = KindOf(job);
+            try
+            {
             if (job.Status.Succeeded > 0 && kind == UnderstudyJobKinds.ImportLegacy)
             {
                 // Imported runs carry the time the old script took them, not the time of this job, so they are found by what marks them.
@@ -407,6 +409,13 @@ public class UnderstudyReconciler(
                 var condition = job.Status.Conditions?.FirstOrDefault(item => item.Type == "Failed");
                 var reason = $"The {kind} job failed ({condition?.Reason ?? "Failed"}). See the log of its pod.";
                 await reporter.BackupFailedAsync(understudy, production.Metadata.Name, job.Metadata.Name, kind, FinishedAt(job), reason, cancellationToken);
+            }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // A sink that cannot be reached must not stop the status from being written. The job stays unreported, so the next pass publishes it again.
+                logger.ReportingFailed(understudy.Metadata.NamespaceProperty, understudy.Metadata.Name, job.Metadata.Name, exception.GetType().Name);
+                continue;
             }
 
             reported.Add(job.Metadata.Name);

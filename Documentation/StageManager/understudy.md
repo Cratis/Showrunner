@@ -39,6 +39,7 @@ spec:
 | `databasePrefix`, `databases` | Which databases belong to the Production. The operator discovers the Chronicle event stores, namespaces and read-model databases and reports databases it cannot attribute as unclaimed |
 | `storage` | Where the backups go |
 | `keys` | Optional: back up the Production's encryption keys, see below |
+| `reporting` | Optional: `eventStore`, `namespace` and `operatorAudience` of the Chronicle outbox the facts of the backups (`UnderstudyBackupTaken`, `BackupFailed` and the others) are appended to. The Chronicle's own link to the operator carries them, so Stage Manager exposes nothing for the operator to call and dials nothing itself. A fact that cannot be appended stays unreported and is tried again on the next pass |
 | `legacyImport` | Optional: where the archives of an earlier rolling backup script are, to be copied into the Understudy's layout once. See [Taking over from an earlier backup script](#taking-over-from-an-earlier-backup-script) |
 | `image`, `workSize` | The job image and the scratch space it dumps into. The image defaults to the operator's own Understudy image |
 

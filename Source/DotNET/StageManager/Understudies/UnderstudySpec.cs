@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
+using Cratis.Showrunner.StageManager.Understudies.Reporting;
 
 namespace Cratis.Showrunner.StageManager.Understudies;
 
@@ -68,6 +69,12 @@ public class UnderstudySpec
     /// </summary>
     [Description("How the keys of the Production's Vault are backed up. Needs a Production with a Vault. Absent means no separate key backups.")]
     public UnderstudyKeys? Keys { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the facts of the backups are published for the operator of the product.
+    /// </summary>
+    [Description("Where the facts of the backups (taken, failed, downloaded, restored) are appended, so the Chronicle's link to the operator carries them. Absent means they are only Kubernetes events and metrics.")]
+    public UnderstudyReporting? Reporting { get; set; }
 
     /// <summary>
     /// Gets or sets where the archives of the rolling backup script that preceded the Understudy are, to be imported once.

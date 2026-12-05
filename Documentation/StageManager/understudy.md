@@ -70,7 +70,10 @@ spec:
     storage:
       provider: Volume
       volumeClaimName: db-backups
+    supplementalGroups: [1001]
 ```
+
+`supplementalGroups` adds the import Job to those groups, so it can read archives a script left readable to a group only (the rolling script of Cratis Infrastructure writes them `0640` for group 1001). The Job still runs as a non-root user with the archives mounted read-only, and the backup Jobs are never added to the group.
 
 The operator creates one Job, `<name>-legacy-import`, that copies the archives. It only reads the old storage (a volume is mounted read-only) and never changes or deletes anything in it. For each archive it unpacks the database dumps, checks that each is a complete gzip stream, writes it, reads it back and compares the SHA-256, and only then writes the manifest of the run, which carries the Chronicle version `legacy-import`. A run whose manifest exists is skipped, so the import can be repeated. Archives that the retention policy would not keep are left alone, because the pruner would remove them on its first pass. A `vault-keys.json` inside an archive holds keys in clear text and is never copied. The imported runs are reported like any backup. Delete the Job to run the import again, and remove `legacyImport` when it has completed.
 

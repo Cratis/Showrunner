@@ -26,7 +26,7 @@ public class when_backing_up_a_chronicle_that_is_not_a_production : an_understud
             ChronicleConnectionSecretName = "chronicle-connection",
             DatabaseConnectionSecretName = "mongo-connection"
         };
-        spec.LegacyImport = new() { Storage = new() { Provider = ObjectStorageProviders.Volume, VolumeClaimName = "db-backups" } };
+        spec.LegacyImport = new() { Storage = new() { Provider = ObjectStorageProviders.Volume, VolumeClaimName = "db-backups" }, SupplementalGroups = [1001] };
         return spec;
     }
 
@@ -50,6 +50,9 @@ public class when_backing_up_a_chronicle_that_is_not_a_production : an_understud
     [Fact] void should_create_one_job_that_imports_the_old_archives() => ImportJob.Metadata.Name.ShouldEqual("ledger-backups-legacy-import");
     [Fact] void should_start_the_import() => string.Join(' ', ImportJob.Spec.Template.Spec.Containers.Single().Args).ShouldEqual("understudy import-legacy");
     [Fact] void should_mount_the_old_archives_read_only() => ImportJob.Spec.Template.Spec.Containers.Single().VolumeMounts.Single(mount => mount.MountPath == UnderstudyJobEnvironment.LegacyVolumePath).ReadOnlyProperty.ShouldEqual(true);
+    [Fact] void should_add_the_import_to_the_group_that_can_read_the_old_archives() => ImportJob.Spec.Template.Spec.SecurityContext.SupplementalGroups.ShouldContainOnly([(long?)1001]);
+    [Fact] void should_still_run_the_import_as_a_non_root_user() => ImportJob.Spec.Template.Spec.SecurityContext.RunAsNonRoot.ShouldEqual(true);
+    [Fact] void should_not_add_the_backup_job_to_that_group() => (BackupCronJob!.Spec.JobTemplate.Spec.Template.Spec.SecurityContext.SupplementalGroups?.Count ?? 0).ShouldEqual(0);
     [Fact] void should_not_hand_the_database_to_the_import() => ImportJob.Spec.Template.Spec.Containers.Single().Env.Any(variable => variable.Name == UnderstudyJobEnvironment.MongoDBConnection).ShouldBeFalse();
 }
 #endif

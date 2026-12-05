@@ -24,13 +24,12 @@ public class when_adding_guest_list_as_documented : Specification
         services.AddLogging();
         services.AddSingleton(Substitute.For<IChronicleClient>());
         services.AddSingleton(Options.Create(new ChronicleClientOptions()));
-        services.AddGuestList(options => options.Product = "ledger");
+        services.AddGuestList(options => { options.Product = "ledger"; options.OperatorAudience = "operator"; });
         _provider = services.BuildServiceProvider();
         _options = _provider.GetRequiredService<IOptions<GuestListOptions>>().Value;
     }
 
     [Fact] void should_receive_from_direct_by_default() => _options.OperatorStores.Select(_ => _.Value).ShouldContainOnly("Direct");
-    [Fact] void should_subscribe_for_the_product_by_default() => _options.SubscribeForProduct.ShouldBeTrue();
     [Fact] void should_declare_no_audiences_by_default() => _options.DeclaredAudiences.ShouldBeNull();
     [Fact] void should_have_the_guest_list_registered() => _provider.GetService<IGuestList>().ShouldBeOfExactType<GuestLists>();
     [Fact] void should_have_the_inbox_registered() => _provider.GetService<GuestListInbox>().ShouldNotBeNull();

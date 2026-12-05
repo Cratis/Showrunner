@@ -49,7 +49,7 @@ public class systems_that_change : a_product_reporting
     {
         var known = new InMemoryKnownSystems();
         known.Set(systems);
-        return new(known, Options.Create(new GuestListOptions { Product = "ledger", Environment = "Staging" }), new AvailabilityOptions(), NullLogger<SystemsReporter>.Instance);
+        return new(known, Options.Create(new GuestListOptions { OperatorAudience = "operator", Product = "ledger", Environment = "Staging" }), new AvailabilityOptions(), NullLogger<SystemsReporter>.Instance);
     }
 
     SystemsDeclared Declared(int index) => (SystemsDeclared)_reported[index].Content;

@@ -20,7 +20,7 @@ public class with_an_event_store_set_in_the_options : Specification
         var services = new ServiceCollection();
         services.AddScoped(_ => applicationStore);
         services.AddSingleton(Options.Create(new ChronicleClientOptions()));
-        services.AddSingleton(Options.Create(new NoteCollectingOptions { EventStore = "Studio" }));
+        services.AddSingleton(Options.Create(new NoteCollectingOptions { Audience = "collector", EventStore = "Studio" }));
         services.AddSingleton<NotesEventStore>();
         using var provider = services.BuildServiceProvider();
         _name = provider.GetRequiredService<NotesEventStore>().Name;

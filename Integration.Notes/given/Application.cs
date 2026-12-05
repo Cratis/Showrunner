@@ -43,6 +43,8 @@ public sealed class Application(IHost host, EventStoreName name) : IAsyncDisposa
         });
         builder.AddNotes(notes =>
         {
+            notes.Audience = "application";
+            notes.CollectorAudience = "collector";
             notes.ApplicationName = "Ledger";
             notes.PublicationId = "pub-7f3a";
             notes.ApplicationVersion = "1.2.3";
@@ -94,6 +96,8 @@ public sealed class Application(IHost host, EventStoreName name) : IAsyncDisposa
         });
         builder.AddNotes(notes =>
         {
+            notes.Audience = "application";
+            notes.CollectorAudience = "collector";
             notes.ApplicationName = "Ledger";
             notes.PublicationId = "pub-7f3a";
             notes.ApplicationVersion = "1.2.3";

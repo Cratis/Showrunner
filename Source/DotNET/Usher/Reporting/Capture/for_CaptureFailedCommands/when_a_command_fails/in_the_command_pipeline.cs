@@ -35,7 +35,7 @@ public class in_the_command_pipeline : an_issue_command<ReportError.ReportError>
         });
         _scenario.Services.AddSingleton(owners);
 
-        _store = new(Microsoft.Extensions.Options.Options.Create(new UsherOptions { ApplicationName = "Ledger", ApplicationVersion = "4.12.1" }), TimeProvider.System);
+        _store = new(Microsoft.Extensions.Options.Options.Create(new UsherOptions { Audience = "application", DeskAudience = "desk", ApplicationName = "Ledger", ApplicationVersion = "4.12.1" }), TimeProvider.System);
         _scenario.Services.AddSingleton<ICapturedErrors>(_store);
     }
 

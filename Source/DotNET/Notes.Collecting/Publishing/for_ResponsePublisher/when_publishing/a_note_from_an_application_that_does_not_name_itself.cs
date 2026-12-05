@@ -11,17 +11,15 @@ namespace Cratis.Showrunner.Notes.Collecting.Publishing.for_ResponsePublisher.wh
 
 public class a_note_from_an_application_that_does_not_name_itself : a_response_publisher
 {
-    NamedTag[] _tags;
+    Exception? _error;
 
     async Task Because()
     {
         await _eventStore.EventLog.Append(_noteId, ReceivedNotes.OnContext);
         var context = ContextFor(1);
-        await _publisher.Acknowledged(new OperatorAcknowledgedNote(), context, DeliveryOf(context));
-        await ReadOutbox();
-        _tags = [.. _outbox.Single().Context.NamedTags];
+        _error = await Catch.Exception(() => _publisher.Acknowledged(new OperatorAcknowledgedNote(), context, DeliveryOf(context)));
     }
 
-    [Fact] void should_leave_the_answer_unaddressed() => _tags.ShouldBeEmpty();
+    [Fact] void should_refuse_an_answer_that_would_reach_no_one() => _error.ShouldBeOfExactType<MissingAudience>();
 }
 #endif

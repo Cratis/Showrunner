@@ -15,6 +15,7 @@ builder.AddCratis();
 builder.AddNoteCollecting(collecting =>
 {
     collecting.AppStores = ["Ledger"];
+    collecting.Audience = "studio";
 });
 ```
 
@@ -23,6 +24,7 @@ The same is available on the service collection as `services.AddNoteCollecting(.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `AppStores` | none | The names of the event stores of the applications whose notes are collected. |
+| `Audience` | **required** | The collector's own audience. It receives only the notes and access decisions addressed to it, which every application does with `NotesOptions.CollectorAudience`. See [Audience routing](../BoxOffice/audience-routing.md). |
 | `AccessStores` | none | The event stores of the desks that decide who may give feedback, for example `Direct`. See [Who may give feedback](#who-may-give-feedback). |
 | `EventStore` | the host's own event store | The event store collecting reads and records in. Collecting uses the event store of the host's `AddCratis` or `AddCratisChronicle` setup; set it only to use another one. |
 | `PollingInterval` | one minute | How often collecting opens the namespaces it does not serve yet and makes sure it is subscribed to the application stores. |

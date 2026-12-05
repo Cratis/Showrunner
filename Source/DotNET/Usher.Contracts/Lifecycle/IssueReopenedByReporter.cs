@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Lifecycle;
 /// <param name="Reason">Why the reporter reopened it.</param>
 [EventType]
 [Public]
+[Audience]
 public record IssueReopenedByReporter(TenantId TenantId, ReopenReason Reason);

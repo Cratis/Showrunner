@@ -21,7 +21,7 @@ public class in_a_host_with_only_the_client : Specification
         _name = new BoxOfficeEventStore(
             provider.GetRequiredService<IServiceScopeFactory>(),
             Options.Create(new ChronicleClientOptions { EventStore = "Ledger" }),
-            Options.Create(new OfferingOptions())).Name;
+            Options.Create(new OfferingOptions { OperatorAudience = "operator" })).Name;
     }
 
     [Fact] void should_be_the_name_in_the_client_options() => Assert.Equal(new EventStoreName("Ledger"), _name);

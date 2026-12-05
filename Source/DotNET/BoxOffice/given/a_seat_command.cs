@@ -29,7 +29,7 @@ public class a_seat_command<TCommand> : Specification
         _scenario.Services.AddSingleton<ICurrentPrincipalAccessor>(new FixedPrincipal(Principal));
         _scenario.Services.AddArcAuthorizationPolicy<TheProductsMaintainers>(BoxOfficePolicies.ManageSeats);
         _scenario.Services.AddArcAuthorizationPolicy<TheProductsMaintainers>(BoxOfficePolicies.ManageCompute);
-        _scenario.Services.AddBoxOffice();
+        _scenario.Services.AddBoxOffice(audiences => { audiences.ProductAudience = "product"; audiences.OperatorAudience = "operator"; });
         _scenario.Clock(Tenants.Now);
     }
 

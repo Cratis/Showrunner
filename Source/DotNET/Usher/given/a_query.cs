@@ -34,7 +34,7 @@ public class a_query<TReadModel> : Specification
         _scenario = new();
         _scenario.Services.AddSingleton<ICurrentPrincipalAccessor>(new FixedPrincipal(Principal));
         _scenario.Services.AddSingleton<Access.OnBehalf.IOnBehalfForward>(new FixedForward(() => Session));
-        _scenario.Services.AddUsher(usher => usher.ApplicationName = "Ledger");
+        _scenario.Services.AddUsher(usher => { usher.ApplicationName = "Ledger"; usher.Audience = "application"; usher.DeskAudience = "desk"; });
     }
 
     void Destroy() => _scenario.Dispose();

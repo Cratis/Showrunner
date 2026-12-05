@@ -85,6 +85,6 @@ public class when_running : Specification
     [Fact] void should_not_log_the_secret() => _secretLogged.ShouldBeFalse();
     [Fact] void should_not_ask_the_collector_when_everyone_may_give_feedback() => _askedWhenNotNeeded.ShouldBeFalse();
     [Fact] void should_say_it_is_needed_for_granted_users_over_http() => GrantedAccessWorker.IsNeeded(Needed).ShouldBeTrue();
-    [Fact] void should_say_it_is_not_needed_in_the_same_kernel() => GrantedAccessWorker.IsNeeded(new NotesOptions { AccessMode = FeedbackAccessMode.GrantedUsers }).ShouldBeFalse();
+    [Fact] void should_say_it_is_not_needed_in_the_same_kernel() => GrantedAccessWorker.IsNeeded(new NotesOptions { Audience = "application", CollectorAudience = "collector", AccessMode = FeedbackAccessMode.GrantedUsers }).ShouldBeFalse();
 }
 #endif

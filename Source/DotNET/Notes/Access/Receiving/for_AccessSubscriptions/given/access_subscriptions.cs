@@ -35,7 +35,7 @@ public class access_subscriptions : Specification
         _eventStore.EventTypes.Returns(Substitute.For<IEventTypes>());
         _connection = new(
             new AccessEventTranslator(Substitute.For<IChronicleClient>(), new RecordingLogger<AccessEventTranslator>()),
-            Options.Create(new NotesOptions { AccessMode = AccessMode, AccessStores = ["Direct", "Desk2"] }));
+            Options.Create(new NotesOptions { Audience = "application", CollectorAudience = "collector", AccessMode = AccessMode, AccessStores = ["Direct", "Desk2"] }));
     }
 }
 #endif

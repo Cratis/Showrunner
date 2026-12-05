@@ -84,7 +84,7 @@ public class GuestListOutbox(IChronicleClient client, ILogger<GuestListOutbox> l
     {
         var eventStore = await client.GetEventStore(context.EventStore, context.Namespace);
         var product = context.EventSourceId.Value;
-        using var routingAudience = options?.Value.AddressToProducts ?? true ? EventTags.Audience(product) : null;
+        using var routingAudience = EventTags.Audience(product);
         var result = await eventStore.GetEventSequence(EventSequenceId.Outbox).AppendOnce(
             context.EventSourceId,
             publicEvent,

@@ -42,9 +42,9 @@ public class a_tenant_being_measured : Specification
     /// <summary>
     /// Creates the metering, as one run of the product would, over the same buckets as the runs before it.
     /// </summary>
-    /// <param name="operatorAudience">The audience of the operator the product reports to; <see langword="null" /> addresses nothing.</param>
+    /// <param name="operatorAudience">The audience of the operator the product reports to; every report is addressed.</param>
     /// <returns>The metering.</returns>
-    protected TenantMetering StartTheProduct(string? operatorAudience = null) => new(
+    protected TenantMetering StartTheProduct(string? operatorAudience = "operator") => new(
         _store,
         [new EventMeter<SessionEnded>("compute", (@event, _) => new MeterReading(@event.Organization, DateOnly.FromDateTime(@event.Started.UtcDateTime), @event.Minutes))],
         Options.Create(new MeteringOptions()),

@@ -29,9 +29,10 @@ namespace Cratis.Showrunner.BoxOffice.Catalog.Publishing;
 /// </remarks>
 /// <param name="client">The Chronicle client, to reach the event log and outbox of the namespace the event was recorded in.</param>
 /// <param name="logger">The logger.</param>
+/// <param name="options">The catalog options; the offers are addressed to <see cref="CatalogOptions.ProductAudience"/>.</param>
 [Reactor(Id)]
 [OnceOnly]
-public class OfferPublisher(IChronicleClient client, ILogger<OfferPublisher> logger) : IReactor
+public class OfferPublisher(IChronicleClient client, ILogger<OfferPublisher> logger, Microsoft.Extensions.Options.IOptions<CatalogOptions>? options = null) : IReactor
 {
     /// <summary>
     /// The stable identity of the reactor; its position in the event log and its idempotency keys hang on it.
@@ -120,6 +121,8 @@ public class OfferPublisher(IChronicleClient client, ILogger<OfferPublisher> log
             return;
         }
 
+        // Without a product audience no scope is opened and the append is refused: every offer is addressed.
+        using var audience = string.IsNullOrWhiteSpace(options?.Value.ProductAudience) ? null : EventTags.Audience(options.Value.ProductAudience);
         var result = await eventStore.GetEventSequence(EventSequenceId.Outbox).AppendOnce(
             context.EventSourceId,
             publication,

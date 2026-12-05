@@ -21,4 +21,6 @@ public static class OperatorAudiences
     /// </returns>
     public static IDisposable? AddressedToOperator(this OfferingOptions? options) =>
         string.IsNullOrWhiteSpace(options?.OperatorAudience) ? null : EventTags.Audience(options.OperatorAudience);
+
+    // Without an operator audience the scope is not opened, and the append is refused: every contract event requires an audience.
 }

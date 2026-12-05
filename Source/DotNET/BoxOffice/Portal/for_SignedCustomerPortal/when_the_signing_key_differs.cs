@@ -15,7 +15,7 @@ public class when_the_signing_key_differs : a_customer_portal
     void Because()
     {
         _signature = QueryOf(_portal.LinkFor(PortalIntent.Buy, null, null))["signature"]!;
-        var other = new SignedCustomerPortal(_eventStore, Options.Create(new BoxOfficeOptions { CustomerPortalUrl = _options.CustomerPortalUrl, CustomerPortalSigningKey = "another-key" }), _clock);
+        var other = new SignedCustomerPortal(_eventStore, Options.Create(new BoxOfficeOptions { ProductAudience = "product", OperatorAudience = "operator", CustomerPortalUrl = _options.CustomerPortalUrl, CustomerPortalSigningKey = "another-key" }), _clock);
         _otherSignature = QueryOf(other.LinkFor(PortalIntent.Buy, null, null))["signature"]!;
     }
 

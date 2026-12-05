@@ -12,4 +12,5 @@ namespace Cratis.Showrunner.Understudy.Contracts.Backups;
 /// <param name="Files">The names of the files of the run, as its manifest lists them.</param>
 [EventType]
 [Public]
+[Audience]
 public record BackupFilesListed(ProductionName Production, BackupId BackupId, IEnumerable<string> Files);

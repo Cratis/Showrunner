@@ -13,4 +13,5 @@ namespace Cratis.Showrunner.Usher.Contracts.WorkItems;
 /// <param name="WorkItemReference">The work item the release closed.</param>
 [EventType]
 [Public]
+[Audience]
 public record IssueFixedInRelease(TenantId TenantId, ReleaseVersion ReleaseVersion, WorkItemReference WorkItemReference);

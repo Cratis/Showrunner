@@ -38,6 +38,8 @@ public class a_failing_command : Specification
         _services.AddSingleton(_owners);
         _services.AddUsher(usher =>
         {
+            usher.Audience = "application";
+            usher.DeskAudience = "desk";
             usher.ApplicationName = "Ledger";
             usher.ApplicationVersion = "4.12.1";
         });

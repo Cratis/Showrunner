@@ -28,7 +28,7 @@ public class on_behalf_tokens : Specification
         _time = new(Now);
         _options = new();
         var options = Substitute.For<IOptionsMonitor<UsherOptions>>();
-        options.CurrentValue.Returns(new UsherOptions { ApplicationName = "Ledger", OnBehalf = _options });
+        options.CurrentValue.Returns(new UsherOptions { Audience = "application", DeskAudience = "desk", ApplicationName = "Ledger", OnBehalf = _options });
         _tokens = new(AuthProxyTokens.ArcOptions(_authProxy), options, new OnBehalfTokenReplays(_time), _time);
     }
 

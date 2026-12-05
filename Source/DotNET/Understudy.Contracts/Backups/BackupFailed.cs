@@ -13,4 +13,5 @@ namespace Cratis.Showrunner.Understudy.Contracts.Backups;
 /// <param name="Reason">Why it failed, without any secret value.</param>
 [EventType]
 [Public]
+[Audience]
 public record BackupFailed(ProductionName Production, OperationId OperationId, DateTimeOffset FailedAt, string Kind, string Reason);

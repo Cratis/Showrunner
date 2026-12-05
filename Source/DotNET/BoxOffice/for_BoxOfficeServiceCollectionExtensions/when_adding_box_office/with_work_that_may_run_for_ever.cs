@@ -14,7 +14,7 @@ public class with_work_that_may_run_for_ever : Specification
     void Because()
     {
         var services = new ServiceCollection();
-        services.AddBoxOffice(options => options.MaximumWorkDuration = TimeSpan.FromDays(30));
+        services.AddBoxOffice(options => { options.MaximumWorkDuration = TimeSpan.FromDays(30); options.ProductAudience = "product"; options.OperatorAudience = "operator"; });
         using var provider = services.BuildServiceProvider();
         try
         {

@@ -12,4 +12,5 @@ namespace Cratis.Showrunner.Usher.Contracts.KnownIssues;
 /// <param name="Title">The title of the known issue, as the reporter is meant to see it.</param>
 [EventType]
 [Public]
+[Audience]
 public record IssueLinkedToKnownIssue(TenantId TenantId, KnownIssueId KnownIssueId, KnownIssueTitle Title);

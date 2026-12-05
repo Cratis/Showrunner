@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
+using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Showrunner.Notes.Transport.given;
 
@@ -16,7 +17,10 @@ public class and_the_application_is_staged : an_outbox_relay
     {
         var noteId = NoteId.New();
         await Publish(noteId);
-        await _eventStore.GetEventSequence(EventSequenceId.Outbox).Append(noteId, new NoteGivenOnStagedApplication("fjord-logistics"));
+        using (EventTags.Audience("collector"))
+        {
+            await _eventStore.GetEventSequence(EventSequenceId.Outbox).Append(noteId, new NoteGivenOnStagedApplication("fjord-logistics"));
+        }
         await _relay.Relay(_eventStore);
     }
 

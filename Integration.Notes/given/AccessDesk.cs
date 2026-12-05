@@ -13,7 +13,8 @@ namespace Cratis.Showrunner.Notes.Integration.given;
 /// </summary>
 /// <param name="client">The desk's Chronicle client.</param>
 /// <param name="name">The name of the desk store.</param>
-public sealed class AccessDesk(IChronicleClient client, EventStoreName name) : IDisposable
+/// <param name="audience">Who reads the decisions: the application, or the collector that relays them over HTTP.</param>
+public sealed class AccessDesk(IChronicleClient client, EventStoreName name, string audience) : IDisposable
 {
     /// <summary>
     /// Gets the name of the desk store.
@@ -24,15 +25,16 @@ public sealed class AccessDesk(IChronicleClient client, EventStoreName name) : I
     /// Connects a desk with a unique store name.
     /// </summary>
     /// <param name="infrastructure">The kernel.</param>
+    /// <param name="audience">Who reads the decisions.</param>
     /// <returns>The desk.</returns>
     /// <exception cref="InvalidOperationException">The desk store did not register.</exception>
-    public static async Task<AccessDesk> Connect(ChronicleInfrastructure infrastructure)
+    public static async Task<AccessDesk> Connect(ChronicleInfrastructure infrastructure, string audience = "application")
     {
         var name = new EventStoreName($"Direct-{Guid.NewGuid():N}");
         var client = new ChronicleClient(ChronicleOptions.FromConnectionString(infrastructure.ChronicleConnectionString), new AccessContractArtifacts());
         var store = await client.GetEventStore(name);
         await infrastructure.WaitForRegistration(store, $"Desk store {name} did not register.", TimeSpan.FromSeconds(30));
-        return new(client, name);
+        return new(client, name, audience);
     }
 
     /// <summary>
@@ -62,6 +64,7 @@ public sealed class AccessDesk(IChronicleClient client, EventStoreName name) : I
 
         // The desk records each decision about a user under the user's own id, so a grant and a later revocation of one
         // user are delivered in the order the desk made them.
+        using var addressed = EventTags.Audience(audience);
         var result = await outbox.Append(FeedbackGiverId.For(giver), decision, subject: FeedbackGiverId.SubjectOf(giver));
         if (!result.IsSuccess)
         {

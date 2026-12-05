@@ -13,7 +13,12 @@ public class when_validating_the_options : Specification
     static NotesOptions Resolve(Action<NotesOptions> configure)
     {
         var services = new ServiceCollection();
-        services.AddNotes(configure);
+        services.AddNotes(options =>
+        {
+            options.Audience = "application";
+            options.CollectorAudience = "collector";
+            configure(options);
+        });
         using var provider = services.BuildServiceProvider();
         return provider.GetRequiredService<IOptions<NotesOptions>>().Value;
     }

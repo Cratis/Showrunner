@@ -16,4 +16,5 @@ namespace Cratis.Showrunner.GuestList.Contracts.Availability;
 /// <param name="Parts">Every part of the application.</param>
 [EventType]
 [Public]
+[Audience]
 public record PartsDeclared(Product Product, EnvironmentName Environment, IEnumerable<PartDeclaration> Parts);

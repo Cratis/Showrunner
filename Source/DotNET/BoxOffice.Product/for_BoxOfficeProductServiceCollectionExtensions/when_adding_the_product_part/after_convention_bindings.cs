@@ -36,7 +36,7 @@ public class after_convention_bindings : Specification
         _services.AddScoped(_ => applicationStore);
         _services.AddSingleton(Substitute.For<IProvisionTenants>());
         _services.AddSelfBindings();
-        _services.AddBoxOfficeProduct(product => product.ConfigureBoxOffice(box => box.OperatorStores = ["Direct"]));
+        _services.AddBoxOfficeProduct(product => product.ConfigureBoxOffice(box => { box.OperatorStores = ["Direct"]; box.ProductAudience = "product"; box.OperatorAudience = "operator"; }));
         _provider = _services.BuildServiceProvider();
     }
 

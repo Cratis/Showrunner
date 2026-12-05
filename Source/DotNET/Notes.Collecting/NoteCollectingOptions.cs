@@ -35,6 +35,12 @@ public class NoteCollectingOptions
     public TimeSpan PollingInterval { get; set; } = TimeSpan.FromMinutes(1);
 
     /// <summary>
+    /// Gets or sets the collector's own audience. Required: the collector receives only the notes and access decisions
+    /// addressed to it (<c>NotesOptions.CollectorAudience</c> in each application).
+    /// </summary>
+    public string Audience { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the event store the collecting side reads and records in. Defaults to <see cref="EventStoreName.NotSet"/>,
     /// which means the host's own event store: the one its Cratis or Chronicle setup registers. Set it only to use another one.
     /// </summary>

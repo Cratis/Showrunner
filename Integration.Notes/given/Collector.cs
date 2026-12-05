@@ -40,6 +40,7 @@ public sealed class Collector(IHost host, EventStoreName name) : IAsyncDisposabl
         });
         builder.AddNoteCollecting(collecting =>
         {
+            collecting.Audience = "collector";
             collecting.AppStores = [applicationStore];
             collecting.PollingInterval = TimeSpan.FromMilliseconds(500);
         });

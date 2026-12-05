@@ -9,4 +9,5 @@ namespace Cratis.Showrunner.Notes.Contracts.Responses;
 /// <param name="TenantId">The tenant the note belongs to.</param>
 [EventType]
 [Public]
+[Audience]
 public record NoteAcknowledged(TenantId TenantId);

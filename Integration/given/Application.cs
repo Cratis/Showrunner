@@ -37,6 +37,8 @@ public sealed class Application(IHost host, EventStoreName name) : IAsyncDisposa
         });
         builder.AddUsher(usher =>
         {
+            usher.Audience = "application";
+            usher.DeskAudience = "desk";
             usher.ApplicationName = "Ledger";
             usher.DeskStores = [deskStore];
             usher.PollingInterval = TimeSpan.FromMilliseconds(500);

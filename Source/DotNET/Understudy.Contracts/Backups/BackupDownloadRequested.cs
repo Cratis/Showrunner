@@ -19,4 +19,5 @@ namespace Cratis.Showrunner.Understudy.Contracts.Backups;
 /// <param name="ExpiresAt">When the capability stops working.</param>
 [EventType]
 [Public]
+[Audience]
 public record BackupDownloadRequested(ProductionName Production, BackupId BackupId, string File, string TransferId, string Endpoint, DateTimeOffset ExpiresAt);

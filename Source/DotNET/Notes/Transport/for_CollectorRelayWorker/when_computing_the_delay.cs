@@ -15,7 +15,7 @@ public class when_computing_the_delay : Specification
 
     void Establish()
     {
-        var options = Options.Create(new NotesOptions { RelayInterval = TimeSpan.FromSeconds(30) });
+        var options = Options.Create(new NotesOptions { Audience = "application", CollectorAudience = "collector", RelayInterval = TimeSpan.FromSeconds(30) });
         var tenants = new TenantEventStores(Substitute.For<IChronicleClient>(), Options.Create(new ChronicleClientOptions()));
         var collector = new given.RecordingCollector();
         _worker = new(

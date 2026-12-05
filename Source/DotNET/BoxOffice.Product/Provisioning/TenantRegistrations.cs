@@ -20,7 +20,8 @@ public class TenantRegistrations(
     IChronicleClient client,
     IProvisionTenants provisioner,
     ILogger<TenantRegistrations> logger,
-    IClosingTenants? closing = null)
+    IClosingTenants? closing = null,
+    Microsoft.Extensions.Options.IOptions<Cratis.Showrunner.BoxOffice.Offering.Declaration.OfferingOptions>? offering = null)
 {
     /// <summary>
     /// Gets the key a tenant's ready report is recorded with, so it is reported once however often the registration is delivered.
@@ -128,6 +129,7 @@ public class TenantRegistrations(
     async Task Report(IEventSequence outbox, Arrival arrival, object fact, IdempotencyKey key)
     {
         var context = arrival.Context;
+        using var audience = Cratis.Showrunner.BoxOffice.Offering.OperatorAudiences.AddressedToOperator(offering?.Value);
         var result = await outbox.AppendOnce(context.EventSourceId, fact, key, correlationId: context.CorrelationId);
         if (result.HasIdempotencyConflicts)
         {

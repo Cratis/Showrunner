@@ -44,8 +44,7 @@ public class when_calling_the_collector : Specification
     void Establish()
     {
         _handler = new(Answer);
-        var options = Options.Create(new NotesOptions
-        {
+        var options = Options.Create(new NotesOptions { Audience = "application", CollectorAudience = "collector",
             Transport = NotesTransport.Http,
             PublicationId = "pub 7f3a",
             CollectorUrl = "https://studio.internal:8443/",

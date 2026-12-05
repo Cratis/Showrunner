@@ -12,4 +12,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Compute;
 /// <param name="Overage">What the product does now.</param>
 [EventType]
 [Public]
+[Audience]
 public record AllowanceExhausted(TenantId TenantId, MeterId Meter, ComputeDay Day, OverageBehavior Overage);

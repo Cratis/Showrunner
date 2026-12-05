@@ -24,7 +24,7 @@ The reporter reads `IAvailabilityManifest`, the description of the model that Ch
 | --- | --- | --- |
 | `Environment` | the engine's `EnvironmentName` | The environment the product reports from, told with everything it reports |
 | `Version` | the entry assembly's informational version | The version told with the declaration |
-| `OperatorAudience` | none | The routing audience of the operator, when it listens for its own |
+| `OperatorAudience` | **required** | The routing audience of the operator; every report is addressed to it |
 | `RetryInterval` | 30 seconds | How long to wait before reporting again after a failure |
 
 `EveryDeclaredAudienceGranted` is taken from the engine's `GrantAllDeclaredAudiences` switch, so the operator can say that an environment grants everything whatever it decided.

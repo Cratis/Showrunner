@@ -17,4 +17,5 @@ namespace Cratis.Showrunner.Marquee.Contracts.Announcements;
 /// <param name="ActiveUntil">When it stops being shown.</param>
 [EventType]
 [Public]
+[Audience]
 public record AnnouncementRevised(AnnouncementId AnnouncementId, Product Product, AnnouncementTitle Title, AnnouncementBody Body, Importance Importance, ActiveFrom ActiveFrom, ActiveUntil ActiveUntil);

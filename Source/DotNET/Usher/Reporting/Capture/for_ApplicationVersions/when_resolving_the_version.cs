@@ -18,7 +18,7 @@ public class when_resolving_the_version : Specification
 
     void Because()
     {
-        _configured = ApplicationVersions.Resolve(new UsherOptions { ApplicationVersion = "4.12.1" });
+        _configured = ApplicationVersions.Resolve(new UsherOptions { Audience = "application", DeskAudience = "desk", ApplicationVersion = "4.12.1" });
         _fromTheAssembly = ApplicationVersions.FromAssembly(typeof(UsherOptions).Assembly);
         _withoutAnAssembly = ApplicationVersions.FromAssembly(null);
     }

@@ -76,10 +76,9 @@ public class GuestListSubscriptions(GuestListInbox inbox, IOptions<GuestListOpti
     /// <param name="routingAudience">The product's routing audience; <see langword="null"/> or blank leaves the subscription unfiltered.</param>
     public static void FilterByRoutingAudience(IEventStoreSubscriptionBuilder subscription, string? routingAudience)
     {
-        if (!string.IsNullOrWhiteSpace(routingAudience))
-        {
-            subscription.ForAudience(routingAudience);
-        }
+        // Every contract event is addressed, so an unfiltered subscription would receive what is meant for others.
+        ArgumentException.ThrowIfNullOrWhiteSpace(routingAudience);
+        subscription.ForAudience(routingAudience);
     }
 
     /// <summary>
@@ -135,7 +134,7 @@ public class GuestListSubscriptions(GuestListInbox inbox, IOptions<GuestListOpti
                         subscription.WithEventType(eventStore.EventTypes.GetEventTypeFor(eventType).Id);
                     }
 
-                    FilterByRoutingAudience(subscription, options.Value.SubscribeForProduct ? options.Value.Product.Value : null);
+                    FilterByRoutingAudience(subscription, options.Value.Product.Value);
                 });
 
             lock (_lock)

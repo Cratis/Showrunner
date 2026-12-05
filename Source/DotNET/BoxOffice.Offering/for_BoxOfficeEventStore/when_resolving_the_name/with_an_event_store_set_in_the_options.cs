@@ -24,7 +24,7 @@ public class with_an_event_store_set_in_the_options : Specification
         _name = new BoxOfficeEventStore(
             provider.GetRequiredService<IServiceScopeFactory>(),
             Options.Create(new ChronicleClientOptions { EventStore = "Direct" }),
-            Options.Create(new OfferingOptions { EventStore = "Mail" })).Name;
+            Options.Create(new OfferingOptions { OperatorAudience = "operator", EventStore = "Mail" })).Name;
     }
 
     [Fact] void should_be_the_one_set_explicitly() => Assert.Equal(new EventStoreName("Mail"), _name);

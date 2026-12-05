@@ -28,7 +28,7 @@ public static class BoxOfficeMeteringServiceCollectionExtensions
         services.TryAddSingleton<IMeteringStore, MongoMeteringStore>();
         services.TryAddSingleton<TenantMetering>();
         services.AddOptions<MeteringOptions>();
-        services.AddOptions<Cratis.Showrunner.BoxOffice.Offering.Declaration.OfferingOptions>();
+        services.AddOptions<Cratis.Showrunner.BoxOffice.Offering.Declaration.OfferingOptions>().Validate(options => !string.IsNullOrWhiteSpace(options.OperatorAudience), "Box Office addresses everything the product reports to its operator: set OfferingOptions.OperatorAudience, or BoxOfficeOptions.OperatorAudience.").ValidateOnStart();
         services.TryAddSingleton<BoxOfficeEventStore>();
         if (configure is not null)
         {

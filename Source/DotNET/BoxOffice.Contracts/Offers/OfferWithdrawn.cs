@@ -9,4 +9,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Offers;
 /// </summary>
 [EventType]
 [Public]
+[Audience]
 public record OfferWithdrawn();

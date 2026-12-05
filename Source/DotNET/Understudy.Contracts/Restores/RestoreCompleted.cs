@@ -12,4 +12,5 @@ namespace Cratis.Showrunner.Understudy.Contracts.Restores;
 /// <param name="CompletedAt">When the restore finished.</param>
 [EventType]
 [Public]
+[Audience]
 public record RestoreCompleted(ProductionName Production, OperationId OperationId, BackupId BackupId, DateTimeOffset CompletedAt);

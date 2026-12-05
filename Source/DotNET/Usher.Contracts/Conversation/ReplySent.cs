@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Conversation;
 /// <param name="Author">Who wrote it, as the reporter is meant to see it.</param>
 [EventType]
 [Public]
+[Audience]
 public record ReplySent(TenantId TenantId, ReplyText Reply, SupportAuthor Author);

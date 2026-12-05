@@ -29,7 +29,7 @@ public class an_offer_publisher : Specification
         _eventStore = new();
         _client = Substitute.For<IChronicleClient>();
         _client.GetEventStore(Arg.Any<EventStoreName>(), Arg.Any<EventStoreNamespaceName?>()).Returns(_eventStore);
-        _publisher = new(_client, Substitute.For<ILogger<OfferPublisher>>());
+        _publisher = new(_client, Substitute.For<ILogger<OfferPublisher>>(), Microsoft.Extensions.Options.Options.Create(new CatalogOptions { ProductAudience = "product" }));
         _offerId = OfferId.New();
     }
 

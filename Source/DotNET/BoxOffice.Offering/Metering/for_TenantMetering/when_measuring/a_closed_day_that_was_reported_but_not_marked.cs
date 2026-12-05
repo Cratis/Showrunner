@@ -17,10 +17,13 @@ public class a_closed_day_that_was_reported_but_not_marked : a_tenant_being_meas
         // The product stopped after the event store had the closed day, and before the store marked it reported.
         var outbox = _eventStore.GetEventSequence(EventSequenceId.Outbox);
         await StartTheProduct().Measure(_eventStore, _tenant, closes.AddHours(-1));
-        await outbox.AppendOnce(
-            _organization,
-            new ComputeDayClosed(_tenant, new DateOnly(2026, 10, 30), [new MeterUsage("compute", 30L)]),
-            new IdempotencyKey($"boxoffice-compute-closed-{_tenant}-2026-10-30"));
+        using (Cratis.Chronicle.EventTags.Audience("operator"))
+        {
+            await outbox.AppendOnce(
+                _organization,
+                new ComputeDayClosed(_tenant, new DateOnly(2026, 10, 30), [new MeterUsage("compute", 30L)]),
+                new IdempotencyKey($"boxoffice-compute-closed-{_tenant}-2026-10-30"));
+        }
 
         await StartTheProduct().Measure(_eventStore, _tenant, closes);
         await ReadReported();

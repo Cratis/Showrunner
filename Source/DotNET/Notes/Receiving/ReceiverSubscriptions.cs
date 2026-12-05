@@ -66,10 +66,9 @@ public class ReceiverSubscriptions(ReceiverEventTranslator translator, IOptions<
     /// <param name="audience">The application's audience; <see langword="null" /> or blank leaves the subscription unfiltered.</param>
     public static void FilterByAudience(IEventStoreSubscriptionBuilder subscription, string? audience)
     {
-        if (!string.IsNullOrWhiteSpace(audience))
-        {
-            subscription.ForAudience(audience);
-        }
+        // Every contract event is addressed, so an unfiltered subscription would receive what is meant for others.
+        ArgumentException.ThrowIfNullOrWhiteSpace(audience);
+        subscription.ForAudience(audience);
     }
 
     /// <summary>

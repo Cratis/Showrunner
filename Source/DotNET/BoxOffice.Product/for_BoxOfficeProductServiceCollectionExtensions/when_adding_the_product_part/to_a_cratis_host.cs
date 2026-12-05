@@ -40,7 +40,7 @@ public class to_a_cratis_host : Specification
         services.AddSingleton(Substitute.For<IUnitOfWorkManager>());
         services.AddScoped(_ => applicationStore);
         services.AddSingleton(Substitute.For<IProvisionTenants>());
-        services.AddBoxOfficeProduct(product => product.ConfigureBoxOffice(box => box.OperatorStores = ["Direct", "Studio"]));
+        services.AddBoxOfficeProduct(product => product.ConfigureBoxOffice(box => { box.OperatorStores = ["Direct", "Studio"]; box.ProductAudience = "product"; box.OperatorAudience = "operator"; }));
         using var provider = services.BuildServiceProvider();
         _licenses = provider.GetRequiredService<ISeatLicenses>();
         _access = provider.GetRequiredService<ITenantAccess>();
@@ -52,7 +52,7 @@ public class to_a_cratis_host : Specification
 
         var invalid = new ServiceCollection();
         invalid.AddLogging();
-        invalid.AddBoxOfficeProduct(product => product.SignInPath = "sign-in");
+        invalid.AddBoxOfficeProduct(product => { product.SignInPath = "sign-in"; product.ConfigureBoxOffice(audiences => { audiences.ProductAudience = "product"; audiences.OperatorAudience = "operator"; }); });
         using var invalidProvider = invalid.BuildServiceProvider();
         _invalid = Catch.Exception(() => _ = invalidProvider.GetRequiredService<IOptions<BoxOfficeProductOptions>>().Value);
     }

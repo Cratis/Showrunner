@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Tenants;
 /// <param name="Cause">Why the tenant is suspended.</param>
 [EventType]
 [Public]
+[Audience]
 public record TenantSuspended(TenantId TenantId, SuspensionCause Cause);

@@ -113,6 +113,7 @@ public class AccessSubscriptions(AccessEventTranslator translator, IOptions<Note
                 accessStore.Value,
                 subscription =>
                 {
+                    subscription.ForAudience(options.Value.Audience);
                     foreach (var eventType in AccessPrivateEvents.FromDesk)
                     {
                         subscription.WithEventType(eventStore.EventTypes.GetEventTypeFor(eventType).Id);

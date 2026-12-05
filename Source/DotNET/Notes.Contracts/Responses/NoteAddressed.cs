@@ -10,4 +10,5 @@ namespace Cratis.Showrunner.Notes.Contracts.Responses;
 /// <param name="AddressedInVersion">The version that acts on the note.</param>
 [EventType]
 [Public]
+[Audience]
 public record NoteAddressed(TenantId TenantId, AddressedInVersion AddressedInVersion);

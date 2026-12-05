@@ -19,6 +19,7 @@ namespace Cratis.Showrunner.Usher.Contracts.Reporting;
 /// <param name="ApplicationVersion">The version of the application the reporter was running.</param>
 [EventType]
 [Public]
+[Audience]
 public record ErrorReported(
     TenantId TenantId,
     SliceLocation Location,

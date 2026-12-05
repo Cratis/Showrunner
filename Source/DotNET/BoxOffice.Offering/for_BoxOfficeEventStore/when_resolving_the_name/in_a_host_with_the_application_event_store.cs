@@ -24,7 +24,7 @@ public class in_a_host_with_the_application_event_store : Specification
         _name = new BoxOfficeEventStore(
             provider.GetRequiredService<IServiceScopeFactory>(),
             Options.Create(new ChronicleClientOptions()),
-            Options.Create(new OfferingOptions())).Name;
+            Options.Create(new OfferingOptions { OperatorAudience = "operator" })).Name;
     }
 
     [Fact] void should_be_the_name_of_the_application_event_store() => Assert.Equal(new EventStoreName("Ledger"), _name);

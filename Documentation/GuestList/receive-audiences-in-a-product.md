@@ -25,7 +25,6 @@ builder.AddGuestList(guestList =>
 | --- | --- | --- |
 | `Product` | none, required | The product this application is |
 | `OperatorStores` | `Direct` | The event stores whose outbox the decisions come from |
-| `SubscribeForProduct` | `true` | Subscribe for this product's routing audience only. Turn off only when the operator does not address decisions to products |
 | `DeclaredAudiences` | unset | The audiences the model declares. Unset reports nothing as undeclared |
 | `PollingInterval` | one minute | How often GuestList makes sure it is subscribed |
 

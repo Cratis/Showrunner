@@ -25,7 +25,7 @@ public class while_chronicle_never_answers : a_product_reporting
             .GetEventStore(Arg.Any<EventStoreName>(), Arg.Any<EventStoreNamespaceName?>())
             .Returns(_ => new TaskCompletionSource<IEventStore>().Task);
 
-        var options = Options.Create(new GuestListOptions { Product = "ledger", Environment = "Staging", Version = "1.0.0" });
+        var options = Options.Create(new GuestListOptions { OperatorAudience = "operator", Product = "ledger", Environment = "Staging", Version = "1.0.0" });
         var service = new AvailabilityReportingService(
             client,
             Options.Create(new ChronicleClientOptions { EventStore = "Ledger" }),

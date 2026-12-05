@@ -16,7 +16,7 @@ public class to_a_desk_with_an_audience : an_outbox_publisher
 
     async Task Because()
     {
-        _publisher = new(_client, _logger, Options.Create(new UsherOptions { DeskAudience = "direct" }));
+        _publisher = new(_client, _logger, Options.Create(new UsherOptions { Audience = "application", DeskAudience = "direct" }));
         var context = ContextFor();
         await _publisher.IssueDescribed(IssueEvents.Described(Reporters.Identity), context, DeliveryOf(context));
         await ReadOutbox();

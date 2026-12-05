@@ -32,7 +32,7 @@ public class receipts_for_a_product : Specification
         client.GetEventStore(ProductStore, Arg.Is<EventStoreNamespaceName?>(_ => _ == EventStoreNamespaceName.Default)).Returns(_eventStore);
         _receipts = new(
             client,
-            Options.Create(new GuestListOptions { Product = Guests.Product, Environment = "Staging" }),
+            Options.Create(new GuestListOptions { OperatorAudience = "operator", Product = Guests.Product, Environment = "Staging" }),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<AudienceReceipts>.Instance);
     }
 

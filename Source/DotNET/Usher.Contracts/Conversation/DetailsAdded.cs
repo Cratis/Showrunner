@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Conversation;
 /// <param name="Details">What the reporter added.</param>
 [EventType]
 [Public]
+[Audience]
 public record DetailsAdded(TenantId TenantId, Details Details);

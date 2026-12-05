@@ -24,7 +24,7 @@ namespace Cratis.Showrunner.BoxOffice.Product.Activity;
 /// <param name="time">The <see cref="TimeProvider"/> the day is counted by.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
 [Singleton]
-public class ActivityReporter(ITenantStores stores, TimeProvider time, ILogger<ActivityReporter> logger) : IReportActivity
+public class ActivityReporter(ITenantStores stores, TimeProvider time, ILogger<ActivityReporter> logger, Microsoft.Extensions.Options.IOptions<Cratis.Showrunner.BoxOffice.Offering.Declaration.OfferingOptions>? offering = null) : IReportActivity
 {
     readonly ConcurrentDictionary<string, bool> _reportedToday = new();
     readonly Lock _lock = new();
@@ -69,6 +69,7 @@ public class ActivityReporter(ITenantStores stores, TimeProvider time, ILogger<A
             return ActivityOutcome.OrganizationNotKnown;
         }
 
+        using var audience = Cratis.Showrunner.BoxOffice.Offering.OperatorAudiences.AddressedToOperator(offering?.Value);
         var result = await store.GetEventSequence(EventSequenceId.Outbox).AppendOnce(
             organization,
             new SeatHolderActive(tenant, person, day),

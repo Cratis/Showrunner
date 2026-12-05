@@ -10,4 +10,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Lifecycle;
 /// <param name="Reason">Why support will not fix it.</param>
 [EventType]
 [Public]
+[Audience]
 public record IssueClosedAsWontFix(TenantId TenantId, WontFixReason Reason);

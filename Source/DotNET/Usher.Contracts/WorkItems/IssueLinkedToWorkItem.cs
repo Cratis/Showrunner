@@ -10,4 +10,5 @@ namespace Cratis.Showrunner.Usher.Contracts.WorkItems;
 /// <param name="WorkItem">The work item the issue is linked to.</param>
 [EventType]
 [Public]
+[Audience]
 public record IssueLinkedToWorkItem(TenantId TenantId, WorkItem WorkItem);

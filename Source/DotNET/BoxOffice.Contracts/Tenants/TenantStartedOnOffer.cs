@@ -16,4 +16,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Tenants;
 /// <param name="Modules">The modules the offer includes, which the tenant starts with.</param>
 [EventType]
 [Public]
+[Audience]
 public record TenantStartedOnOffer(TenantId TenantId, OfferName Offer, SeatCount Seats, IEnumerable<ModuleId> Modules);

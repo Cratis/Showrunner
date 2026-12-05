@@ -105,7 +105,7 @@ public class MarqueeOutbox(IChronicleClient client, ILogger<MarqueeOutbox> logge
         }
 
         var publicEvent = publication(authored);
-        using var audience = options?.Value.AddressToProducts == true ? EventTags.Audience(authored.Product.Value) : null;
+        using var audience = EventTags.Audience(authored.Product.Value);
         var result = await eventStore.GetEventSequence(EventSequenceId.Outbox).AppendOnce(
             new EventSourceId(authored.Product.Value),
             publicEvent,

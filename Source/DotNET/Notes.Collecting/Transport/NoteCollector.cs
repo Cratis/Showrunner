@@ -121,6 +121,10 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
         }
 
         var appStore = new EventStoreName(publication.AppStore.Value);
+
+        // A relayed note arrives without its tags, so the collector names the application by its store: the answers are
+        // addressed to it (they travel back over HTTP, so nothing filters on this audience, but every answer needs one).
+        using var from = EventTags.Scope(Cratis.Showrunner.Notes.Contracts.AudienceTags.From, appStore.Value);
         foreach (var (note, eventType, fact) in translated)
         {
             await translator.Record(

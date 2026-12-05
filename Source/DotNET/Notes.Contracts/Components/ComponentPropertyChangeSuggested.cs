@@ -18,6 +18,7 @@ namespace Cratis.Showrunner.Notes.Contracts.Components;
 /// <param name="SuggestedValue">The value the user suggests.</param>
 [EventType]
 [Public]
+[Audience]
 public record ComponentPropertyChangeSuggested(
     TenantId TenantId,
     PublishedApplication Application,

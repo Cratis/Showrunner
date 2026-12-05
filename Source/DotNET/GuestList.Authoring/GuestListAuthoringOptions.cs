@@ -10,13 +10,6 @@ namespace Cratis.Showrunner.GuestList.Authoring;
 /// </summary>
 public class GuestListAuthoringOptions
 {
-    /// <summary>
-    /// Gets or sets whether each decision is addressed to the product it is for: the outbox event carries the routing audience
-    /// of the product (the value of its <c>Product</c>), so a product that subscribes for its own audience
-    /// (<c>GuestListOptions.SubscribeForProduct</c>) receives only its own decisions. The routing audience is Chronicle's own
-    /// label on an event, not a field of the contract events. Defaults to <see langword="true"/>.
-    /// </summary>
-    public bool AddressToProducts { get; set; } = true;
 
     /// <summary>
     /// Gets or sets, for each product, the audiences its application declares: what the operator knows of a product's model.

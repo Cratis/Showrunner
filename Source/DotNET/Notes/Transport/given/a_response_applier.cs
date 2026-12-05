@@ -63,7 +63,7 @@ public class a_response_applier : Specification
     protected ResponseApplier Create() => new(
         _collector,
         new TenantEventStores(_client, Options.Create(new ChronicleClientOptions { EventStore = Application })),
-        Options.Create(new NotesOptions { Transport = NotesTransport.Http, PublicationId = "pub-7f3a" }),
+        Options.Create(new NotesOptions { Audience = "application", CollectorAudience = "collector", Transport = NotesTransport.Http, PublicationId = "pub-7f3a" }),
         _logger);
 
     /// <summary>

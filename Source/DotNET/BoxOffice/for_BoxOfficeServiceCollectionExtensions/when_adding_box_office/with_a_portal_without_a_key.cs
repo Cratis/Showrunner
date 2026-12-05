@@ -14,7 +14,7 @@ public class with_a_portal_without_a_key : Specification
     void Because()
     {
         var services = new ServiceCollection();
-        services.AddBoxOffice(options => options.CustomerPortalUrl = new("https://portal.example.com"));
+        services.AddBoxOffice(options => { options.CustomerPortalUrl = new("https://portal.example.com"); options.ProductAudience = "product"; options.OperatorAudience = "operator"; });
         using var provider = services.BuildServiceProvider();
         try
         {

@@ -53,10 +53,9 @@ public class OperatorSubscriptions(OperatorEventTranslator translator, IOptions<
     /// <param name="productAudience">The product's audience; <see langword="null" /> or blank leaves the subscription unfiltered.</param>
     public static void FilterByAudience(IEventStoreSubscriptionBuilder subscription, string? productAudience)
     {
-        if (!string.IsNullOrWhiteSpace(productAudience))
-        {
-            subscription.ForAudience(productAudience);
-        }
+        // Every contract event is addressed, so an unfiltered subscription would receive what is meant for others.
+        ArgumentException.ThrowIfNullOrWhiteSpace(productAudience);
+        subscription.ForAudience(productAudience);
     }
 
     /// <summary>

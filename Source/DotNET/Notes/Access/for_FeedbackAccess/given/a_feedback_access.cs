@@ -33,7 +33,7 @@ public class a_feedback_access : Specification
     {
         _givers = new();
         _access = new(
-            Options.Create(new NotesOptions { AccessMode = AccessMode }),
+            Options.Create(new NotesOptions { Audience = "application", CollectorAudience = "collector", AccessMode = AccessMode }),
             new SignedInGiver(new FixedPrincipal(Principal)),
             _givers);
     }

@@ -21,6 +21,7 @@ namespace Cratis.Showrunner.GuestList.Contracts.Availability;
 /// <param name="ClientId">The client id of the system, for <see cref="AudienceLevel.NamedSystem"/>; empty otherwise.</param>
 [EventType]
 [Public]
+[Audience]
 public record AudienceDecisionReceived(
     Product Product,
     EnvironmentName Environment,

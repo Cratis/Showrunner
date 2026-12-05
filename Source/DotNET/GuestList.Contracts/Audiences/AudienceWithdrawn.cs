@@ -17,4 +17,5 @@ namespace Cratis.Showrunner.GuestList.Contracts.Audiences;
 /// <param name="Kind">The kind of the system, for <see cref="AudienceLevel.NamedSystem"/>; <see cref="SystemKind.None"/> otherwise.</param>
 [EventType]
 [Public]
+[Audience]
 public record AudienceWithdrawn(Product Product, AudienceLevel Level, TenantId TenantId, UserId UserId, AudienceName Audience, SystemClientId ClientId, SystemKind Kind);

@@ -28,7 +28,7 @@ namespace Cratis.Showrunner.Notes.Collecting.Receiving;
 /// <param name="translator">The translator that records each event from an application.</param>
 /// <param name="stores">The application stores to read notes from.</param>
 [Singleton]
-public class AppSubscriptions(AppEventTranslator translator, IAppStores stores)
+public class AppSubscriptions(AppEventTranslator translator, IAppStores stores, Microsoft.Extensions.Options.IOptions<NoteCollectingOptions> options)
 {
     readonly Dictionary<IEventStore, HashSet<EventStoreName>> _served = new(ReferenceEqualityComparer.Instance);
     readonly HashSet<EventStoreName> _subscribed = [];
@@ -111,6 +111,7 @@ public class AppSubscriptions(AppEventTranslator translator, IAppStores stores)
                 appStore.Value,
                 subscription =>
                 {
+                    subscription.ForAudience(options.Value.Audience);
                     foreach (var eventType in PrivateEvents.FromApplications)
                     {
                         subscription.WithEventType(eventStore.EventTypes.GetEventTypeFor(eventType).Id);

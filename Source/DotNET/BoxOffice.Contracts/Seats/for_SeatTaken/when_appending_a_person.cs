@@ -25,6 +25,7 @@ public class when_appending_a_person : Specification
     async Task Because()
     {
         var outbox = _eventStore.GetEventSequence(EventSequenceId.Outbox);
+        using var audience = EventTags.Audience("operator");
         await outbox.Append("organization-1", new SeatTaken("tenant-1", _person), subject: PersonSubjects.For(_person));
         _appended = (await outbox.GetFromSequenceNumber(EventSequenceNumber.First)).Single();
     }

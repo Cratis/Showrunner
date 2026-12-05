@@ -29,9 +29,9 @@ public class a_product_starting : Specification
     /// Creates the reporter of an offering of the product, as one start of it would.
     /// </summary>
     /// <param name="declare">Declares the modules and meters.</param>
-    /// <param name="operatorAudience">The audience of the operator the product reports to; <see langword="null" /> addresses nothing.</param>
+    /// <param name="operatorAudience">The audience of the operator the product reports to; every report is addressed.</param>
     /// <returns>The reporter.</returns>
-    protected OfferingReporter ReporterFor(Action<ProductOfferingBuilder> declare, string? operatorAudience = null)
+    protected OfferingReporter ReporterFor(Action<ProductOfferingBuilder> declare, string? operatorAudience = "operator")
     {
         var builder = new ProductOfferingBuilder().Product(_product);
         declare(builder);

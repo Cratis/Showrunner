@@ -78,10 +78,9 @@ public class MarqueeSubscriptions(MarqueeInbox inbox, IOptions<MarqueeOptions> o
     /// <param name="audience">The product's audience; <see langword="null" /> or blank leaves the subscription unfiltered.</param>
     public static void FilterByAudience(IEventStoreSubscriptionBuilder subscription, string? audience)
     {
-        if (!string.IsNullOrWhiteSpace(audience))
-        {
-            subscription.ForAudience(audience);
-        }
+        // Every contract event is addressed, so an unfiltered subscription would receive what is meant for others.
+        ArgumentException.ThrowIfNullOrWhiteSpace(audience);
+        subscription.ForAudience(audience);
     }
 
     /// <summary>
@@ -137,7 +136,7 @@ public class MarqueeSubscriptions(MarqueeInbox inbox, IOptions<MarqueeOptions> o
                         subscription.WithEventType(eventStore.EventTypes.GetEventTypeFor(eventType).Id);
                     }
 
-                    FilterByAudience(subscription, options.Value.SubscribeForProduct ? options.Value.Product.Value : null);
+                    FilterByAudience(subscription, options.Value.Product.Value);
                 });
 
             lock (_lock)

@@ -26,6 +26,7 @@ public static class NoteCollectingServiceCollectionExtensions
         services
             .AddOptions<NoteCollectingOptions>()
             .Configure(configure)
+            .Validate(options => !string.IsNullOrWhiteSpace(options.Audience), "The collector receives only what is addressed to it: set NoteCollectingOptions.Audience.")
             .Validate(options => options.PollingInterval > TimeSpan.Zero, "Note collecting polls at an interval: set NoteCollectingOptions.PollingInterval to more than zero.")
             .ValidateOnStart();
 

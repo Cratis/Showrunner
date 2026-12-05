@@ -37,7 +37,7 @@ public class an_error_report : an_issue_command<ReportError>
         });
         _scenario.Services.AddSingleton(owners);
 
-        _store = new(Options.Create(new UsherOptions { ApplicationName = "Ledger" }), TimeProvider.System);
+        _store = new(Options.Create(new UsherOptions { Audience = "application", DeskAudience = "desk", ApplicationName = "Ledger" }), TimeProvider.System);
         _scenario.Services.AddSingleton<ICapturedErrors>(_store);
         _failingCommand = Guid.NewGuid();
     }

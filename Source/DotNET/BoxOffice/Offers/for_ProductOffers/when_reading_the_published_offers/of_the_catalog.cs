@@ -30,7 +30,7 @@ public class of_the_catalog : Specification
         var services = new ServiceCollection();
         services.AddSingleton(client);
         services.AddSingleton(Options.Create(new ChronicleClientOptions()));
-        services.AddBoxOffice();
+        services.AddBoxOffice(audiences => { audiences.ProductAudience = "product"; audiences.OperatorAudience = "operator"; });
         _registered = services.Any(_ => _.ServiceType == typeof(IPublishedOffers));
         _offers = await ((IPublishedOffers)new ProductOffers(client, Options.Create(new ChronicleClientOptions()))).All();
     }

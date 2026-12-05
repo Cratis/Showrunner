@@ -17,6 +17,7 @@ public class each_answer : a_response_publisher
 
     async Task Because()
     {
+        await ANoteWasReceived();
         await _publisher.Acknowledged(new OperatorAcknowledgedNote(), ContextFor(1), DeliveryOf(ContextFor(1)));
         await _publisher.Addressed(new OperatorAddressedNote("2.0.0"), ContextFor(2), DeliveryOf(ContextFor(2)));
         await _publisher.Declined(new OperatorDeclinedNote("Out of scope."), ContextFor(3), DeliveryOf(ContextFor(3)));

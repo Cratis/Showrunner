@@ -33,7 +33,7 @@ public class a_tenant_registration : Specification
         _provisioner = Substitute.For<IProvisionTenants>();
         _provisioner.Provision(Arg.Any<TenantToProvision>(), Arg.Any<CancellationToken>()).Returns(TenantProvisioning.Provisioned);
         _closing = Substitute.For<IClosingTenants>();
-        _registrations = new(_client, _provisioner, Microsoft.Extensions.Logging.Abstractions.NullLogger<TenantRegistrations>.Instance, _closing);
+        _registrations = new(_client, _provisioner, Microsoft.Extensions.Logging.Abstractions.NullLogger<TenantRegistrations>.Instance, _closing, Microsoft.Extensions.Options.Options.Create(new Cratis.Showrunner.BoxOffice.Offering.Declaration.OfferingOptions { OperatorAudience = "operator" }));
         _context = EventContext.From(
             "Direct",
             EventStoreNamespaceName.Default,

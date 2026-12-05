@@ -33,7 +33,7 @@ public class a_product_with_a_default_offering : Specification
         return (defaultOffer is null ? builder : builder.DefaultOffering(defaultOffer)).Build();
     }
 
-    protected DefaultOffering StartingWith(ProductOffering offering, string? operatorAudience = null)
+    protected DefaultOffering StartingWith(ProductOffering offering, string? operatorAudience = "operator")
     {
         var offers = Substitute.For<IPublishedOffers>();
         offers.All(Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IEnumerable<PublishedOffer>>(_catalog));

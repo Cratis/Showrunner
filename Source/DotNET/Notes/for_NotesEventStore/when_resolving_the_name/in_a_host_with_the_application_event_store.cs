@@ -20,7 +20,7 @@ public class in_a_host_with_the_application_event_store : Specification
         var services = new ServiceCollection();
         services.AddScoped(_ => applicationStore);
         services.AddSingleton(Options.Create(new ChronicleClientOptions()));
-        services.AddSingleton(Options.Create(new NotesOptions()));
+        services.AddSingleton(Options.Create(new NotesOptions { Audience = "application", CollectorAudience = "collector" }));
         services.AddSingleton<NotesEventStore>();
         using var provider = services.BuildServiceProvider();
         _name = provider.GetRequiredService<NotesEventStore>().Name;

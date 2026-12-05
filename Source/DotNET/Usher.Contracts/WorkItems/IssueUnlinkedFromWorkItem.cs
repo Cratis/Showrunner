@@ -10,4 +10,5 @@ namespace Cratis.Showrunner.Usher.Contracts.WorkItems;
 /// <param name="WorkItemReference">The work item the issue is no longer linked to.</param>
 [EventType]
 [Public]
+[Audience]
 public record IssueUnlinkedFromWorkItem(TenantId TenantId, WorkItemReference WorkItemReference);

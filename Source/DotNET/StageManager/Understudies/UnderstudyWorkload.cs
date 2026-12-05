@@ -153,7 +153,12 @@ public static class UnderstudyWorkload
                 Spec = new()
                 {
                     RestartPolicy = "Never",
-                    SecurityContext = new() { RunAsNonRoot = true, SeccompProfile = new() { Type = "RuntimeDefault" } },
+                    SecurityContext = new()
+                    {
+                        RunAsNonRoot = true,
+                        SeccompProfile = new() { Type = "RuntimeDefault" },
+                        SupplementalGroups = string.Equals(kind, UnderstudyJobKinds.ImportLegacy, StringComparison.Ordinal) ? understudy.Spec.LegacyImport?.SupplementalGroups.Cast<long?>().ToList() : null
+                    },
                     Containers =
                     [
                         new()

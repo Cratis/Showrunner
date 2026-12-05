@@ -10,4 +10,5 @@ namespace Cratis.Showrunner.Marquee.Contracts.Announcements;
 /// <param name="Product">The product the announcement is for.</param>
 [EventType]
 [Public]
+[Audience]
 public record AnnouncementRetracted(AnnouncementId AnnouncementId, Product Product);

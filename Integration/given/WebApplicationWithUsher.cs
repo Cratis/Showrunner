@@ -86,6 +86,8 @@ public sealed class WebApplicationWithUsher(WebApplication app, EventStoreName n
         builder.Services.RemoveAll<IChronicleConnection>();
         builder.AddUsher(usher =>
         {
+            usher.Audience = "application";
+            usher.DeskAudience = "desk";
             usher.ApplicationName = "Ledger";
             usher.DeskStores = [deskStore];
             usher.PollingInterval = TimeSpan.FromMilliseconds(500);

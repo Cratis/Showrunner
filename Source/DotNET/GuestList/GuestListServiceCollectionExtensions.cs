@@ -26,6 +26,7 @@ public static class GuestListServiceCollectionExtensions
             .Configure(configure)
             .Validate(options => !string.IsNullOrWhiteSpace(options.Product.Value), "GuestList needs the product it records audiences for: set GuestListOptions.Product in AddGuestList.")
             .Validate(options => options.OperatorStores.Any(), "GuestList needs at least one operator store: set GuestListOptions.OperatorStores in AddGuestList.")
+            .Validate(options => !string.IsNullOrWhiteSpace(options.OperatorAudience), "GuestList addresses what it reports to its operator: set GuestListOptions.OperatorAudience in AddGuestList.")
             .Validate(options => options.PollingInterval > TimeSpan.Zero, "GuestList polls at an interval: set GuestListOptions.PollingInterval to more than zero.")
             .Validate(options => options.RetryInterval > TimeSpan.Zero, "GuestList retries at an interval: set GuestListOptions.RetryInterval to more than zero.")
             .ValidateOnStart();

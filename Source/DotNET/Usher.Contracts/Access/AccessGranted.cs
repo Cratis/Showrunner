@@ -13,4 +13,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Access;
 /// <param name="ValidUntil">When the grant ends unless revoked first.</param>
 [EventType]
 [Public]
+[Audience]
 public record AccessGranted(TenantId TenantId, ValidUntil ValidUntil);

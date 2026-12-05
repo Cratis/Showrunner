@@ -99,7 +99,7 @@ public class when_answering_session_calls : Specification
         }
 
         var options = Substitute.For<IOptionsMonitor<UsherOptions>>();
-        options.CurrentValue.Returns(new UsherOptions { ApplicationName = "Ledger", OnBehalf = new() });
+        options.CurrentValue.Returns(new UsherOptions { Audience = "application", DeskAudience = "desk", ApplicationName = "Ledger", OnBehalf = new() });
         var time = new ScenarioTime(_now);
         var tokens = new OnBehalfTokens(arc, options, new OnBehalfTokenReplays(time), time);
         var stores = Substitute.For<ITenantEventStores>();

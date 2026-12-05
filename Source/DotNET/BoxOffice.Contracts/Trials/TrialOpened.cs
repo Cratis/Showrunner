@@ -12,4 +12,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Trials;
 /// <param name="Seats">The seats the trial includes.</param>
 [EventType]
 [Public]
+[Audience]
 public record TrialOpened(TenantId TenantId, TrialEnd Ends, SeatCount Seats);

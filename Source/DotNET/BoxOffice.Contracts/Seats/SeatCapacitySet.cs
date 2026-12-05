@@ -14,4 +14,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Seats;
 /// <param name="Source">Where the capacity comes from.</param>
 [EventType]
 [Public]
+[Audience]
 public record SeatCapacitySet(TenantId TenantId, SeatCount Capacity, EntitlementEnd Until, SeatCapacitySource Source);

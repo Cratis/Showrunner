@@ -23,7 +23,6 @@ public class when_adding_guest_list_authoring : Specification
         _withTenants = new ServiceCollection().AddSingleton<IKnownTenants>(new TenantsOfTheHost()).AddGuestListAuthoring().BuildServiceProvider();
     }
 
-    [Fact] void should_address_decisions_to_products() => _provider.GetRequiredService<IOptions<GuestListAuthoringOptions>>().Value.AddressToProducts.ShouldBeTrue();
     [Fact] void should_accept_any_named_tenant_by_default() => _provider.GetRequiredService<IKnownTenants>().ShouldBeOfExactType<AnyNamedTenant>();
     [Fact] void should_use_the_hosts_own_register_of_tenants() => _withTenants.GetRequiredService<IKnownTenants>().ShouldBeOfExactType<TenantsOfTheHost>();
 

@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Access;
 /// <param name="Reason">Why support needs access.</param>
 [EventType]
 [Public]
+[Audience]
 public record AccessRequested(TenantId TenantId, AccessRequestReason Reason);

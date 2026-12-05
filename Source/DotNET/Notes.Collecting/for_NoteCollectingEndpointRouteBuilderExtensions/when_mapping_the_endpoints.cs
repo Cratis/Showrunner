@@ -20,7 +20,7 @@ public class when_mapping_the_endpoints : Specification
     {
         var builder = WebApplication.CreateBuilder();
         builder.Services.AddSingleton(Substitute.For<IChronicleClient>());
-        builder.Services.AddNoteCollecting(_ => { });
+        builder.Services.AddNoteCollecting(audiences => { audiences.Audience = "collector"; });
         builder.Services.Configure<ChronicleClientOptions>(_ => _.EventStore = "Studio");
         builder.Services.AddSingleton(Substitute.For<IResolveNotesPublications>());
         var app = builder.Build();

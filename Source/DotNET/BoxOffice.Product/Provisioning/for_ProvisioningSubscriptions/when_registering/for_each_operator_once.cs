@@ -21,7 +21,7 @@ public class for_each_operator_once : Specification
         _store.Reactors.Returns(_reactors);
         var subscriptions = new ProvisioningSubscriptions(
             new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
-            Options.Create(new BoxOfficeOptions { OperatorStores = ["Direct", "Studio"] }));
+            Options.Create(new BoxOfficeOptions { ProductAudience = "product", OperatorAudience = "operator", OperatorStores = ["Direct", "Studio"] }));
         await subscriptions.Register(_store);
         await subscriptions.Register(_store);
     }

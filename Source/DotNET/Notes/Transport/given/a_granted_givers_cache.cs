@@ -38,8 +38,7 @@ public class a_granted_givers_cache : Specification
         _time = new();
         _cache = new(
             _collector,
-            Options.Create(new NotesOptions
-            {
+            Options.Create(new NotesOptions { Audience = "application", CollectorAudience = "collector",
                 Transport = NotesTransport.Http,
                 AccessMode = FeedbackAccessMode.GrantedUsers,
                 AccessRefreshInterval = TimeSpan.FromSeconds(30),

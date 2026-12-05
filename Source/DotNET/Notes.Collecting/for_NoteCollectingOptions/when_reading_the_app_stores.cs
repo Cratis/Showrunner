@@ -11,7 +11,7 @@ public class when_reading_the_app_stores : Specification
 {
     IEnumerable<EventStoreName> _stores;
 
-    async Task Because() => _stores = await new ConfiguredAppStores(Options.Create(new NoteCollectingOptions { AppStores = ["Ledger", "Shop"] })).Get();
+    async Task Because() => _stores = await new ConfiguredAppStores(Options.Create(new NoteCollectingOptions { Audience = "collector", AppStores = ["Ledger", "Shop"] })).Get();
 
     [Fact] void should_name_the_configured_stores() => _stores.Select(_ => _.Value).ShouldContainOnly("Ledger", "Shop");
 }

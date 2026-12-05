@@ -16,4 +16,5 @@ namespace Cratis.Showrunner.GuestList.Contracts.Availability;
 /// <param name="Systems">The systems the product knows.</param>
 [EventType]
 [Public]
+[Audience]
 public record SystemsDeclared(Product Product, EnvironmentName Environment, IEnumerable<SystemDeclaration> Systems);

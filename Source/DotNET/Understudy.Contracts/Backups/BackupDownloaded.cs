@@ -12,4 +12,5 @@ namespace Cratis.Showrunner.Understudy.Contracts.Backups;
 /// <param name="DownloadedAt">When the link was handed out.</param>
 [EventType]
 [Public]
+[Audience]
 public record BackupDownloaded(ProductionName Production, BackupId BackupId, string File, DateTimeOffset DownloadedAt);

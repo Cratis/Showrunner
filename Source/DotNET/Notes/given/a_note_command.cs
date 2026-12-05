@@ -45,6 +45,8 @@ public class a_note_command<TCommand> : Specification
         _scenario.Services.AddSingleton<ICurrentPrincipalAccessor>(new FixedPrincipal(Principal));
         _scenario.Services.AddNotes(notes =>
         {
+            notes.Audience = "application";
+            notes.CollectorAudience = "collector";
             notes.Enabled = Enabled;
             notes.AccessMode = AccessMode;
             notes.ApplicationName = "Ledger";

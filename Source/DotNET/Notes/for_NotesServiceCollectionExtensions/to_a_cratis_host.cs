@@ -37,6 +37,8 @@ public class to_a_cratis_host : Specification
     {
         notes.ApplicationName = "Ledger";
         notes.PublicationId = "pub-7f3a";
+        notes.Audience = "application";
+        notes.CollectorAudience = "collector";
         if (eventStore.Length > 0)
         {
             notes.EventStore = eventStore;

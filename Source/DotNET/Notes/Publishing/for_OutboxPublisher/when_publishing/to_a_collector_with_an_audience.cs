@@ -11,7 +11,7 @@ namespace Cratis.Showrunner.Notes.Publishing.for_OutboxPublisher.when_publishing
 
 public class to_a_collector_with_an_audience : an_outbox_publisher
 {
-    protected override NotesOptions Options => new() { CollectorAudience = "studio" };
+    protected override NotesOptions Options => new() { Audience = "application", CollectorAudience = "studio" };
 
     NamedTag[] _tags;
 

@@ -10,4 +10,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Trials;
 /// <param name="Closure">How the trial ended.</param>
 [EventType]
 [Public]
+[Audience]
 public record TrialClosed(TenantId TenantId, TrialClosure Closure);

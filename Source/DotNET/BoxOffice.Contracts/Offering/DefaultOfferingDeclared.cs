@@ -12,4 +12,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Offering;
 /// <param name="Offer">The name of the offer a new tenant starts on.</param>
 [EventType]
 [Public]
+[Audience]
 public record DefaultOfferingDeclared(OfferName Offer);

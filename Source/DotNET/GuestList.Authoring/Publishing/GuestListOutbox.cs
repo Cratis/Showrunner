@@ -5,7 +5,6 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.Reactors;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.GuestList.Authoring.Publishing;
 
@@ -29,9 +28,8 @@ namespace Cratis.Showrunner.GuestList.Authoring.Publishing;
 /// </remarks>
 /// <param name="client">The Chronicle client, to reach the outbox of the namespace of the event.</param>
 /// <param name="logger">The logger.</param>
-/// <param name="options">The <see cref="GuestListAuthoringOptions"/>; <see langword="null"/> addresses decisions to products.</param>
 [Reactor(Id)]
-public class GuestListOutbox(IChronicleClient client, ILogger<GuestListOutbox> logger, IOptions<GuestListAuthoringOptions>? options = null) : IReactor
+public class GuestListOutbox(IChronicleClient client, ILogger<GuestListOutbox> logger) : IReactor
 {
     /// <summary>
     /// The stable identity of the reactor; its position in the event log and its idempotency keys hang on it.
@@ -84,7 +82,7 @@ public class GuestListOutbox(IChronicleClient client, ILogger<GuestListOutbox> l
     {
         var eventStore = await client.GetEventStore(context.EventStore, context.Namespace);
         var product = context.EventSourceId.Value;
-        using var routingAudience = options?.Value.AddressToProducts ?? true ? EventTags.Audience(product) : null;
+        using var routingAudience = EventTags.Audience(product);
         var result = await eventStore.GetEventSequence(EventSequenceId.Outbox).AppendOnce(
             context.EventSourceId,
             publicEvent,

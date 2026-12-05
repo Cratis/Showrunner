@@ -14,6 +14,7 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Activity;
 /// <param name="SignIns">How many sign-ins there were.</param>
 [EventType]
 [Public]
+[Audience]
 public record ActivitySummarized(
     TenantId TenantId,
     ActivityDay Day,

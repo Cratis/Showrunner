@@ -13,7 +13,7 @@ public class a_product_that_does_not_take_part : a_tenant_registration
 
     async Task Because()
     {
-        var registrations = new TenantRegistrations(_client, _provisioner, Microsoft.Extensions.Logging.Abstractions.NullLogger<TenantRegistrations>.Instance);
+        var registrations = new TenantRegistrations(_client, _provisioner, Microsoft.Extensions.Logging.Abstractions.NullLogger<TenantRegistrations>.Instance, null, Microsoft.Extensions.Options.Options.Create(new Cratis.Showrunner.BoxOffice.Offering.Declaration.OfferingOptions { OperatorAudience = "operator" }));
         _exception = await Catch.Exception(() => registrations.Closing(new TenantClosing(Tenants.Tenant)));
     }
 

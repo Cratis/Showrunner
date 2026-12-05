@@ -12,4 +12,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Compute;
 /// <param name="Usage">What each meter counted that day, as corrected.</param>
 [EventType]
 [Public]
+[Audience]
 public record ComputeDayCorrected(TenantId TenantId, ComputeDay Day, IEnumerable<MeterUsage> Usage);

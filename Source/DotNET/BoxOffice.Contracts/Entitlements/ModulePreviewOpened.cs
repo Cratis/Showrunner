@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Entitlements;
 /// <param name="Until">The last day of the preview.</param>
 [EventType]
 [Public]
+[Audience]
 public record ModulePreviewOpened(TenantId TenantId, ModuleId Module, EntitlementEnd Until);

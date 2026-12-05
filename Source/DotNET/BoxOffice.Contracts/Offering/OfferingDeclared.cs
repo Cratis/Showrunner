@@ -12,4 +12,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Offering;
 /// <param name="Seats">How the product licenses seats.</param>
 [EventType]
 [Public]
+[Audience]
 public record OfferingDeclared(IEnumerable<ModuleDeclaration> Modules, IEnumerable<MeterDeclaration> Meters, SeatLicensing Seats);

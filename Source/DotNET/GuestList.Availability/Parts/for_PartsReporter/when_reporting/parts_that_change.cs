@@ -50,7 +50,7 @@ public class parts_that_change : a_product_reporting
     static PartsReporter ReporterOf(params PartEntry[] parts) =>
         new(
             new InMemoryAvailabilityManifest(new AvailabilityManifest("Fleet/availability.screenplay", [], [], [], [], []) { Parts = parts }),
-            Options.Create(new GuestListOptions { Product = "ledger", Environment = "Staging" }),
+            Options.Create(new GuestListOptions { OperatorAudience = "operator", Product = "ledger", Environment = "Staging" }),
             new AvailabilityOptions(),
             NullLogger<PartsReporter>.Instance);
 

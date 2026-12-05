@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Trials;
 /// <param name="Ends">The new last day of the trial.</param>
 [EventType]
 [Public]
+[Audience]
 public record TrialEndMoved(TenantId TenantId, TrialEnd Ends);

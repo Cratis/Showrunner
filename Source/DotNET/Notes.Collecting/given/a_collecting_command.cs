@@ -28,7 +28,7 @@ public class a_collecting_command<TCommand> : Specification
         _noteId = NoteId.New();
         _scenario = new();
         _scenario.Services.AddSingleton<ICurrentPrincipalAccessor>(new FixedPrincipal(Principal));
-        _scenario.Services.AddNoteCollecting(_ => { });
+        _scenario.Services.AddNoteCollecting(audiences => { audiences.Audience = "collector"; });
     }
 
     void Destroy() => _scenario.Dispose();

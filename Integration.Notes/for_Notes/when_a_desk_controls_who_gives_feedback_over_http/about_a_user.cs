@@ -37,7 +37,7 @@ public class about_a_user : Specification
     async Task Because()
     {
         var infrastructure = ChronicleInfrastructure.Current;
-        _desk = await AccessDesk.Connect(infrastructure);
+        _desk = await AccessDesk.Connect(infrastructure, "collector");
         _collector = await HttpCollector.Start(infrastructure, _desk.Name, new NotesPublication(_tenant.Value, "Ledger"), "pub-7f3a", Secret);
 
         // The tenant namespace has to exist in the collecting store for the desk's decisions to be forwarded into it.

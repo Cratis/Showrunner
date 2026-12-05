@@ -13,4 +13,5 @@ namespace Cratis.Showrunner.Understudy.Contracts.Restores;
 /// <param name="Reason">Why it failed, without any secret value.</param>
 [EventType]
 [Public]
+[Audience]
 public record RestoreFailed(ProductionName Production, OperationId OperationId, BackupId BackupId, DateTimeOffset FailedAt, string Reason);

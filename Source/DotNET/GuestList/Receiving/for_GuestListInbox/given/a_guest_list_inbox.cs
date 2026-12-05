@@ -48,7 +48,7 @@ public class a_guest_list_inbox : Specification
         _client = Substitute.For<IChronicleClient>();
         _client.GetEventStore(ProductStore, Arg.Is<EventStoreNamespaceName?>(_ => _ == EventStoreNamespaceName.Default)).Returns(_inbox);
         _client.GetEventStore(ProductStore, Arg.Is<EventStoreNamespaceName?>(_ => _ == new EventStoreNamespaceName(Guests.Acme.Value))).Returns(_acme);
-        _guestList = new(_client, Options.Create(new GuestListOptions { Product = Guests.Product }), Substitute.For<ILogger<GuestListInbox>>());
+        _guestList = new(_client, Options.Create(new GuestListOptions { OperatorAudience = "operator", Product = Guests.Product }), Substitute.For<ILogger<GuestListInbox>>());
     }
 
     void Destroy()

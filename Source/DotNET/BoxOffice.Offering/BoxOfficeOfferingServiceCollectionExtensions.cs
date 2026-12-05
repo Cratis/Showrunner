@@ -32,7 +32,7 @@ public static class BoxOfficeOfferingServiceCollectionExtensions
         services.TryAddSingleton<BoxOfficeEventStore>();
         services.TryAddSingleton<OfferingReporter>();
         services.TryAddSingleton<IDefaultOffering, DefaultOffering>();
-        services.AddOptions<OfferingOptions>();
+        services.AddOptions<OfferingOptions>().Validate(options => !string.IsNullOrWhiteSpace(options.OperatorAudience), "Box Office addresses everything the product reports to its operator: set OfferingOptions.OperatorAudience, or BoxOfficeOptions.OperatorAudience.").ValidateOnStart();
         services.AddHostedService<OfferingReportingService>();
         return services;
     }

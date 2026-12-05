@@ -20,13 +20,13 @@ public class when_reading_the_secret : Specification
         try
         {
             await File.WriteAllTextAsync(_path, "first-secret\n");
-            var options = new NotesOptions { CollectorToken = "in-options", CollectorTokenFile = _path };
+            var options = new NotesOptions { Audience = "application", CollectorAudience = "collector", CollectorToken = "in-options", CollectorTokenFile = _path };
             var token = new CollectorToken(Options.Create(options));
             _fromFile = await token.Read();
             await File.WriteAllTextAsync(_path, "rotated-secret");
             _afterRotation = await token.Read();
-            _fromOptions = await new CollectorToken(Options.Create(new NotesOptions { CollectorToken = " in-options " })).Read();
-            _missing = await Record.ExceptionAsync(() => new CollectorToken(Options.Create(new NotesOptions())).Read());
+            _fromOptions = await new CollectorToken(Options.Create(new NotesOptions { Audience = "application", CollectorAudience = "collector", CollectorToken = " in-options " })).Read();
+            _missing = await Record.ExceptionAsync(() => new CollectorToken(Options.Create(new NotesOptions { Audience = "application", CollectorAudience = "collector" })).Read());
         }
         finally
         {

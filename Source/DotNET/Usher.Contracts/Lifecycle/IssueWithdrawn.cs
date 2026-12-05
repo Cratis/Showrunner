@@ -10,4 +10,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Lifecycle;
 /// <param name="TenantId">The tenant the issue belongs to.</param>
 [EventType]
 [Public]
+[Audience]
 public record IssueWithdrawn(TenantId TenantId);

@@ -15,6 +15,7 @@ namespace Cratis.Showrunner.Notes.Contracts.Giving;
 /// <param name="Text">What the user wrote.</param>
 [EventType]
 [Public]
+[Audience]
 public record NoteOnContextGiven(
     TenantId TenantId,
     PublishedApplication Application,

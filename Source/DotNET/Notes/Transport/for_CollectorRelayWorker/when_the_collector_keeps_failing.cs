@@ -33,8 +33,7 @@ public class when_the_collector_keeps_failing : Specification
         root.GetNamespaces(Arg.Any<CancellationToken>()).Returns(_ => [EventStoreNamespaceName.Default]);
         var client = Substitute.For<IChronicleClient>();
         client.GetEventStore(Arg.Any<EventStoreName>(), Arg.Any<EventStoreNamespaceName?>()).Returns(_eventStore);
-        var configured = new NotesOptions
-        {
+        var configured = new NotesOptions { Audience = "application", CollectorAudience = "collector",
             Transport = NotesTransport.Http,
             CollectorToken = Secret,
             RelayInterval = TimeSpan.FromMilliseconds(1)

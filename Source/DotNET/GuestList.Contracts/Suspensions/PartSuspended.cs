@@ -18,4 +18,5 @@ namespace Cratis.Showrunner.GuestList.Contracts.Suspensions;
 /// <param name="Part">The path of the part suspended.</param>
 [EventType]
 [Public]
+[Audience]
 public record PartSuspended(Product Product, SuspensionLevel Level, TenantId TenantId, UserId UserId, PartPath Part);

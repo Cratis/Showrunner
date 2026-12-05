@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Entitlements;
 /// <param name="Ends">The last day of the module trial.</param>
 [EventType]
 [Public]
+[Audience]
 public record ModuleTrialGranted(TenantId TenantId, ModuleId Module, TrialEnd Ends);

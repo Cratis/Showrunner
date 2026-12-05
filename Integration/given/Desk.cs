@@ -106,6 +106,7 @@ public sealed class Desk(IChronicleClient client, EventStoreName name, Chronicle
     public async Task<AppendedEvent> Publish(IssueId issueId, object @event)
     {
         var outbox = (await client.GetEventStore(name, EventStoreNamespaceName.Default)).GetEventSequence(EventSequenceId.Outbox);
+        using var audience = EventTags.Audience("application");
         var result = await outbox.Append(issueId, @event);
         if (!result.IsSuccess)
         {

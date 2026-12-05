@@ -48,6 +48,7 @@ public class when_adding_guest_list_availability : Specification
         services.Configure<ChronicleClientOptions>(options => options.EventStore = ProductStore);
         services.AddGuestList(options =>
         {
+            options.OperatorAudience = "operator";
             options.Product = new("Ledger");
             options.OperatorStores = [OperatorStore];
             options.DeclaredAudiences = [new("Plus")];

@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Lifecycle;
 /// <param name="Resolution">Support's note on how it was resolved.</param>
 [EventType]
 [Public]
+[Audience]
 public record IssueResolved(TenantId TenantId, Resolution Resolution);

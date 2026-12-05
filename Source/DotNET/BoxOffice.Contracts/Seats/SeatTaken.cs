@@ -10,4 +10,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Seats;
 /// <param name="Holder">The person who took the seat.</param>
 [EventType]
 [Public]
+[Audience]
 public record SeatTaken(TenantId TenantId, Person Holder);

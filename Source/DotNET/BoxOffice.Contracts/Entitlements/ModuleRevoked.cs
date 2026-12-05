@@ -10,4 +10,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Entitlements;
 /// <param name="Module">The module.</param>
 [EventType]
 [Public]
+[Audience]
 public record ModuleRevoked(TenantId TenantId, ModuleId Module);

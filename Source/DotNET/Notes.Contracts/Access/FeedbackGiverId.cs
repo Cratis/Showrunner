@@ -3,7 +3,6 @@
 
 using System.Security.Cryptography;
 using System.Text;
-using Cratis.Chronicle;
 using Cratis.Showrunner.Usher.Contracts.Identity;
 
 namespace Cratis.Showrunner.Notes.Contracts.Access;

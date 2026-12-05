@@ -9,4 +9,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Access;
 /// <param name="TenantId">The tenant the issue belongs to.</param>
 [EventType]
 [Public]
+[Audience]
 public record AccessRevoked(TenantId TenantId);

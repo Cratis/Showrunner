@@ -13,4 +13,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Activity;
 /// <param name="Day">The day, in UTC, the person was active.</param>
 [EventType]
 [Public]
+[Audience]
 public record SeatHolderActive(TenantId TenantId, Person Holder, ActivityDay Day);

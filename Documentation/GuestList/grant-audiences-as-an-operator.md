@@ -20,7 +20,6 @@ builder.Services.AddGuestListAuthoring();
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `AddressToProducts` | `true` | Address each decision to its product with Chronicle's routing audience, so a product that subscribes for itself receives only its own |
 | `DeclaredAudiences` | empty | For each product, the audiences its application declares; used by the undeclared grants report when the product has not reported its own declaration |
 | `PrimaryEnvironment` | `Production` | The environment whose reported declaration counts when a product reports from more than one |
 

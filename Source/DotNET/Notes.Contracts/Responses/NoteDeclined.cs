@@ -10,4 +10,5 @@ namespace Cratis.Showrunner.Notes.Contracts.Responses;
 /// <param name="Reason">Why it will not act on the note.</param>
 [EventType]
 [Public]
+[Audience]
 public record NoteDeclined(TenantId TenantId, DeclineReason Reason);

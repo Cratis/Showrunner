@@ -66,6 +66,7 @@ public sealed class ProductSide(IHost host, EventStoreName name) : IAsyncDisposa
         });
         builder.AddGuestList(guestList =>
         {
+            guestList.OperatorAudience = "operator";
             guestList.Product = Product;
             guestList.OperatorStores = [operatorStore];
             guestList.PollingInterval = TimeSpan.FromMilliseconds(500);

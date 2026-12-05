@@ -12,4 +12,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Identity;
 /// <param name="Reporter">Who reported the issue.</param>
 [EventType]
 [Public]
+[Audience]
 public record IssueAttributedToReporter(TenantId TenantId, Reporter Reporter);

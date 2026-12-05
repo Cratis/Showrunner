@@ -13,4 +13,5 @@ namespace Cratis.Showrunner.Marquee.Contracts.Announcements;
 /// <param name="Audience">Who the announcement reaches from now on.</param>
 [EventType]
 [Public]
+[Audience]
 public record AnnouncementAudienceChanged(AnnouncementId AnnouncementId, Product Product, Audience Audience);

@@ -37,19 +37,26 @@ public class an_outbox_relay : Specification
     /// </summary>
     /// <param name="noteId">The note.</param>
     /// <returns>An awaitable task.</returns>
-    protected Task Publish(NoteId noteId) =>
-        _eventStore.GetEventSequence(EventSequenceId.Outbox).Append(
+    protected async Task Publish(NoteId noteId)
+    {
+        // Addressed to the collector, as the outbox publisher addresses every note.
+        using var audience = EventTags.Audience("collector");
+        await _eventStore.GetEventSequence(EventSequenceId.Outbox).Append(
             noteId,
             PublicEvents.For(NoteEvents.Given(), "fjord-logistics"),
             correlationId: Cratis.Execution.CorrelationId.New(),
             subject: Identity.NoteGivers.For(Givers.UserId));
+    }
 
     /// <summary>
     /// Appends something other than a Notes contract to the outbox, as another part would.
     /// </summary>
     /// <param name="noteId">The event source.</param>
     /// <returns>An awaitable task.</returns>
-    protected Task PublishSomethingElse(NoteId noteId) =>
-        _eventStore.GetEventSequence(EventSequenceId.Outbox).Append(noteId, new IssueUnlinkedFromKnownIssue(new("fjord-logistics"), new(Guid.NewGuid())));
+    protected async Task PublishSomethingElse(NoteId noteId)
+    {
+        using var audience = EventTags.Audience("desk");
+        await _eventStore.GetEventSequence(EventSequenceId.Outbox).Append(noteId, new IssueUnlinkedFromKnownIssue(new("fjord-logistics"), new(Guid.NewGuid())));
+    }
 }
 #endif

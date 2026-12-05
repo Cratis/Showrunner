@@ -22,7 +22,7 @@ public class a_tenant_registration_with_answered_appends : a_tenant_registration
     {
         var client = Substitute.For<IChronicleClient>();
         client.GetEventStore(Arg.Any<EventStoreName>(), Arg.Any<EventStoreNamespaceName?>()).Returns(store);
-        return new(client, _provisioner, Microsoft.Extensions.Logging.Abstractions.NullLogger<TenantRegistrations>.Instance, _closing);
+        return new(client, _provisioner, Microsoft.Extensions.Logging.Abstractions.NullLogger<TenantRegistrations>.Instance, _closing, Microsoft.Extensions.Options.Options.Create(new Cratis.Showrunner.BoxOffice.Offering.Declaration.OfferingOptions { OperatorAudience = "operator" }));
     }
 
     /// <summary>

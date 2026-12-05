@@ -57,6 +57,7 @@ public sealed class HttpCollector(WebApplication app, EventStoreName name, strin
         });
         builder.AddNoteCollecting(collecting =>
         {
+            collecting.Audience = "collector";
             collecting.AccessStores = [accessStore];
             collecting.PollingInterval = TimeSpan.FromMilliseconds(500);
         });

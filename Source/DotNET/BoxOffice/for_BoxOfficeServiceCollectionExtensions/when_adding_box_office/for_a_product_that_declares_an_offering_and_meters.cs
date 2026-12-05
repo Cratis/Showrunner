@@ -32,7 +32,7 @@ public class for_a_product_that_declares_an_offering_and_meters : Specification
         services.AddSingleton(Substitute.For<IUnitOfWorkManager>());
         services.AddSingleton(Substitute.For<IMeteringStore>());
         services.AddSingleton(new ProductOfferingBuilder().Product(ProductId.New()).Meter("agent-runs", "Agent runs", "runs").Build());
-        services.AddBoxOffice();
+        services.AddBoxOffice(audiences => { audiences.ProductAudience = "product"; audiences.OperatorAudience = "operator"; });
         _provider = services.BuildServiceProvider();
     }
 

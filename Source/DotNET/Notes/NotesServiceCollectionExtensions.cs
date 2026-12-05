@@ -33,6 +33,8 @@ public static class NotesServiceCollectionExtensions
             .Validate(options => !options.Enabled || options.PublicationId != PublicationId.NotSet, "Notes needs the publication the application runs as: set NotesOptions.PublicationId in AddNotes.")
             .Validate(options => !options.Enabled || options.Transport != NotesTransport.SameKernel || options.CollectingStores.Any(), "Notes needs at least one collecting store: set NotesOptions.CollectingStores in AddNotes.")
             .Validate(options => !options.Enabled || options.AccessMode != FeedbackAccessMode.GrantedUsers || options.Transport == NotesTransport.Http || options.AccessStores.Any(), "Notes needs at least one access store to let only granted users give feedback: set NotesOptions.AccessStores in AddNotes.")
+            .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.Audience), "Notes receives only what the collector addresses to this application: set NotesOptions.Audience in AddNotes.")
+            .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.CollectorAudience), "Notes addresses every note to its collector: set NotesOptions.CollectorAudience in AddNotes.")
             .Validate(options => options.PollingInterval > TimeSpan.Zero, "Notes polls at an interval: set NotesOptions.PollingInterval to more than zero.")
             .Validate(options => !NotesOptionsValidation.HttpProblems(options).Any(), "Notes' HTTP transport is not configured: check NotesOptions.CollectorUrl, CollectorToken or CollectorTokenFile, RelayInterval and RelayBatchSize.")
             .ValidateOnStart();

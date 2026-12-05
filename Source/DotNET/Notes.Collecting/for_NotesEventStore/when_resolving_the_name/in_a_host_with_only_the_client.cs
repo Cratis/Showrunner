@@ -17,7 +17,7 @@ public class in_a_host_with_only_the_client : Specification
     {
         var services = new ServiceCollection();
         services.AddSingleton(Options.Create(new ChronicleClientOptions { EventStore = "Ledger" }));
-        services.AddSingleton(Options.Create(new NoteCollectingOptions()));
+        services.AddSingleton(Options.Create(new NoteCollectingOptions { Audience = "collector" }));
         services.AddSingleton<NotesEventStore>();
         using var provider = services.BuildServiceProvider();
         _name = provider.GetRequiredService<NotesEventStore>().Name;

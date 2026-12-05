@@ -35,7 +35,7 @@ public class to_a_cratis_host : Specification
 
     async Task Because()
     {
-        var (client, provider) = Host(services => services.AddNoteCollecting(_ => { }));
+        var (client, provider) = Host(services => services.AddNoteCollecting(audiences => { audiences.Audience = "collector"; }));
         await using (provider)
         {
             _client = client;
@@ -43,7 +43,7 @@ public class to_a_cratis_host : Specification
             await provider.GetRequiredService<TenantEventStores>().All();
         }
 
-        var (explicitClient, explicitProvider) = Host(services => services.AddNoteCollecting(options => options.EventStore = "Mail"));
+        var (explicitClient, explicitProvider) = Host(services => services.AddNoteCollecting(options => { options.EventStore = "Mail"; options.Audience = "collector"; }));
         await using (explicitProvider)
         {
             _explicitClient = explicitClient;

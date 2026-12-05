@@ -23,6 +23,7 @@ namespace Cratis.Showrunner.GuestList.Contracts.Availability;
 /// <param name="Personas">The personas declared.</param>
 [EventType]
 [Public]
+[Audience]
 public record AvailabilityDeclared(
     Product Product,
     EnvironmentName Environment,

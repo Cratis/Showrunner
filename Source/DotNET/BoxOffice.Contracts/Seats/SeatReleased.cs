@@ -10,4 +10,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Seats;
 /// <param name="Holder">The person who released the seat.</param>
 [EventType]
 [Public]
+[Audience]
 public record SeatReleased(TenantId TenantId, Person Holder);

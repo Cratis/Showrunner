@@ -16,7 +16,7 @@ namespace Cratis.Showrunner.Notes.Publishing.for_OutboxPublisher.when_publishing
 /// </summary>
 public class from_a_staged_application : an_outbox_publisher
 {
-    protected override NotesOptions Options => new() { ApplicationKind = ApplicationKind.Staged };
+    protected override NotesOptions Options => new() { Audience = "application", CollectorAudience = "collector", ApplicationKind = ApplicationKind.Staged };
 
     async Task Because()
     {

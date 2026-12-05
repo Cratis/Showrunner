@@ -11,8 +11,8 @@ public class when_describing_the_application : Specification
 
     void Because()
     {
-        _explicit = PublishedApplications.Of(new NotesOptions { ApplicationName = "Ledger", PublicationId = "pub-7f3a", ApplicationVersion = "4.5.6" });
-        _resolved = PublishedApplications.Of(new NotesOptions { ApplicationName = "Ledger", PublicationId = "pub-7f3a" });
+        _explicit = PublishedApplications.Of(new NotesOptions { Audience = "application", CollectorAudience = "collector", ApplicationName = "Ledger", PublicationId = "pub-7f3a", ApplicationVersion = "4.5.6" });
+        _resolved = PublishedApplications.Of(new NotesOptions { Audience = "application", CollectorAudience = "collector", ApplicationName = "Ledger", PublicationId = "pub-7f3a" });
     }
 
     [Fact] void should_name_the_application() => _explicit.ApplicationName.ShouldEqual(new ApplicationName("Ledger"));

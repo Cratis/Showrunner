@@ -21,9 +21,9 @@ public class a_product_that_does_not_provision_tenants : Specification
     {
         _client = Substitute.For<IChronicleClient>();
         _provider = new ServiceCollection().BuildServiceProvider();
-        var options = Options.Create(new BoxOfficeOptions());
+        var options = Options.Create(new BoxOfficeOptions { ProductAudience = "product", OperatorAudience = "operator" });
         var subscriptions = new ProvisioningSubscriptions(_provider.GetRequiredService<IServiceScopeFactory>(), options);
-        var tenants = new TenantEventStores(_client, Options.Create(new ChronicleClientOptions()), BoxOfficeEventStore.ForClientOptions(Options.Create(new ChronicleClientOptions()), Options.Create(new OfferingOptions { EventStore = "Ledger" })));
+        var tenants = new TenantEventStores(_client, Options.Create(new ChronicleClientOptions()), BoxOfficeEventStore.ForClientOptions(Options.Create(new ChronicleClientOptions()), Options.Create(new OfferingOptions { OperatorAudience = "operator", EventStore = "Ledger" })));
         var worker = new BoxOfficeProductWorker(tenants, subscriptions, _provider.GetRequiredService<IServiceProviderIsService>(), options, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<BoxOfficeProductWorker>.Instance);
         await worker.RunOnce();
     }

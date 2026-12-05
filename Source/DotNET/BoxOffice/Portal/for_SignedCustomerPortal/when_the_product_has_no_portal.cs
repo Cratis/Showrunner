@@ -14,7 +14,7 @@ public class when_the_product_has_no_portal : a_customer_portal
 
     void Because()
     {
-        _without = new(_eventStore, Options.Create(new BoxOfficeOptions()), _clock);
+        _without = new(_eventStore, Options.Create(new BoxOfficeOptions { ProductAudience = "product", OperatorAudience = "operator" }), _clock);
         _exception = Catch.Exception(() => _without.LinkFor(PortalIntent.Buy, null, null));
     }
 

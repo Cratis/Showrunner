@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
-using Cratis.Showrunner.BoxOffice.Offering.Declaration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -10,19 +9,16 @@ namespace Cratis.Showrunner.BoxOffice.for_BoxOfficeServiceCollectionExtensions.w
 
 public class without_audiences : Specification
 {
-    BoxOfficeOptions _boxOffice;
-    OfferingOptions _offering;
+    Exception? _error;
 
     void Because()
     {
         var services = new ServiceCollection();
         services.AddBoxOffice();
         using var provider = services.BuildServiceProvider();
-        _boxOffice = provider.GetRequiredService<IOptions<BoxOfficeOptions>>().Value;
-        _offering = provider.GetRequiredService<IOptions<OfferingOptions>>().Value;
+        _error = Catch.Exception(() => _ = provider.GetRequiredService<IOptions<BoxOfficeOptions>>().Value);
     }
 
-    [Fact] void should_receive_everything_the_operators_publish() => _boxOffice.ProductAudience.ShouldBeNull();
-    [Fact] void should_not_address_what_it_reports() => _offering.OperatorAudience.ShouldBeNull();
+    [Fact] void should_refuse_to_start_without_audiences() => _error.ShouldBeOfExactType<OptionsValidationException>();
 }
 #endif

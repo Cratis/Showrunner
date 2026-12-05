@@ -61,7 +61,7 @@ public class a_sign_in_callback : Specification
         _options = new();
         var stores = Substitute.For<ITenantStores>();
         stores.For(Tenants.Tenant, Arg.Any<CancellationToken>()).Returns(_eventStore);
-        var activity = new ActivityReporter(stores, new Clock(Tenants.Now), Microsoft.Extensions.Logging.Abstractions.NullLogger<ActivityReporter>.Instance);
+        var activity = new ActivityReporter(stores, new Clock(Tenants.Now), Microsoft.Extensions.Logging.Abstractions.NullLogger<ActivityReporter>.Instance, Microsoft.Extensions.Options.Options.Create(new Cratis.Showrunner.BoxOffice.Offering.Declaration.OfferingOptions { OperatorAudience = "operator" }));
         _calls = new(activity, Options.Create(_options), Microsoft.Extensions.Logging.Abstractions.NullLogger<SignInCalls>.Instance);
         _eventStore.EventLog.Append(TenantStream.Id, new TenantOrganizationIdentified(Tenants.Organization)).GetAwaiter().GetResult();
     }

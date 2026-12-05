@@ -13,4 +13,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Conversation;
 /// <param name="Author">Who asked, as the reporter is meant to see it.</param>
 [EventType]
 [Public]
+[Audience]
 public record QuestionAsked(TenantId TenantId, QuestionId QuestionId, QuestionText Question, SupportAuthor Author);

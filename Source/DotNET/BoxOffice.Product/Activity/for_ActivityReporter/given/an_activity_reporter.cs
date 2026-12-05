@@ -30,7 +30,7 @@ public class an_activity_reporter : Specification
 
     void Destroy() => _eventStore.Dispose();
 
-    protected ActivityReporter Reporter() => new(_stores, _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ActivityReporter>.Instance);
+    protected ActivityReporter Reporter() => new(_stores, _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ActivityReporter>.Instance, Microsoft.Extensions.Options.Options.Create(new Cratis.Showrunner.BoxOffice.Offering.Declaration.OfferingOptions { OperatorAudience = "operator" }));
 
     protected Task OrganizationIsKnown() => _eventStore.EventLog.Append(TenantStream.Id, new TenantOrganizationIdentified(Tenants.Organization));
 

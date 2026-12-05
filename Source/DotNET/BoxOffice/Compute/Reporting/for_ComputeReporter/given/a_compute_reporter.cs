@@ -32,7 +32,7 @@ public class a_compute_reporter : Specification
         _client = Substitute.For<IChronicleClient>();
         _client.GetEventStore(Arg.Any<EventStoreName>(), Arg.Any<EventStoreNamespaceName?>()).Returns(_eventStore);
         _logger = new();
-        _reporter = new(_client, _logger);
+        _reporter = new(_client, _logger, Microsoft.Extensions.Options.Options.Create(new Cratis.Showrunner.BoxOffice.Offering.Declaration.OfferingOptions { OperatorAudience = "operator" }));
     }
 
     void Destroy() => _eventStore.Dispose();

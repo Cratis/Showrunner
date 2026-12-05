@@ -13,6 +13,7 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Offers;
 /// <param name="Prices">What the offer costs.</param>
 [EventType]
 [Public]
+[Audience]
 public record OfferPublished(
     OfferName Name,
     IEnumerable<ModuleId> Modules,

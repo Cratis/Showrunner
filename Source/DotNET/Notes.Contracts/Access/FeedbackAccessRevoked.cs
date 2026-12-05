@@ -13,4 +13,5 @@ namespace Cratis.Showrunner.Notes.Contracts.Access;
 /// <param name="RevokedBy">Who at the desk revoked it.</param>
 [EventType]
 [Public]
+[Audience]
 public record FeedbackAccessRevoked(TenantId TenantId, FeedbackGiverIdentity Giver, FeedbackGrantor RevokedBy);

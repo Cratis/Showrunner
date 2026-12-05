@@ -13,4 +13,5 @@ namespace Cratis.Showrunner.Notes.Contracts.Access;
 /// <param name="GrantedBy">Who at the desk granted it.</param>
 [EventType]
 [Public]
+[Audience]
 public record FeedbackAccessGranted(TenantId TenantId, FeedbackGiverIdentity Giver, FeedbackGrantor GrantedBy);

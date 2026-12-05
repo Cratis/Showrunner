@@ -14,4 +14,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Tenants;
 /// <param name="CreatorRole">The role the creator holds in the tenant.</param>
 [EventType]
 [Public]
+[Audience]
 public record TenantRegistered(TenantId TenantId, TenantName Name, Person Creator, TenantRole CreatorRole);

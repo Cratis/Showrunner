@@ -13,6 +13,7 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Compute;
 /// <param name="Overage">What happens when it is used up.</param>
 [EventType]
 [Public]
+[Audience]
 public record AllowanceSet(
     TenantId TenantId,
     MeterId Meter,

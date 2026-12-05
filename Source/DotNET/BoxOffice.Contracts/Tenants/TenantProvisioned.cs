@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Tenants;
 /// <param name="TenantId">The tenant this concerns.</param>
 [EventType]
 [Public]
+[Audience]
 public record TenantProvisioned(TenantId TenantId);

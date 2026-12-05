@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Tenants;
 /// <param name="Reason">Why the product did not create the tenant.</param>
 [EventType]
 [Public]
+[Audience]
 public record TenantNotProvisioned(TenantId TenantId, NotProvisionedReason Reason);

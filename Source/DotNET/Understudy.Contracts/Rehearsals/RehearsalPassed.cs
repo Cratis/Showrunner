@@ -12,4 +12,5 @@ namespace Cratis.Showrunner.Understudy.Contracts.Rehearsals;
 /// <param name="PassedAt">When the rehearsal passed.</param>
 [EventType]
 [Public]
+[Audience]
 public record RehearsalPassed(ProductionName Production, OperationId OperationId, BackupId BackupId, DateTimeOffset PassedAt);

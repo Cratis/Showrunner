@@ -14,7 +14,7 @@ namespace Cratis.Showrunner.Notes.Publishing.for_OutboxPublisher.when_publishing
 /// </summary>
 public class over_http_with_a_collector_tenant : an_outbox_publisher
 {
-    protected override NotesOptions Options => new() { Transport = NotesTransport.Http, CollectorTenantId = "acme-corp" };
+    protected override NotesOptions Options => new() { Audience = "application", CollectorAudience = "collector", Transport = NotesTransport.Http, CollectorTenantId = "acme-corp" };
 
     async Task Because()
     {

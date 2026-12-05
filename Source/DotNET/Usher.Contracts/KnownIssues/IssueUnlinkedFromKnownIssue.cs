@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.Usher.Contracts.KnownIssues;
 /// <param name="KnownIssueId">The known issue it is no longer linked to.</param>
 [EventType]
 [Public]
+[Audience]
 public record IssueUnlinkedFromKnownIssue(TenantId TenantId, KnownIssueId KnownIssueId);

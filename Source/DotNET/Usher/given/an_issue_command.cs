@@ -47,7 +47,7 @@ public class an_issue_command<TCommand> : Specification
         _scenario = new();
         _scenario.Services.AddSingleton<ICurrentPrincipalAccessor>(new FixedPrincipal(Principal));
         _scenario.Services.AddSingleton<Access.OnBehalf.IOnBehalfForward>(new FixedForward(() => Session));
-        _scenario.Services.AddUsher(usher => usher.ApplicationName = "Ledger");
+        _scenario.Services.AddUsher(usher => { usher.ApplicationName = "Ledger"; usher.Audience = "application"; usher.DeskAudience = "desk"; });
         _scenario.Clock(Now);
     }
 

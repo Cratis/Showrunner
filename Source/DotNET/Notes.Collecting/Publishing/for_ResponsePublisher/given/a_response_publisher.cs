@@ -8,6 +8,7 @@ using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.Reactors;
 using Cratis.Chronicle.Testing.Events;
 using Cratis.Showrunner.Notes.Collecting.given;
+using Cratis.Showrunner.Notes.Contracts;
 
 namespace Cratis.Showrunner.Notes.Collecting.Publishing.for_ResponsePublisher.given;
 
@@ -41,6 +42,16 @@ public class a_response_publisher : Specification
         _logger = new();
         _publisher = new(_client, _logger);
         _noteId = NoteId.New();
+    }
+
+    /// <summary>
+    /// Records the note an application gave, naming the application as every note does.
+    /// </summary>
+    /// <returns>An awaitable task.</returns>
+    protected async Task ANoteWasReceived()
+    {
+        using var from = EventTags.Scope(AudienceTags.From, "ledger-app");
+        await _eventStore.EventLog.Append(_noteId, ReceivedNotes.OnContext);
     }
 
     void Destroy() => _eventStore.Dispose();

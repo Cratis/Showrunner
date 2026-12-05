@@ -57,7 +57,7 @@ public class a_product_reporting : Specification
     protected static AvailabilityReporter ReporterFor(Manifest.AvailabilityManifest manifest, string version = "1.0.0", string environment = "Staging") =>
         new(
             new Manifest.InMemoryAvailabilityManifest(manifest),
-            Options.Create(new GuestListOptions { Product = "ledger", Environment = environment, Version = version }),
+            Options.Create(new GuestListOptions { OperatorAudience = "operator", Product = "ledger", Environment = environment, Version = version }),
             new Manifest.AvailabilityOptions(),
             NullLogger<AvailabilityReporter>.Instance);
 

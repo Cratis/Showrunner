@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.BoxOffice.Contracts.Entitlements;
 /// <param name="Until">The last day the grant holds.</param>
 [EventType]
 [Public]
+[Audience]
 public record ModuleGranted(TenantId TenantId, ModuleId Module, EntitlementEnd Until);

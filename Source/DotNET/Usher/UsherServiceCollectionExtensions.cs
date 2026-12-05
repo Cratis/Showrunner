@@ -36,6 +36,8 @@ public static class UsherServiceCollectionExtensions
             .Configure(configure)
             .Validate(options => options.ApplicationName != ApplicationName.NotSet, "Usher needs an application name: set UsherOptions.ApplicationName in AddUsher.")
             .Validate(options => options.DeskStores.Any(), "Usher needs at least one desk store: set UsherOptions.DeskStores in AddUsher.")
+            .Validate(options => !string.IsNullOrWhiteSpace(options.Audience), "Usher receives only what the desk addresses to this application: set UsherOptions.Audience in AddUsher.")
+            .Validate(options => !string.IsNullOrWhiteSpace(options.DeskAudience), "Usher addresses everything it publishes to the desk: set UsherOptions.DeskAudience in AddUsher.")
             .Validate(options => options.ErrorCapture.Retention > TimeSpan.Zero, "Usher keeps captured errors for a while: set UsherOptions.ErrorCapture.Retention to more than zero.")
             .Validate(options => options.ErrorCapture.Capacity >= 0, "Usher keeps a number of captured errors: UsherOptions.ErrorCapture.Capacity cannot be negative.")
             .Validate(options => options.ErrorCapture.MaximumStackFrames >= 0, "Usher keeps a number of stack frames: UsherOptions.ErrorCapture.MaximumStackFrames cannot be negative.")

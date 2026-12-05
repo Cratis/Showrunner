@@ -37,7 +37,7 @@ public class an_outbox_publisher : Specification
     /// <summary>
     /// Gets the options the publisher runs with.
     /// </summary>
-    protected virtual NotesOptions Options => new();
+    protected virtual NotesOptions Options => new() { Audience = "application", CollectorAudience = "collector" };
 
     protected Cratis.Execution.CorrelationId _correlationId;
     protected IImmutableList<AppendedEvent> _outbox;

@@ -31,7 +31,7 @@ public class when_deciding : Specification
 
     async Task Because()
     {
-        var options = Options.Create(new NotesOptions { Transport = NotesTransport.Http, AccessMode = FeedbackAccessMode.GrantedUsers });
+        var options = Options.Create(new NotesOptions { Audience = "application", CollectorAudience = "collector", Transport = NotesTransport.Http, AccessMode = FeedbackAccessMode.GrantedUsers });
         _collector = new();
         _cache = new(_collector, options, new SteppedTime());
         _access = new(options, new SignedInGiver(new FixedPrincipal(Givers.SignedInAs(Givers.UserId))), new HttpFeedbackGivers(_cache));

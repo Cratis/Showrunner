@@ -13,4 +13,5 @@ namespace Cratis.Showrunner.Understudy.Contracts.Rehearsals;
 /// <param name="Reason">Why it failed, without any secret value.</param>
 [EventType]
 [Public]
+[Audience]
 public record RehearsalFailed(ProductionName Production, OperationId OperationId, BackupId BackupId, DateTimeOffset FailedAt, string Reason);

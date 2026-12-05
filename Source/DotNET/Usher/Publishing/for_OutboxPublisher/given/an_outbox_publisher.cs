@@ -41,7 +41,7 @@ public class an_outbox_publisher : Specification
         _client = Substitute.For<IChronicleClient>();
         _client.GetEventStore(Arg.Any<EventStoreName>(), Arg.Any<EventStoreNamespaceName?>()).Returns(_eventStore);
         _logger = new();
-        _publisher = new(_client, _logger);
+        _publisher = new(_client, _logger, Microsoft.Extensions.Options.Options.Create(new UsherOptions { Audience = "application", DeskAudience = "desk" }));
         _issueId = IssueId.New();
         _correlationId = CorrelationId.New();
     }

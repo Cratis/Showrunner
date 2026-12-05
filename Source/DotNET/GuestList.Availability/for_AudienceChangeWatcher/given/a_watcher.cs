@@ -44,7 +44,7 @@ public class a_watcher : Specification
 
         var chronicle = Options.Create(new ChronicleClientOptions { EventStore = ProductStore });
         var metrics = new GuestListAvailabilityMetrics(new TestMeterFactory(), _feed);
-        _watcher = new(_client, chronicle, _feed, metrics, Options.Create(new GuestListOptions()), _clock, NullLogger<AudienceChangeWatcher>.Instance);
+        _watcher = new(_client, chronicle, _feed, metrics, Options.Create(new GuestListOptions { OperatorAudience = "operator" }), _clock, NullLogger<AudienceChangeWatcher>.Instance);
     }
 
     IEventStore StoreOf(EventStoreNamespaceName @namespace)

@@ -37,7 +37,7 @@ public class to_a_cratis_host : Specification
         services.AddSingleton(Substitute.For<IUnitOfWorkManager>());
         services.AddScoped(_ => applicationStore);
         services.AddBoxOfficeOffering(offering => offering.Product(ProductId.New()).Module("core", "Core").DefaultOffering("Starter"));
-        services.AddBoxOffice();
+        services.AddBoxOffice(audiences => { audiences.ProductAudience = "product"; audiences.OperatorAudience = "operator"; });
         using var provider = services.BuildServiceProvider();
         _name = provider.GetRequiredService<BoxOfficeEventStore>().Name;
         _offersResolved = provider.GetRequiredService<ProductOffers>() is not null;
@@ -50,7 +50,7 @@ public class to_a_cratis_host : Specification
         another.AddSingleton(Substitute.For<IChronicleClient>());
         another.AddSingleton(Microsoft.Extensions.Options.Options.Create(new ChronicleClientOptions()));
         another.AddScoped(_ => applicationStore);
-        another.AddBoxOffice(options => options.EventStore = "Mail");
+        another.AddBoxOffice(options => { options.EventStore = "Mail"; options.ProductAudience = "product"; options.OperatorAudience = "operator"; });
         using var anotherProvider = another.BuildServiceProvider();
         _explicit = anotherProvider.GetRequiredService<BoxOfficeEventStore>().Name;
     }

@@ -14,6 +14,7 @@ public class the_same_answer_twice : a_response_publisher
 {
     async Task Because()
     {
+        await ANoteWasReceived();
         var context = ContextFor(3);
         var delivery = DeliveryOf(context);
         await _publisher.Acknowledged(new OperatorAcknowledgedNote(), context, delivery);

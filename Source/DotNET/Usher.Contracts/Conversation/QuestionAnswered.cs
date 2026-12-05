@@ -11,4 +11,5 @@ namespace Cratis.Showrunner.Usher.Contracts.Conversation;
 /// <param name="Answer">The reporter's answer.</param>
 [EventType]
 [Public]
+[Audience]
 public record QuestionAnswered(TenantId TenantId, QuestionId QuestionId, Answer Answer);

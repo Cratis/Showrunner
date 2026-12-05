@@ -14,7 +14,7 @@ public class when_addressing_to_products : a_marquee_outbox
 {
     async Task Because()
     {
-        _outbox = new(_client, Substitute.For<ILogger<MarqueeOutbox>>(), Options.Create(new MarqueeAuthoringOptions()));
+        _outbox = new(_client, Substitute.For<ILogger<MarqueeOutbox>>());
         await Happened(AnnouncementEvents.Maintenance);
         await ReadPublished();
     }

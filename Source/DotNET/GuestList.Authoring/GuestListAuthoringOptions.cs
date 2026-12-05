@@ -10,7 +10,6 @@ namespace Cratis.Showrunner.GuestList.Authoring;
 /// </summary>
 public class GuestListAuthoringOptions
 {
-
     /// <summary>
     /// Gets or sets, for each product, the audiences its application declares: what the operator knows of a product's model.
     /// It is what the undeclared grants report compares the grants of the product with. A product that is not in the

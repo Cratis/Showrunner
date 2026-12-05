@@ -23,6 +23,7 @@ namespace Cratis.Showrunner.BoxOffice.Product.Activity;
 /// <param name="stores">The <see cref="ITenantStores"/> that finds the tenant.</param>
 /// <param name="time">The <see cref="TimeProvider"/> the day is counted by.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
+/// <param name="offering">The offering options; each report is addressed to their operator audience.</param>
 [Singleton]
 public class ActivityReporter(ITenantStores stores, TimeProvider time, ILogger<ActivityReporter> logger, Microsoft.Extensions.Options.IOptions<Cratis.Showrunner.BoxOffice.Offering.Declaration.OfferingOptions>? offering = null) : IReportActivity
 {

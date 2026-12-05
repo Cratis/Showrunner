@@ -4,7 +4,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Cratis.Chronicle;
 
 namespace Cratis.Showrunner.BoxOffice.Contracts.People;
 

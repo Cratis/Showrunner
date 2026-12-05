@@ -16,6 +16,7 @@ namespace Cratis.Showrunner.BoxOffice.Product.Provisioning;
 /// <param name="provisioner">The product's <see cref="IProvisionTenants"/>.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
 /// <param name="closing">The product's <see cref="IClosingTenants"/>, when it takes part in tearing tenants down.</param>
+/// <param name="offering">The offering options; each answer is addressed to their operator audience.</param>
 public class TenantRegistrations(
     IChronicleClient client,
     IProvisionTenants provisioner,

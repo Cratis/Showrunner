@@ -17,7 +17,7 @@ public class when_addressing_to_products : a_guest_list_outbox
 {
     async Task Because()
     {
-        _outbox = new(_client, Substitute.For<ILogger<GuestListOutbox>>(), Options.Create(new GuestListAuthoringOptions()));
+        _outbox = new(_client, Substitute.For<ILogger<GuestListOutbox>>());
         await Happened(Guests.TenantGrant);
         await ReadPublished();
     }

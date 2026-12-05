@@ -27,6 +27,7 @@ namespace Cratis.Showrunner.Notes.Collecting.Receiving;
 /// </remarks>
 /// <param name="translator">The translator that records each event from an application.</param>
 /// <param name="stores">The application stores to read notes from.</param>
+/// <param name="options">The <see cref="NoteCollectingOptions"/>; the subscriptions carry only notes addressed to its audience.</param>
 [Singleton]
 public class AppSubscriptions(AppEventTranslator translator, IAppStores stores, Microsoft.Extensions.Options.IOptions<NoteCollectingOptions> options)
 {

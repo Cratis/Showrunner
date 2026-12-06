@@ -4,7 +4,7 @@
 namespace Cratis.Showrunner.Stagedoor;
 
 /// <summary>
-/// Who a certificate names: <c>spiffe://&lt;trust-domain&gt;/customer/&lt;guid&gt;/&lt;role&gt;/default</c>. The environment is the Guid Direct minted for it, never a name. The shape is the one Chronicle already reads for its own kernels (`customer/<subject>/kernel/<instance>`), so a kernel identity issued here is one Chronicle recognizes.
+/// Who a certificate names: <c>spiffe://&lt;trust-domain&gt;/customer/&lt;guid&gt;/&lt;role&gt;/default</c>. The environment is the Guid Direct minted for it, never a name. The shape is the one Chronicle already reads for its own kernels (<c>customer/subject/kernel/instance</c>), so a kernel identity issued here is one Chronicle recognizes.
 /// </summary>
 /// <param name="TrustDomain">The trust domain of the authority.</param>
 /// <param name="Environment">The Guid of the environment.</param>

@@ -210,7 +210,7 @@ public static class UnderstudyWorkload
         var keys = understudy.Spec.Keys!;
         environment.AddRange(Credentials(UnderstudyJobEnvironment.KeysStoragePrefix, keys.Storage));
         environment.Add(FromSecret(UnderstudyJobEnvironment.VaultToken, keys.VaultTokenSecret.Name, keys.VaultTokenSecret.Key ?? UnderstudyKeys.DefaultTokenKey));
-        environment.Add(FromSecret(UnderstudyJobEnvironment.KeysCertificate, keys.CertificateSecret.Name, keys.CertificateSecret.Key ?? UnderstudyKeys.DefaultCertificateKey));
+        environment.Add(FromSecret(UnderstudyJobEnvironment.KeysCertificate, keys.CertificateSecretNameOf(understudy.Metadata.Name), keys.CertificateSecret.Key ?? UnderstudyKeys.DefaultCertificateKey));
         return environment;
     }
 

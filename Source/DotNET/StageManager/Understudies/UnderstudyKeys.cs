@@ -47,8 +47,22 @@ public class UnderstudyKeys
     public ProductionSecretReference CertificateSecret { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets a value indicating whether the certificate is the recovery certificate Cratis Direct holds for this environment.
+    /// </summary>
+    [Description("When true, the public certificate the keys are encrypted to is fetched from Cratis Direct through the Stagedoor link and kept in the certificate Secret, which is created when it names no Secret already. Cratis Direct then holds the private key in escrow. Needs reporting.stagedoor.")]
+    public bool CertificateFromStagedoor { get; set; }
+
+    /// <summary>
     /// Gets or sets the Secret that holds the token the Vault is read with.
     /// </summary>
     [Description("A Secret that holds the token the Vault is read with, under the key token unless another is named. The token needs read and list on secret/ and, for snapshots, read on sys/storage/raft/snapshot.")]
     public ProductionSecretReference VaultTokenSecret { get; set; } = new();
+
+    /// <summary>
+    /// Gets the name of the Secret the certificate is read from.
+    /// </summary>
+    /// <param name="understudy">The name of the Understudy.</param>
+    /// <returns>The name the Secret reference gives, or a name of the Understudy's own when it names none.</returns>
+    public string CertificateSecretNameOf(string understudy) =>
+        string.IsNullOrWhiteSpace(CertificateSecret.Name) ? $"{understudy}-recovery-certificate" : CertificateSecret.Name;
 }

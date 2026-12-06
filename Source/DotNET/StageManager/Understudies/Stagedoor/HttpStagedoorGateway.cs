@@ -24,6 +24,9 @@ public class HttpStagedoorGateway(TimeProvider time) : IStagedoorGateway
     /// <summary>The path requests are read from.</summary>
     public const string RequestsPath = "/stagedoor/requests";
 
+    /// <summary>The path the recovery certificate is read from.</summary>
+    public const string RecoveryCertificatePath = "/stagedoor/recovery-certificate";
+
     /// <summary>The path files are sent to, followed by the request.</summary>
     public const string UploadsPath = "/stagedoor/uploads/";
 
@@ -53,6 +56,20 @@ public class HttpStagedoorGateway(TimeProvider time) : IStagedoorGateway
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         var answer = await JsonSerializer.DeserializeAsync<RequestsAnswer>(stream, _options, cancellationToken);
         return answer?.Requests ?? [];
+    }
+
+    /// <inheritdoc/>
+    public async Task<string?> ReadRecoveryCertificateAsync(StoredIdentity identity, CancellationToken cancellationToken)
+    {
+        using var request = Signed(identity, HttpMethod.Get, RecoveryCertificatePath, []);
+        using var response = await _client.SendAsync(request, cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsStringAsync(cancellationToken);
     }
 
     /// <inheritdoc/>

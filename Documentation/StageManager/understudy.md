@@ -94,6 +94,8 @@ After each run the pruner keeps every backup that qualifies for a tier (hourly, 
 
 When `keys` is set, a second CronJob reads the Production's encryption keys from the Vault, encrypts them for the certificate in `certificateSecret` as CMS, and stores only the encrypted result, with its own schedule, `maxAgeDays` and `storage`. The Vault token is read from `vaultTokenSecret`. The key bucket must not be the same as the data bucket: the operator refuses a key backup that would put keys beside the data they protect (`KeyBackupsReady`).
 
+An Understudy that reports through Stagedoor can set `keys.certificateFromStagedoor: true` instead of bringing a certificate. The operator then reads the public recovery certificate Cratis Direct holds for the environment (`GET /stagedoor/recovery-certificate`, a signed request) and keeps it in the certificate Secret, which it creates under the name `<understudy>-recovery-certificate` when `certificateSecret` names none. Only the public certificate crosses the link; Cratis Direct keeps the private key in escrow and a person who may operate the product downloads it from Direct. If Direct cannot be reached, the Secret stays as it was and the keys keep being encrypted to the certificate they were.
+
 ## Status
 
 `kubectl get understudy` shows the phase, the last backup and its size. The status carries these conditions:

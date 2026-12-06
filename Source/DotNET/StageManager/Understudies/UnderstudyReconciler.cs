@@ -302,7 +302,7 @@ public class UnderstudyReconciler(
         }
 
         var @namespace = understudy.Metadata.NamespaceProperty;
-        var certificate = await cluster.GetSecretValueAsync(@namespace, keys.CertificateSecret.Name, keys.CertificateSecret.Key ?? UnderstudyKeys.DefaultCertificateKey, cancellationToken);
+        var certificate = await cluster.GetSecretValueAsync(@namespace, keys.CertificateSecretNameOf(understudy.Metadata.Name), keys.CertificateSecret.Key ?? UnderstudyKeys.DefaultCertificateKey, cancellationToken);
         var token = await cluster.GetSecretValueAsync(@namespace, keys.VaultTokenSecret.Name, keys.VaultTokenSecret.Key ?? UnderstudyKeys.DefaultTokenKey, cancellationToken);
         if (certificate is null || token is null)
         {

@@ -56,6 +56,7 @@ builder.Services.AddSingleton<IStagedoorGateway, HttpStagedoorGateway>();
 builder.Services.AddSingleton<IUnderstudyEventSink, StagedoorEventSink>();
 builder.Services.AddSingleton<BackupDownloads>();
 builder.Services.AddSingleton<StagedoorDownloads>();
+builder.Services.AddSingleton<StagedoorRecoveryCertificate>();
 builder.Services.AddHostedService<BackupDownloadWorker>();
 builder.Services.AddSingleton<UnderstudyReconciler>();
 

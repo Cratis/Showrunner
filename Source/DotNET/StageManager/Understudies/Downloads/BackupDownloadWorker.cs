@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Showrunner.StageManager.Understudies.Stagedoor;
 using Microsoft.Extensions.Hosting;
 
 namespace Cratis.Showrunner.StageManager.Understudies.Downloads;
@@ -10,9 +11,10 @@ namespace Cratis.Showrunner.StageManager.Understudies.Downloads;
 /// runs every few minutes, which is too slow for someone waiting for a download.
 /// </summary>
 /// <param name="cluster">The cluster.</param>
-/// <param name="downloads">Answers the requests.</param>
+/// <param name="downloads">Answers the requests read from a Chronicle inbox.</param>
+/// <param name="stagedoorDownloads">Answers the requests read from Stagedoor.</param>
 /// <param name="logger">The logger.</param>
-public class BackupDownloadWorker(IUnderstudyCluster cluster, BackupDownloads downloads, ILogger<BackupDownloadWorker> logger) : BackgroundService
+public class BackupDownloadWorker(IUnderstudyCluster cluster, BackupDownloads downloads, StagedoorDownloads stagedoorDownloads, ILogger<BackupDownloadWorker> logger) : BackgroundService
 {
     /// <summary>
     /// How often requests are looked for.
@@ -37,11 +39,12 @@ public class BackupDownloadWorker(IUnderstudyCluster cluster, BackupDownloads do
             return;
         }
 
-        foreach (var understudy in understudies.Where(candidate => candidate.Spec.Reporting is { InboxSequence.Length: > 0 }))
+        foreach (var understudy in understudies.Where(candidate => candidate.Spec.Reporting is { InboxSequence.Length: > 0 } or { Stagedoor: not null }))
         {
             try
             {
                 await downloads.ServeAsync(understudy, cancellationToken);
+                await stagedoorDownloads.ServeAsync(understudy, cancellationToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

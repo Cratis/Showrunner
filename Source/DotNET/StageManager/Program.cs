@@ -48,6 +48,8 @@ builder.Services.AddSingleton<IUnderstudyEventSink, ChronicleOutboxEventSink>();
 builder.Services.AddSingleton<UnderstudyReporter>();
 builder.Services.AddSingleton<IUnderstudyInbox, ChronicleUnderstudyInbox>();
 builder.Services.AddSingleton<IBackupUploader, HttpBackupUploader>();
+builder.Services.AddSingleton<Cratis.Showrunner.Stagedoor.Client.IEnrollmentTransport, Cratis.Showrunner.Stagedoor.Client.HttpEnrollmentTransport>();
+builder.Services.AddSingleton<IUnderstudyEventSink, StagedoorEventSink>();
 builder.Services.AddSingleton<BackupDownloads>();
 builder.Services.AddHostedService<BackupDownloadWorker>();
 builder.Services.AddSingleton<UnderstudyReconciler>();

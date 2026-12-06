@@ -2,12 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections;
+using Cratis.Showrunner.Stagedoor.Client;
 using Cratis.Showrunner.StageManager.Performances;
 using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Understudies;
 using Cratis.Showrunner.StageManager.Understudies.Downloads;
 using Cratis.Showrunner.StageManager.Understudies.Jobs;
 using Cratis.Showrunner.StageManager.Understudies.Reporting;
+using Cratis.Showrunner.StageManager.Understudies.Stagedoor;
 using Cratis.Showrunner.StageManager.Understudies.Storage;
 using KubeOps.Operator;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,7 +50,12 @@ builder.Services.AddSingleton<IUnderstudyEventSink, ChronicleOutboxEventSink>();
 builder.Services.AddSingleton<UnderstudyReporter>();
 builder.Services.AddSingleton<IUnderstudyInbox, ChronicleUnderstudyInbox>();
 builder.Services.AddSingleton<IBackupUploader, HttpBackupUploader>();
+builder.Services.AddSingleton<IEnrollmentTransport, HttpEnrollmentTransport>();
+builder.Services.AddSingleton<IStagedoorIdentities, StagedoorIdentities>();
+builder.Services.AddSingleton<IStagedoorGateway, HttpStagedoorGateway>();
+builder.Services.AddSingleton<IUnderstudyEventSink, StagedoorEventSink>();
 builder.Services.AddSingleton<BackupDownloads>();
+builder.Services.AddSingleton<StagedoorDownloads>();
 builder.Services.AddHostedService<BackupDownloadWorker>();
 builder.Services.AddSingleton<UnderstudyReconciler>();
 

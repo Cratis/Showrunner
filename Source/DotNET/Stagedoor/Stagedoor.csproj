@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <AssemblyName>Cratis.Showrunner.Stagedoor</AssemblyName>
+        <RootNamespace>Cratis.Showrunner.Stagedoor</RootNamespace>
+        <PackageId>Cratis.Showrunner.Stagedoor</PackageId>
+        <Description>Stagedoor, the trust authority of everything Cratis Direct operates: enrollment codes, short-lived environment identities, renewal, revocation and the verification of a presented certificate. It knows nothing about Chronicle.</Description>
+        <PackageTags>cratis;showrunner;stagedoor;trust;enrollment;mtls</PackageTags>
+    </PropertyGroup>
+</Project>

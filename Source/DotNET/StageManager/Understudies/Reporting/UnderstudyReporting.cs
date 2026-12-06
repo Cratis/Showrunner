@@ -50,6 +50,12 @@ public class UnderstudyReporting
     public IList<UnderstudyReportRoute> Routes { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets how the facts reach Cratis Direct through Stagedoor, instead of through the outbox of a Chronicle.
+    /// </summary>
+    [Description("Report to Cratis Direct through Stagedoor: the Understudy signs its own requests and sends the facts and the files asked for to Direct, which never connects in. Needs no Chronicle. Facts then go only there; the event store and routes above are not used.")]
+    public UnderstudyStagedoor? Stagedoor { get; set; }
+
+    /// <summary>
     /// Gets the destination that reports what is about an event store.
     /// </summary>
     /// <param name="eventStore">The event store a backup belongs to, or empty when the fact is about none.</param>

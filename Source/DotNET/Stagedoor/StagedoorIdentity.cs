@@ -4,7 +4,7 @@
 namespace Cratis.Showrunner.Stagedoor;
 
 /// <summary>
-/// Who a certificate names: <c>spiffe://&lt;trust-domain&gt;/environment/&lt;guid&gt;/&lt;role&gt;</c>. The environment is the Guid Direct minted for it, never a name.
+/// Who a certificate names: <c>spiffe://&lt;trust-domain&gt;/customer/&lt;guid&gt;/&lt;role&gt;/default</c>. The environment is the Guid Direct minted for it, never a name. The shape is the one Chronicle already reads for its own kernels (`customer/<subject>/kernel/<instance>`), so a kernel identity issued here is one Chronicle recognizes.
 /// </summary>
 /// <param name="TrustDomain">The trust domain of the authority.</param>
 /// <param name="Environment">The Guid of the environment.</param>
@@ -15,7 +15,7 @@ public readonly record struct StagedoorIdentity(string TrustDomain, Guid Environ
     /// Writes the identity as the URI a certificate carries.
     /// </summary>
     /// <returns>The URI.</returns>
-    public string Format() => $"spiffe://{TrustDomain}/environment/{Environment:D}/{Role}";
+    public string Format() => $"spiffe://{TrustDomain}/customer/{Environment:D}/{Role}/default";
 
     /// <summary>
     /// Parses the URI of a certificate.
@@ -33,7 +33,7 @@ public readonly record struct StagedoorIdentity(string TrustDomain, Guid Environ
         }
 
         var parts = uri[scheme.Length..].Split('/');
-        if (parts.Length != 4 || parts[0].Length == 0 || parts[1] != "environment" || !Guid.TryParseExact(parts[2], "D", out var environment) || !StagedoorRole.IsValid(parts[3]))
+        if (parts.Length != 5 || parts[0].Length == 0 || parts[1] != "customer" || !Guid.TryParseExact(parts[2], "D", out var environment) || !StagedoorRole.IsValid(parts[3]) || parts[4] != "default")
         {
             return false;
         }

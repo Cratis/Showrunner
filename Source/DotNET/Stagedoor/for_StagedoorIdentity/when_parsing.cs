@@ -15,8 +15,8 @@ public class when_parsing : Specification
     [Fact] void should_read_what_it_wrote() => _parsed.ShouldBeTrue();
     [Fact] void should_keep_the_environment() => _identity.Environment.ShouldEqual(_id);
     [Fact] void should_keep_the_role() => _identity.Role.ShouldEqual("kernel");
-    [Fact] void should_refuse_a_name_in_place_of_the_guid() => StagedoorIdentity.TryParse("spiffe://cratis.test/environment/fossekall/kernel", out _).ShouldBeFalse();
-    [Fact] void should_refuse_a_path_that_climbs() => StagedoorIdentity.TryParse("spiffe://cratis.test/environment/" + _id + "/kernel/extra", out _).ShouldBeFalse();
-    [Fact] void should_refuse_another_scheme() => StagedoorIdentity.TryParse("https://cratis.test/environment/" + _id + "/kernel", out _).ShouldBeFalse();
+    [Fact] void should_refuse_a_name_in_place_of_the_guid() => StagedoorIdentity.TryParse("spiffe://cratis.test/customer/fossekall/kernel/default", out _).ShouldBeFalse();
+    [Fact] void should_refuse_a_path_that_climbs() => StagedoorIdentity.TryParse("spiffe://cratis.test/customer/" + _id + "/kernel/default/extra", out _).ShouldBeFalse();
+    [Fact] void should_refuse_another_scheme() => StagedoorIdentity.TryParse("https://cratis.test/customer/" + _id + "/kernel/default", out _).ShouldBeFalse();
 }
 #endif

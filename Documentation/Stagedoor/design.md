@@ -19,8 +19,8 @@ Stagedoor is that platform concern, on its own: **the door the crew pass through
    it keeps its own hosted federation and pinned grants exactly as today.
 3. **Everything connects outbound.** The customer environment dials Direct. Direct never opens a connection into it.
 4. **One identity per thing.** The subject of an identity is the Guid of the customer environment in Direct, never a
-   name. An identity is `spiffe://<trust-domain>/environment/<guid>/<role>` where the role is `kernel` or
-   `stage-manager`.
+   name. An identity is `spiffe://<trust-domain>/customer/<guid>/<role>/default` where the role is `kernel` or
+   `stage-manager`. It is the shape Chronicle already reads for its own kernels.
 5. **One enrollment code to the person.** They paste one string. It is a bundle of one code per role, each tagged with
    its kind. The setup page redeems the parts it has a handler for and says what it skipped.
 6. **Secrets stay out of events and read models.** The root key is wrapped with a key-encryption key kept outside the

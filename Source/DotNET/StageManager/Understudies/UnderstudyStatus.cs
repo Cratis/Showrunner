@@ -41,6 +41,18 @@ public class UnderstudyStatus
     public IList<string> ReportedJobs { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the Stagedoor endpoint the backups taken before it was connected were reported to.
+    /// </summary>
+    [Description("The Stagedoor endpoint the backups that existed before it was connected were all reported to. When it differs from reporting.stagedoor.endpoint, the history is reported again, oldest last.")]
+    public string HistoryReportedTo { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets how far back the history has been reported while it still is being.
+    /// </summary>
+    [Description("While the history is being reported, newest first: every backup taken at or after this time has been reported. Empty before it starts.")]
+    public string HistoryReportedBefore { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the value of the Vault snapshot request that was acted on.
     /// </summary>
     [Description("The value of the showrunner.cratis.io/vault-snapshot annotation that was last acted on.")]

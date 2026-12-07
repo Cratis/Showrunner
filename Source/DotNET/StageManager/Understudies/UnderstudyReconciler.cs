@@ -32,6 +32,7 @@ public class UnderstudyReconciler(
     ILogger<UnderstudyReconciler> logger)
 {
     const int ReportedJobsKept = 50;
+    const int HistoryReportedPerPass = 300;
     static readonly TimeSpan _matchSlack = TimeSpan.FromMinutes(1);
 
     /// <summary>
@@ -189,6 +190,7 @@ public class UnderstudyReconciler(
         }
 
         var outcome = await ReportJobsAsync(understudy, production, catalogs, keyCatalogs, cancellationToken);
+        await ReportHistoryAsync(understudy, [.. catalogs, .. keyCatalogs], cancellationToken);
         var last = LastBackupsOf(catalogs).Concat(LastBackupsOf(keyCatalogs)).ToList();
         understudy.Status.LastBackups = last;
         understudy.Status.Unclaimed = [.. unclaimed];
@@ -432,6 +434,51 @@ public class UnderstudyReconciler(
         return new(
             jobs.LastOrDefault(job => KindOf(job) == UnderstudyJobKinds.Backup) is { } lastData && lastData.Status.Failed > 0,
             jobs.LastOrDefault(job => KindOf(job) == UnderstudyJobKinds.Keys) is { } lastKeys && lastKeys.Status.Failed > 0);
+    }
+
+    /// <summary>
+    /// Reports the backups that exist when Stagedoor is first connected, newest first, a bounded number at a time so a long history is spread over passes and a failure resumes where it stopped.
+    /// Only backups the retention policy keeps are reported: the others are about to expire.
+    /// </summary>
+    /// <param name="understudy">The Understudy.</param>
+    /// <param name="catalog">The backups in the buckets.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when this pass has reported what it will.</returns>
+    async Task ReportHistoryAsync(Understudy understudy, IReadOnlyList<CatalogEntry> catalog, CancellationToken cancellationToken)
+    {
+        if (understudy.Spec.Reporting?.Stagedoor is not { Endpoint.Length: > 0 } stagedoor ||
+            string.Equals(understudy.Status.HistoryReportedTo, stagedoor.Endpoint, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var before = DateTimeOffset.TryParse(understudy.Status.HistoryReportedBefore, null, System.Globalization.DateTimeStyles.RoundtripKind, out var cursor) ? cursor : DateTimeOffset.MaxValue;
+        var next = catalog
+            .Where(entry => entry.Verdict.Keep && entry.Manifest.TakenAt < before)
+            .OrderByDescending(entry => entry.Manifest.TakenAt)
+            .Take(HistoryReportedPerPass)
+            .ToList();
+
+        try
+        {
+            foreach (var entry in next)
+            {
+                await reporter.BackupKnownAsync(understudy, entry, cancellationToken);
+                understudy.Status.HistoryReportedBefore = entry.Manifest.TakenAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Not reachable now: the cursor stays where the last report succeeded, so the next pass carries on from there.
+            logger.ReportingFailed(understudy.Metadata.NamespaceProperty, understudy.Metadata.Name, "history", exception.GetType().Name);
+            return;
+        }
+
+        if (next.Count < HistoryReportedPerPass)
+        {
+            understudy.Status.HistoryReportedTo = stagedoor.Endpoint;
+            understudy.Status.HistoryReportedBefore = string.Empty;
+        }
     }
 
     sealed record JobOutcome(bool DataFailed, bool KeysFailed);

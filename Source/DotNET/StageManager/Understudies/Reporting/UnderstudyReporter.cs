@@ -33,22 +33,18 @@ public class UnderstudyReporter(IEnumerable<IUnderstudyEventSink> sinks, Underst
     /// <returns>A task that completes when the fact is published.</returns>
     public async Task BackupTakenAsync(Understudy understudy, CatalogEntry entry, string kind, CancellationToken cancellationToken)
     {
-        var manifest = entry.Manifest;
-        var id = BackupIdOf(entry);
-        var payload = new UnderstudyBackupTaken(
-            manifest.Production,
-            id,
-            manifest.EventStore ?? string.Empty,
-            manifest.Namespace ?? string.Empty,
-            manifest.TakenAt,
-            manifest.Entries.Select(item => item.Type.ToString()).Distinct(StringComparer.Ordinal).ToList(),
-            manifest.Entries.Sum(item => item.SizeBytes));
-
-        await PublishAsync(understudy, new($"UnderstudyBackupTaken:{id}", nameof(UnderstudyBackupTaken), payload, false), cancellationToken);
-        var files = new BackupFilesListed(manifest.Production, id, manifest.Entries.Select(item => item.File).ToList());
-        await PublishAsync(understudy, new($"BackupFilesListed:{id}", nameof(BackupFilesListed), files, false), cancellationToken);
-        metrics.CountRun(manifest.Production, kind, "taken");
+        await PublishBackupAsync(understudy, entry, cancellationToken);
+        metrics.CountRun(entry.Manifest.Production, kind, "taken");
     }
+
+    /// <summary>
+    /// Reports a backup that was taken before the destination was connected. It is the same fact, so the destination records it once; it is not a run, so it is not counted as one.
+    /// </summary>
+    /// <param name="understudy">The Understudy.</param>
+    /// <param name="entry">The backup.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when the facts were published.</returns>
+    public Task BackupKnownAsync(Understudy understudy, CatalogEntry entry, CancellationToken cancellationToken) => PublishBackupAsync(understudy, entry, cancellationToken);
 
     /// <summary>
     /// Reports that a backup job failed.
@@ -95,6 +91,24 @@ public class UnderstudyReporter(IEnumerable<IUnderstudyEventSink> sinks, Underst
     /// <param name="unclaimed">The number of databases no rule claims.</param>
     public void Observe(string production, IEnumerable<LastBackupStatus> lastBackups, bool healthy, int unclaimed) =>
         metrics.Observe(production, lastBackups, healthy, unclaimed);
+
+    async Task PublishBackupAsync(Understudy understudy, CatalogEntry entry, CancellationToken cancellationToken)
+    {
+        var manifest = entry.Manifest;
+        var id = BackupIdOf(entry);
+        var payload = new UnderstudyBackupTaken(
+            manifest.Production,
+            id,
+            manifest.EventStore ?? string.Empty,
+            manifest.Namespace ?? string.Empty,
+            manifest.TakenAt,
+            manifest.Entries.Select(item => item.Type.ToString()).Distinct(StringComparer.Ordinal).ToList(),
+            manifest.Entries.Sum(item => item.SizeBytes));
+
+        await PublishAsync(understudy, new($"UnderstudyBackupTaken:{id}", nameof(UnderstudyBackupTaken), payload, false), cancellationToken);
+        var files = new BackupFilesListed(manifest.Production, id, manifest.Entries.Select(item => item.File).ToList());
+        await PublishAsync(understudy, new($"BackupFilesListed:{id}", nameof(BackupFilesListed), files, false), cancellationToken);
+    }
 
     async Task PublishAsync(Understudy understudy, UnderstudyFact fact, CancellationToken cancellationToken)
     {

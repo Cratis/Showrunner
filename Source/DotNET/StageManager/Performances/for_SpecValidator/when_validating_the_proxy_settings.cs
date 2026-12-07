@@ -66,6 +66,24 @@ public class when_validating_the_proxy_settings : Specification
         route.ResourceMetadataUrl = "/.well-known/oauth-protected-resource/mcp";
         spec.AuthProxy.BearerRoutes = [route];
     }).Count.ShouldEqual(1);
+    [Theory]
+    [InlineData("organizations")]
+    [InlineData("//elsewhere.example.com/organizations")]
+    [InlineData("https://elsewhere.example.com/organizations")]
+    public void should_refuse_an_organizations_endpoint_that_is_not_a_path_on_the_application(string endpoint) => Validate(spec =>
+    {
+        var route = Route();
+        route.OrganizationsEndpoint = endpoint;
+        spec.AuthProxy.BearerRoutes = [route];
+    }).Count.ShouldEqual(1);
+
+    [Fact] void should_accept_an_organizations_endpoint_that_is_a_path_on_the_application() => Validate(spec =>
+    {
+        var route = Route();
+        route.OrganizationsEndpoint = "/api/internal/organizations";
+        spec.AuthProxy.BearerRoutes = [route];
+    }).Count.ShouldEqual(0);
+
     [Fact] void should_refuse_the_same_path_twice() => Validate(spec => spec.AuthProxy.BearerRoutes = [Route(), Route()]).Count.ShouldEqual(1);
 }
 #endif

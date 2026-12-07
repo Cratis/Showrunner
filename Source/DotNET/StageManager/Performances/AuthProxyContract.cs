@@ -205,6 +205,11 @@ public static class AuthProxyContract
             {
                 variables[$"{prefix}ResourceMetadataUrl"] = route.ResourceMetadataUrl;
             }
+
+            if (!string.IsNullOrWhiteSpace(route.OrganizationsEndpoint))
+            {
+                variables[$"{prefix}Organizations__Endpoint"] = route.OrganizationsEndpoint;
+            }
         }
     }
 

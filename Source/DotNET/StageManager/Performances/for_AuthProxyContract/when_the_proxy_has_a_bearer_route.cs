@@ -25,7 +25,8 @@ public class when_the_proxy_has_a_bearer_route : Specification
                 Audiences = ["example-mcp", "example-other"],
                 TenantClaimType = "tid",
                 AcceptWithoutIdentityVerification = true,
-                ResourceMetadataUrl = "https://app.example.com/.well-known/oauth-protected-resource/mcp"
+                ResourceMetadataUrl = "https://app.example.com/.well-known/oauth-protected-resource/mcp",
+                OrganizationsEndpoint = "/api/internal/organizations"
             }
         ];
         _variables = AuthProxyContract.EnvironmentVariables(performance);
@@ -40,6 +41,7 @@ public class when_the_proxy_has_a_bearer_route : Specification
     [Fact] void should_read_the_tenant_from_the_claim() => _variables[$"{Prefix}TenantClaimType"].ShouldEqual("tid");
     [Fact] void should_accept_the_issuers_word_for_who_the_caller_is() => _variables[$"{Prefix}AcceptWithoutIdentityVerification"].ShouldEqual("true");
     [Fact] void should_point_a_refused_caller_at_the_resource_metadata() => _variables[$"{Prefix}ResourceMetadataUrl"].ShouldEqual("https://app.example.com/.well-known/oauth-protected-resource/mcp");
+    [Fact] void should_let_authproxy_choose_the_organization_from_the_endpoint() => _variables[$"{Prefix}Organizations__Endpoint"].ShouldEqual("/api/internal/organizations");
     [Fact] void should_have_no_bearer_route_by_default() => _without.Keys.Any(key => key.Contains("BearerRoutes", StringComparison.Ordinal)).ShouldBeFalse();
 }
 #endif

@@ -44,6 +44,14 @@ public sealed class BearerRouteArgs
     public string? ResourceMetadataUrl { get; init; }
 
     /// <summary>
+    /// Gets the path on the application that lists the organizations a person belongs to, or null to keep the token's own tenant.
+    /// </summary>
+    /// <remarks>
+    /// When set, AuthProxy (2.73.0 or later) chooses the organization each request works in, so one token works in every organization the person belongs to.
+    /// </remarks>
+    public string? OrganizationsEndpoint { get; init; }
+
+    /// <summary>
     /// Builds the spec of the route.
     /// </summary>
     /// <returns>The spec.</returns>
@@ -55,5 +63,6 @@ public sealed class BearerRouteArgs
             .PutList("audiences", Audiences)
             .Put("tenantClaimType", TenantClaimType)
             .PutWhenTrue("acceptWithoutIdentityVerification", AcceptWithoutIdentityVerification)
-            .Put("resourceMetadataUrl", ResourceMetadataUrl);
+            .Put("resourceMetadataUrl", ResourceMetadataUrl)
+            .Put("organizationsEndpoint", OrganizationsEndpoint);
 }

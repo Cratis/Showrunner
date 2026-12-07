@@ -1,3 +1,7 @@
+---
+description: "Stagedoor is the single trust authority Direct uses to reach customer-run solutions without connecting in, covering identity, connection and revocation."
+---
+
 # Stagedoor: one trust authority for everything Direct operates
 
 Status: proposed. This note is the plan the work follows; it changes as the work teaches us.

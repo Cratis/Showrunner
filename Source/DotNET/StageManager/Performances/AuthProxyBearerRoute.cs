@@ -52,4 +52,10 @@ public class AuthProxyBearerRoute
     /// </summary>
     [Description("The address of the OAuth protected resource metadata (RFC 9728) that a refused caller is pointed to in the WWW-Authenticate header, so a client can find where to sign in.")]
     public string? ResourceMetadataUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets the path on the application that lists the organizations a person belongs to, so AuthProxy chooses the organization per request.
+    /// </summary>
+    [Description("The path on the application, such as /api/internal/organizations, that answers which organizations the token's person belongs to and which is their default, as {\"default\":\"id\",\"organizations\":[{\"id\":\"...\",\"name\":\"...\"}]}. When set, AuthProxy chooses the organization each request works in (the one named in the X-Organization header, else the person's default, else their only one), refuses one the person is not a member of, and forwards it as the tenant, so one token works in every organization. Needs AuthProxy 2.73.0 or later.")]
+    public string? OrganizationsEndpoint { get; set; }
 }

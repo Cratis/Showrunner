@@ -145,6 +145,11 @@ public static class AuthProxyValidator
             {
                 problems.Add($"authProxy.bearerRoutes {name} needs a resourceMetadataUrl that is an absolute https URL.");
             }
+
+            if (!string.IsNullOrWhiteSpace(route.OrganizationsEndpoint) && (!route.OrganizationsEndpoint.StartsWith('/') || route.OrganizationsEndpoint.StartsWith("//", StringComparison.Ordinal) || route.OrganizationsEndpoint.Contains("://", StringComparison.Ordinal)))
+            {
+                problems.Add($"authProxy.bearerRoutes {name} needs an organizationsEndpoint that is a path on the application, starting with /.");
+            }
         }
 
         foreach (var duplicate in routes.Where(route => !string.IsNullOrWhiteSpace(route.PathPrefix)).GroupBy(route => route.PathPrefix, StringComparer.Ordinal).Where(group => group.Count() > 1))

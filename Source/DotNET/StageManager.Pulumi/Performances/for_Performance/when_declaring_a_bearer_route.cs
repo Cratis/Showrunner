@@ -43,6 +43,7 @@ public class when_declaring_a_bearer_route : Specification
                             TenantClaimType = "tid",
                             AcceptWithoutIdentityVerification = true,
                             ResourceMetadataUrl = "https://app.example.com/.well-known/oauth-protected-resource/mcp",
+                            OrganizationsEndpoint = "/api/internal/organizations",
                         },
                     ],
                     Upstream = new AuthProxyUpstreamArgs { Url = "http://upstream.example.svc.cluster.local/" },
@@ -57,6 +58,7 @@ public class when_declaring_a_bearer_route : Specification
     [Fact] void should_declare_the_audience() => _spec.AuthProxy.BearerRoutes.Single().Audiences.Single().ShouldEqual("example-mcp");
     [Fact] void should_declare_the_tenant_claim() => _spec.AuthProxy.BearerRoutes.Single().TenantClaimType.ShouldEqual("tid");
     [Fact] void should_accept_the_issuers_word() => _spec.AuthProxy.BearerRoutes.Single().AcceptWithoutIdentityVerification.ShouldBeTrue();
+    [Fact] void should_declare_the_organizations_endpoint() => _spec.AuthProxy.BearerRoutes.Single().OrganizationsEndpoint.ShouldEqual("/api/internal/organizations");
     [Fact] void should_keep_the_default_token_type() => _spec.AuthProxy.BearerRoutes.Single().TokenTypes.Single().ShouldEqual("at+jwt");
 }
 #endif

@@ -155,7 +155,7 @@ public static partial class UnderstudyValidator
             yield return new("InvalidKeysMaxAge", "keys.maxAgeDays must be at least 1.");
         }
 
-        if (string.IsNullOrWhiteSpace(keys.CertificateSecret.Name))
+        if (string.IsNullOrWhiteSpace(keys.CertificateSecret.Name) && !keys.CertificateFromStagedoor)
         {
             yield return new("CertificateMissing", "keys.certificateSecret names no Secret. Keys are encrypted to the customer's public certificate.");
         }

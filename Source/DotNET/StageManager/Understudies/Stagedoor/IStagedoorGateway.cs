@@ -29,6 +29,14 @@ public interface IStagedoorGateway
     Task<IReadOnlyList<StagedoorRequest>> ReadRequestsAsync(StoredIdentity identity, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reads the public recovery certificate Cratis Direct holds for the environment.
+    /// </summary>
+    /// <param name="identity">The identity to sign with.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The certificate in PEM form, or null when Cratis Direct holds none.</returns>
+    Task<string?> ReadRecoveryCertificateAsync(StoredIdentity identity, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Sends the file of a request.
     /// </summary>
     /// <param name="identity">The identity to sign with.</param>

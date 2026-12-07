@@ -77,6 +77,12 @@ public static partial class UnderstudyLogMessages
     [LoggerMessage(LogLevel.Warning, "Refused the request {Request} from Stagedoor: no backup of this Understudy lists that file")]
     internal static partial void StagedoorRequestRefused(this ILogger logger, string request);
 
+    [LoggerMessage(LogLevel.Information, "Kept the recovery certificate Cratis Direct holds for the Understudy {Understudy}")]
+    internal static partial void RecoveryCertificateKept(this ILogger logger, string understudy);
+
+    [LoggerMessage(LogLevel.Warning, "Could not take the recovery certificate of the Understudy {Understudy} from Cratis Direct ({Type})")]
+    internal static partial void RecoveryCertificateFailed(this ILogger logger, string understudy, string type);
+
     [LoggerMessage(LogLevel.Information, "Took the Vault snapshot of {Production}")]
     internal static partial void VaultSnapshotTaken(this ILogger logger, string production);
 }

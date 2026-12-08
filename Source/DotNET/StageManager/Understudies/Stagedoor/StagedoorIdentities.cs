@@ -52,7 +52,7 @@ public class StagedoorIdentities(IUnderstudyCluster cluster, IEnrollmentTranspor
                     return null;
                 }
 
-                var outcome = await client.Enroll(code.Trim(), cancellationToken);
+                var outcome = await client.Enroll(code.Trim(), "stage-manager", cancellationToken);
                 logger.StagedoorEnrollment(understudy.Metadata.Name, outcome.ToString());
                 identity = outcome == EnrollmentOutcome.Enrolled ? await store.Load() : null;
             }

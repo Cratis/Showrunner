@@ -19,12 +19,19 @@ public sealed class StagedoorClient(IEnrollmentTransport transport, IIdentitySto
     /// <summary>
     /// Enrolls with a code.
     /// </summary>
-    /// <param name="text">The code.</param>
+    /// <param name="text">The code, or the bundle of one code per role that a person pastes; a bundle must hold exactly one code unless <paramref name="role"/> says which to take.</param>
+    /// <param name="role">The role this component enrolls as, to pick its code out of a bundle.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
     /// <returns>How it ended.</returns>
-    public async Task<EnrollmentOutcome> Enroll(string text, CancellationToken cancellationToken = default)
+    public async Task<EnrollmentOutcome> Enroll(string text, string? role = null, CancellationToken cancellationToken = default)
     {
-        if (!EnrollmentCode.TryParse(text, out var code))
+        if (!EnrollmentBundle.TryParse(text, out var bundle))
+        {
+            return EnrollmentOutcome.NotACode;
+        }
+
+        var code = bundle.Codes.Count == 1 && role is null ? bundle.Codes[0] : bundle.Codes.FirstOrDefault(candidate => candidate.Role == role);
+        if (code is null)
         {
             return EnrollmentOutcome.NotACode;
         }

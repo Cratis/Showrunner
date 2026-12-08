@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Text.RegularExpressions;
+using Cratis.Showrunner.StageManager.Understudies.Reporting;
 using Cratis.Showrunner.StageManager.Understudies.Storage;
 
 namespace Cratis.Showrunner.StageManager.Understudies;
@@ -67,6 +68,11 @@ public static partial class UnderstudyValidator
         if (spec.Keys is { } keys)
         {
             problems.AddRange(ValidateKeys(spec, keys));
+        }
+
+        if (spec.Reporting?.Stagedoor is { } stagedoor)
+        {
+            problems.AddRange(ValidateStagedoorRoutes(stagedoor));
         }
 
         return problems;
@@ -163,6 +169,33 @@ public static partial class UnderstudyValidator
         if (string.IsNullOrWhiteSpace(keys.VaultTokenSecret.Name))
         {
             yield return new("VaultTokenMissing", "keys.vaultTokenSecret names no Secret.");
+        }
+    }
+
+    static IEnumerable<UnderstudyProblem> ValidateStagedoorRoutes(UnderstudyStagedoor stagedoor)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        var stores = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var route in stagedoor.Routes)
+        {
+            if (route.Name.Length == 0 || !route.Name.All(character => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character) || character == '-'))
+            {
+                yield return new("InvalidStagedoorRouteName", $"reporting.stagedoor.routes name '{route.Name}' must be lower-case letters, digits and dashes.");
+            }
+            else if (!names.Add(route.Name))
+            {
+                yield return new("DuplicateStagedoorRoute", $"reporting.stagedoor.routes name '{route.Name}' is used twice.");
+            }
+
+            if (route.EventStores.Count == 0 || string.IsNullOrWhiteSpace(route.EnrollmentSecret))
+            {
+                yield return new("StagedoorRouteIncomplete", $"reporting.stagedoor.routes '{route.Name}' needs eventStores and an enrollmentSecret.");
+            }
+
+            foreach (var eventStore in route.EventStores.Where(eventStore => !stores.Add(eventStore)))
+            {
+                yield return new("StagedoorRouteOverlap", $"The event store '{eventStore}' is named by more than one route; only one environment may be given its backups.");
+            }
         }
     }
 }

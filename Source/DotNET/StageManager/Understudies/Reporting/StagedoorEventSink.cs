@@ -17,12 +17,14 @@ public class StagedoorEventSink(IStagedoorIdentities identities, IStagedoorGatew
     /// <inheritdoc/>
     public async Task PublishAsync(Understudy understudy, UnderstudyFact fact, CancellationToken cancellationToken)
     {
-        if (understudy.Spec.Reporting?.Stagedoor is null)
+        if (understudy.Spec.Reporting?.Stagedoor is not { } stagedoor)
         {
             return;
         }
 
-        var identity = await identities.GetAsync(understudy, cancellationToken)
+        // What is about an event store a route owns goes through that route; what is about none, and every other store, goes through the default environment.
+        var route = stagedoor.RouteFor(ChronicleOutboxEventSink.EventStoreOf(fact.Payload));
+        var identity = (route is null ? await identities.GetAsync(understudy, cancellationToken) : await identities.GetAsync(understudy, route, cancellationToken))
             ?? throw new InvalidOperationException("The Understudy is not enrolled with Stagedoor yet.");
         await gateway.SendFactAsync(identity, fact, cancellationToken);
     }

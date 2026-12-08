@@ -96,6 +96,10 @@ When `keys` is set, a second CronJob reads the Production's encryption keys from
 
 An Understudy that reports through Stagedoor can set `keys.certificateFromStagedoor: true` instead of bringing a certificate. The operator then reads the public recovery certificate Cratis Direct holds for the environment (`GET /stagedoor/recovery-certificate`, a signed request) and keeps it in the certificate Secret, which it creates under the name `<understudy>-recovery-certificate` when `certificateSecret` names none. Only the public certificate crosses the link; Cratis Direct keeps the private key in escrow and a person who may operate the product downloads it from Direct. If Direct cannot be reached, the Secret stays as it was and the keys keep being encrypted to the certificate they were.
 
+### One Chronicle, several products
+
+A Chronicle that holds the event stores of products owned by different organizations is enrolled once per environment. Name each other environment as a route under `reporting.stagedoor.routes`, with the `eventStores` it owns and an `enrollmentSecret` holding its code. The backups of those event stores are reported through that route, and only that route may download their files. The environment named by `enrollmentSecret` above keeps everything else: the other event stores, the system databases and the key backups. A store belongs to one route at most, and a route's identity is kept in the Secret `<understudy>-stagedoor-<name>`.
+
 When `reporting.stagedoor` is first set, the Understudy also reports the backups that already exist, so Cratis Direct shows the history and not only what is taken from then on. It reports the backups the retention policy keeps, newest first, a few hundred each pass, and remembers how far it got (`status.historyReportedBefore`, then `status.historyReportedTo`), so a restart or an unreachable Cratis Direct resumes where it stopped. They are the same facts a run reports, so Cratis Direct records each once.
 
 ## Status

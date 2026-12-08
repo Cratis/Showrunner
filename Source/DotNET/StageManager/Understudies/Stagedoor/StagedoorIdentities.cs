@@ -4,6 +4,7 @@
 using System.Collections.Concurrent;
 using Cratis.DependencyInjection;
 using Cratis.Showrunner.Stagedoor.Client;
+using Cratis.Showrunner.StageManager.Understudies.Reporting;
 
 namespace Cratis.Showrunner.StageManager.Understudies.Stagedoor;
 
@@ -27,8 +28,28 @@ public class StagedoorIdentities(IUnderstudyCluster cluster, IEnrollmentTranspor
     /// <returns>The name.</returns>
     public static string SecretNameOf(string understudy) => $"{understudy}-stagedoor";
 
+    /// <summary>
+    /// Gets the name of the Secret a route's identity is kept in.
+    /// </summary>
+    /// <param name="understudy">The name of the Understudy.</param>
+    /// <param name="route">The name of the route.</param>
+    /// <returns>The name.</returns>
+    public static string SecretNameOf(string understudy, string route) => $"{understudy}-stagedoor-{route}";
+
     /// <inheritdoc/>
-    public async Task<StoredIdentity?> GetAsync(Understudy understudy, CancellationToken cancellationToken)
+    public Task<StoredIdentity?> GetAsync(Understudy understudy, CancellationToken cancellationToken) => IdentifyAsync(understudy, null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<StoredIdentity?> GetAsync(Understudy understudy, UnderstudyStagedoorRoute route, CancellationToken cancellationToken) => IdentifyAsync(understudy, route, cancellationToken);
+
+    static bool SameHost(string enrolled, string configured) =>
+        Uri.TryCreate(enrolled, UriKind.Absolute, out var first) &&
+        Uri.TryCreate(configured, UriKind.Absolute, out var second) &&
+        first.Scheme == Uri.UriSchemeHttps &&
+        second.Scheme == Uri.UriSchemeHttps &&
+        string.Equals(first.Authority, second.Authority, StringComparison.OrdinalIgnoreCase);
+
+    async Task<StoredIdentity?> IdentifyAsync(Understudy understudy, UnderstudyStagedoorRoute? route, CancellationToken cancellationToken)
     {
         if (understudy.Spec.Reporting?.Stagedoor is not { Endpoint.Length: > 0 } stagedoor)
         {
@@ -36,8 +57,10 @@ public class StagedoorIdentities(IUnderstudyCluster cluster, IEnrollmentTranspor
         }
 
         var @namespace = understudy.Metadata.NamespaceProperty;
-        var key = $"{@namespace}/{understudy.Metadata.Name}";
-        var store = new SecretIdentityStore(cluster, @namespace, SecretNameOf(understudy.Metadata.Name), cancellationToken);
+        var key = route is null ? $"{@namespace}/{understudy.Metadata.Name}" : $"{@namespace}/{understudy.Metadata.Name}/{route.Name}";
+        var secretName = route is null ? SecretNameOf(understudy.Metadata.Name) : SecretNameOf(understudy.Metadata.Name, route.Name);
+        var enrollmentSecret = route is null ? stagedoor.EnrollmentSecret : route.EnrollmentSecret;
+        var store = new SecretIdentityStore(cluster, @namespace, secretName, cancellationToken);
         var client = new StagedoorClient(transport, store, time);
 
         StoredIdentity? identity;
@@ -46,14 +69,14 @@ public class StagedoorIdentities(IUnderstudyCluster cluster, IEnrollmentTranspor
             identity = await store.Load();
             if (identity is null)
             {
-                var code = string.IsNullOrEmpty(stagedoor.EnrollmentSecret) ? null : await cluster.GetSecretValueAsync(@namespace, stagedoor.EnrollmentSecret, "code", cancellationToken);
+                var code = string.IsNullOrEmpty(enrollmentSecret) ? null : await cluster.GetSecretValueAsync(@namespace, enrollmentSecret, "code", cancellationToken);
                 if (string.IsNullOrWhiteSpace(code))
                 {
                     return null;
                 }
 
                 var outcome = await client.Enroll(code.Trim(), "stage-manager", cancellationToken);
-                logger.StagedoorEnrollment(understudy.Metadata.Name, outcome.ToString());
+                logger.StagedoorEnrollment(route is null ? understudy.Metadata.Name : $"{understudy.Metadata.Name}/{route.Name}", outcome.ToString());
                 identity = outcome == EnrollmentOutcome.Enrolled ? await store.Load() : null;
             }
         }
@@ -76,11 +99,4 @@ public class StagedoorIdentities(IUnderstudyCluster cluster, IEnrollmentTranspor
         _loaded[key] = identity;
         return identity;
     }
-
-    static bool SameHost(string enrolled, string configured) =>
-        Uri.TryCreate(enrolled, UriKind.Absolute, out var first) &&
-        Uri.TryCreate(configured, UriKind.Absolute, out var second) &&
-        first.Scheme == Uri.UriSchemeHttps &&
-        second.Scheme == Uri.UriSchemeHttps &&
-        string.Equals(first.Authority, second.Authority, StringComparison.OrdinalIgnoreCase);
 }

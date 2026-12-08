@@ -37,7 +37,27 @@ public class StagedoorDownloads(
     /// <returns>The number of files sent.</returns>
     public async Task<int> ServeAsync(Understudy understudy, CancellationToken cancellationToken)
     {
-        if (understudy.Spec.Reporting?.Stagedoor is null || await identities.GetAsync(understudy, cancellationToken) is not { } identity)
+        if (understudy.Spec.Reporting?.Stagedoor is not { } stagedoor)
+        {
+            return 0;
+        }
+
+        var sent = await ServeAsync(understudy, stagedoor, null, cancellationToken);
+        foreach (var route in stagedoor.Routes)
+        {
+            sent += await ServeAsync(understudy, stagedoor, route, cancellationToken);
+        }
+
+        return sent;
+    }
+
+    static string Describe(Exception exception) =>
+        exception is HttpRequestException { StatusCode: { } status } ? $"{exception.GetType().Name} {(int)status}" : exception.GetType().Name;
+
+    async Task<int> ServeAsync(Understudy understudy, UnderstudyStagedoor stagedoor, UnderstudyStagedoorRoute? route, CancellationToken cancellationToken)
+    {
+        var identity = route is null ? await identities.GetAsync(understudy, cancellationToken) : await identities.GetAsync(understudy, route, cancellationToken);
+        if (identity is null)
         {
             return 0;
         }
@@ -49,7 +69,7 @@ public class StagedoorDownloads(
         }
         catch (HttpRequestException exception)
         {
-            logger.StagedoorUnreachable(understudy.Metadata.Name, exception.GetType().Name);
+            logger.StagedoorUnreachable(understudy.Metadata.Name, Describe(exception));
             return 0;
         }
 
@@ -69,7 +89,10 @@ public class StagedoorDownloads(
         var storage = storages.Create(settings.Settings);
         try
         {
-            var catalog = await new BackupCatalog(storage).ListAsync(name, understudy.Spec.ToRetentionPolicy(), time.GetUtcNow(), cancellationToken);
+            // A route may be given only the backups of its own event stores, and the default environment never those of a route.
+            var catalog = (await new BackupCatalog(storage).ListAsync(name, understudy.Spec.ToRetentionPolicy(), time.GetUtcNow(), cancellationToken))
+                .Where(entry => stagedoor.Owns(route, entry.Manifest.EventStore))
+                .ToList();
             var sent = 0;
             foreach (var request in requests)
             {
@@ -108,7 +131,7 @@ public class StagedoorDownloads(
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
             // Only the kind of failure is logged. Direct asks again with a new request if it still wants the file.
-            logger.StagedoorUnreachable(request.Id, exception.GetType().Name);
+            logger.StagedoorUnreachable(request.Id, Describe(exception));
             return false;
         }
     }

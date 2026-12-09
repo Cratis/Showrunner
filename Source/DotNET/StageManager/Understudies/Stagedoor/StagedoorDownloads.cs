@@ -89,14 +89,12 @@ public class StagedoorDownloads(
         var storage = storages.Create(settings.Settings);
         try
         {
-            // A route may be given only the backups of its own event stores, and the default environment never those of a route.
-            var catalog = (await new BackupCatalog(storage).ListAsync(name, understudy.Spec.ToRetentionPolicy(), time.GetUtcNow(), cancellationToken))
-                .Where(entry => stagedoor.Owns(route, entry.Manifest.EventStore))
-                .ToList();
+            // A request is answered from the manifest of the one backup it names: listing every backup of the Production takes longer than the file is waited for.
+            var catalog = new BackupCatalog(storage);
             var sent = 0;
             foreach (var request in requests)
             {
-                if (await SendAsync(identity, storage, catalog, request, cancellationToken))
+                if (await SendAsync(stagedoor, route, identity, storage, catalog, name, request, cancellationToken))
                 {
                     sent++;
                     await reporter.BackupDownloadedAsync(understudy, name, request.BackupId, request.File, request.Id, time.GetUtcNow(), cancellationToken);
@@ -111,9 +109,11 @@ public class StagedoorDownloads(
         }
     }
 
-    async Task<bool> SendAsync(Cratis.Showrunner.Stagedoor.Client.StoredIdentity identity, IObjectStorage storage, IReadOnlyList<CatalogEntry> catalog, StagedoorRequest request, CancellationToken cancellationToken)
+    async Task<bool> SendAsync(UnderstudyStagedoor stagedoor, UnderstudyStagedoorRoute? route, Cratis.Showrunner.Stagedoor.Client.StoredIdentity identity, IObjectStorage storage, BackupCatalog catalog, string production, StagedoorRequest request, CancellationToken cancellationToken)
     {
-        var entry = catalog.FirstOrDefault(candidate => UnderstudyReporter.BackupIdOf(candidate) == request.BackupId);
+        // A route may be given only the backups of its own event stores, and the default environment never those of a route.
+        var entry = await catalog.FindAsync(production, request.BackupId, cancellationToken);
+        entry = entry is not null && stagedoor.Owns(route, entry.Manifest.EventStore) ? entry : null;
         var file = entry?.Manifest.Entries.FirstOrDefault(item => string.Equals(item.File, request.File, StringComparison.Ordinal));
         try
         {

@@ -12,6 +12,26 @@ namespace Cratis.Showrunner.StageManager.Understudies.Catalog;
 public class BackupCatalog(IObjectStorage storage)
 {
     /// <summary>
+    /// Finds one backup run of a Production by its identity - the place it has in the catalog - by reading its manifest alone, however many other runs there are.
+    /// </summary>
+    /// <param name="production">The Production.</param>
+    /// <param name="backupId">The identity of the run, as the Production, event store, namespace and time that name where it is kept.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The run, or <see langword="null"/> when it is not a run of the Production or has no manifest. The verdict is not decided: only a listing sees the other runs it depends on.</returns>
+    public async Task<CatalogEntry?> FindAsync(string production, string backupId, CancellationToken cancellationToken)
+    {
+        // A run is named by where it is kept, so a name that leaves the Production's own folder, or climbs out of it, is not a run of it.
+        if (!backupId.StartsWith(BackupLayout.ProductionPrefix(production), StringComparison.Ordinal) || backupId.Split('/').Any(segment => segment.Length == 0 || string.Equals(segment, ".", StringComparison.Ordinal) || string.Equals(segment, "..", StringComparison.Ordinal)))
+        {
+            return null;
+        }
+
+        var key = BackupLayout.ManifestKey($"{backupId}/");
+        await using var stream = await storage.OpenReadAsync(key, cancellationToken);
+        return stream is null ? null : new CatalogEntry(BackupManifest.FromJson(stream), key, new RetentionVerdict(true, []));
+    }
+
+    /// <summary>
     /// Lists every backup run of a Production, newest first, with what the policy says about each.
     /// </summary>
     /// <param name="production">The Production.</param>

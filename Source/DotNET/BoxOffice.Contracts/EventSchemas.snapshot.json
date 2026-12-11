@@ -85,6 +85,123 @@
     ],
     "title": "SeatHolderActive"
   },
+  "CheckoutOpened:1": {
+    "type": "object",
+    "properties": {
+      "tenantId": {
+        "type": "string"
+      },
+      "checkout": {
+        "type": "string",
+        "format": "guid"
+      },
+      "url": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "tenantId",
+      "checkout",
+      "url"
+    ],
+    "title": "CheckoutOpened"
+  },
+  "CheckoutRefused:1": {
+    "type": "object",
+    "properties": {
+      "tenantId": {
+        "type": "string"
+      },
+      "checkout": {
+        "type": "string",
+        "format": "guid"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "tenantId",
+      "checkout",
+      "reason"
+    ],
+    "title": "CheckoutRefused"
+  },
+  "CheckoutRequested:1": {
+    "type": "object",
+    "properties": {
+      "tenantId": {
+        "type": "string"
+      },
+      "checkout": {
+        "type": "string",
+        "format": "guid"
+      },
+      "offer": {
+        "type": "string",
+        "format": "guid"
+      },
+      "interval": {
+        "type": "integer",
+        "enum": [
+          0,
+          1
+        ],
+        "x-enumNames": [
+          "Monthly",
+          "Yearly"
+        ]
+      },
+      "returnPath": {
+        "type": "string"
+      },
+      "buyer": {
+        "type": "object",
+        "properties": {
+          "identityProvider": {
+            "type": "string"
+          },
+          "identityProviderSubject": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "compliance": [
+              {
+                "metadataType": "PII",
+                "details": "The display name used by the operator and tenant administrators to identify a seat holder or the person who registered the tenant."
+              }
+            ]
+          },
+          "email": {
+            "type": "string",
+            "compliance": [
+              {
+                "metadataType": "PII",
+                "details": "The email address used by the operator and tenant administrators to contact a seat holder or the person who registered the tenant."
+              }
+            ]
+          }
+        },
+        "required": [
+          "identityProvider",
+          "identityProviderSubject",
+          "name",
+          "email"
+        ],
+        "title": "Person"
+      }
+    },
+    "required": [
+      "tenantId",
+      "checkout",
+      "offer",
+      "interval",
+      "returnPath",
+      "buyer"
+    ],
+    "title": "CheckoutRequested"
+  },
   "AllowanceExhausted:1": {
     "type": "object",
     "properties": {

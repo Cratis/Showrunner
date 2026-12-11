@@ -22,6 +22,9 @@ export interface BoxOfficeLabels {
         portalFailed: string;
         /** Shown instead of a portal button when the product has no customer portal. */
         noPortal: string;
+
+        /** Shown when the checkout could not be started or the operator would not open one. */
+        checkoutFailed: string;
     };
 
     /** What a module's access is called. */

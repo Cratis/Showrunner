@@ -34,11 +34,14 @@ Namespaces are relative to `Cratis.Showrunner.BoxOffice.Contracts`. Concepts are
 | `TenantSuspended` | `Tenants` | `TenantId`; `Cause: SuspensionCause` (`TrialEndedWithoutSeats`, `PaymentOverdue`, `AdministratorDecision`) |
 | `TenantReinstated` | `Tenants` | `TenantId` |
 | `TenantClosing` | `Tenants` | `TenantId` |
+| `CheckoutOpened` | `Checkout` | `TenantId`; `Checkout: CheckoutId`; `Url: CheckoutUrl` |
+| `CheckoutRefused` | `Checkout` | `TenantId`; `Checkout: CheckoutId`; `Reason: CheckoutRefusal` |
 
 - `TenantRegistered` asks the product to create the tenant. The creator is a `Person`: identity provider, subject, name and email. The product answers with `TenantProvisioned`, and the operator starts the trial's clock from that, not from registering.
 - `SeatCapacitySet` carries the total the tenant may now assign, not the amount added. Granted or bought seats replace the trial seats, so a tenant on a trial of 3 that is granted 5 has 5, not 8.
 - A suspended tenant is read-only in the product until `TenantReinstated`. A trial that ends without seats suspends the tenant with `TrialEndedWithoutSeats`.
 - `TenantClosing` tells the product to tear the tenant down.
+- `CheckoutOpened` and `CheckoutRefused` answer a product's `CheckoutRequested`; see [Buying through the operator's checkout](./checkout.md).
 
 ## Operator, product-wide
 
@@ -58,6 +61,7 @@ An `OfferPrice` is an `Interval: BillingInterval` (`Monthly`, `Yearly`), an `Amo
 | `OfferingDeclared` | `Offering` | `ProductId` | `Modules: IEnumerable<ModuleDeclaration>`; `Meters: IEnumerable<MeterDeclaration>`; `Seats: SeatLicensing` (`NotLicensed`, `PerUser`) |
 | `DefaultOfferingDeclared` | `Offering` | `ProductId` | `Offer: OfferName` |
 | `TenantProvisioned` | `Tenants` | `OrganizationId` | `TenantId` |
+| `CheckoutRequested` | `Checkout` | `OrganizationId` | `TenantId`; `Checkout: CheckoutId`; `Offer: OfferId`; `Interval: BillingInterval`; `ReturnPath: CheckoutReturnPath`; `Buyer: Person` |
 | `TenantStartedOnOffer` | `Tenants` | `OrganizationId` | `TenantId`; `Offer: OfferName`; `Seats: SeatCount`; `Modules: IEnumerable<ModuleId>` |
 | `SeatTaken` | `Seats` | `OrganizationId` | `TenantId`; `Holder: Person` |
 | `SeatReleased` | `Seats` | `OrganizationId` | `TenantId`; `Holder: Person` |

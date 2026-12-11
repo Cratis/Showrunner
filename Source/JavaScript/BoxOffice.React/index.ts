@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 export * from './Banners/index.js';
+export * from './Checkout/index.js';
 export * from './Entitlements/index.js';
 export * from './Labels/index.js';
 export * from './Plan/index.js';

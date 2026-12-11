@@ -3,7 +3,7 @@ title: The customer portal
 description: How a product links its tenants to the operator's customer portal - the options, the signed link, what the portal can rely on, and how to verify a link.
 ---
 
-A tenant buys seats, tries a module and changes plan at the operator's customer portal, not in the product. Box Office gives the product one thing for it: a signed link that opens the portal for the right tenant, so the portal does not have to ask who is calling and the tenant cannot be changed by editing the address.
+A tenant tries a module and manages its plan at the operator's customer portal, not in the product. Buying an offer does not need the portal: see [Buying through the operator's checkout](./checkout.md). Box Office gives the product one thing for it: a signed link that opens the portal for the right tenant, so the portal does not have to ask who is calling and the tenant cannot be changed by editing the address.
 
 ## Configure the portal
 

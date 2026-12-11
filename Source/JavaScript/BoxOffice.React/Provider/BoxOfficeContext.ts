@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Guid } from '@cratis/fundamentals';
-import { PortalIntent, SeatStanding } from '@cratis/showrunner.boxoffice';
+import { BillingInterval, PortalIntent, SeatStanding } from '@cratis/showrunner.boxoffice';
 import { createContext, useContext } from 'react';
 import { BoxOfficeLabels, resolveLabels } from '../Labels/index.js';
 
@@ -30,6 +30,14 @@ export interface BoxOfficeContextValue {
     openPortal(intent: PortalIntent, offer?: Guid): Promise<void>;
 
     /**
+     * Buys an offer: has the operator open a checkout and sends the customer to pay, and back here afterwards. Reports a
+     * failure with a toast.
+     * @param offer The offer to buy.
+     * @param interval How often it is charged; monthly when not given.
+     */
+    buy(offer: Guid, interval?: BillingInterval): Promise<void>;
+
+    /**
      * Asks the backend again what the tenant may do, for after something changed it.
      */
     refresh(): void;
@@ -46,6 +54,7 @@ export const defaultBoxOfficeContextValue: BoxOfficeContextValue = {
     isProvided: false,
     labels: resolveLabels(),
     openPortal: () => Promise.resolve(),
+    buy: () => Promise.resolve(),
     refresh: noop
 };
 

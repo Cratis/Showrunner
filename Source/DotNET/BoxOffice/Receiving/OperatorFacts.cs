@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Showrunner.BoxOffice.Contracts.Checkout;
 using Cratis.Showrunner.BoxOffice.Contracts.Offers;
 
 namespace Cratis.Showrunner.BoxOffice.Receiving;
@@ -112,3 +113,19 @@ public record OperatorPublishedOffer(OfferName Name, IEnumerable<ModuleId> Modul
 /// </summary>
 [EventType]
 public record OperatorWithdrewOffer();
+
+/// <summary>
+/// The operator opened a checkout for an attempt to buy.
+/// </summary>
+/// <param name="Checkout">The attempt it answers.</param>
+/// <param name="Url">Where the customer pays.</param>
+[EventType]
+public record OperatorOpenedCheckout(CheckoutId Checkout, CheckoutUrl Url);
+
+/// <summary>
+/// The operator will not open a checkout for an attempt to buy.
+/// </summary>
+/// <param name="Checkout">The attempt it answers.</param>
+/// <param name="Reason">Why there is no checkout.</param>
+[EventType]
+public record OperatorRefusedCheckout(CheckoutId Checkout, CheckoutRefusal Reason);

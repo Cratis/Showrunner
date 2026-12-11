@@ -24,6 +24,8 @@
   href: react.md
 - name: The customer portal
   href: portal.md
+- name: Buying through the operator's checkout
+  href: checkout.md
 - name: Catalog
   href: catalog.md
 - name: Offering

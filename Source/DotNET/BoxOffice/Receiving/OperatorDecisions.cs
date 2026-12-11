@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Showrunner.BoxOffice.Contracts.Checkout;
 using Cratis.Showrunner.BoxOffice.Contracts.Offers;
 
 namespace Cratis.Showrunner.BoxOffice.Receiving;
@@ -26,6 +27,8 @@ public static class OperatorDecisions
         typeof(AllowanceSet),
         typeof(TenantSuspended),
         typeof(TenantReinstated),
+        typeof(CheckoutOpened),
+        typeof(CheckoutRefused),
     ];
 
     /// <summary>
@@ -70,6 +73,8 @@ public static class OperatorDecisions
         AllowanceSet e => (e.TenantId, new OperatorSetAllowance(e.Meter, e.Quantity, e.Period, e.Overage)),
         TenantSuspended e => (e.TenantId, new OperatorSuspendedTenant(e.Cause)),
         TenantReinstated e => (e.TenantId, new OperatorReinstatedTenant()),
+        CheckoutOpened e => (e.TenantId, new OperatorOpenedCheckout(e.Checkout, e.Url)),
+        CheckoutRefused e => (e.TenantId, new OperatorRefusedCheckout(e.Checkout, e.Reason)),
         _ => null
     };
 

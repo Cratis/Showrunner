@@ -4,8 +4,9 @@
 import { ArcContext } from '@cratis/arc.react';
 import { toast } from '@cratis/components/Notifications';
 import { Guid } from '@cratis/fundamentals';
-import { CurrentEntitlements, EntitlementSummary, Mine, PortalIntent, SeatStanding } from '@cratis/showrunner.boxoffice';
-import { ReactNode, useContext, useMemo } from 'react';
+import { BillingInterval, CurrentCheckout, CurrentEntitlements, EntitlementSummary, Latest, Mine, PortalIntent, SeatStanding } from '@cratis/showrunner.boxoffice';
+import { ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import { checkoutOutcome, startCheckout as startCheckoutOnBackend } from '../Checkout/checkouts.js';
 import { entitlementsOf } from '../Entitlements/entitlementModel.js';
 import { EntitlementsContext } from '../Entitlements/EntitlementsContext.js';
 import { BoxOfficeLabelOverrides, resolveLabels } from '../Labels/index.js';
@@ -43,8 +44,31 @@ export interface BoxOfficeProviderProps {
      */
     portalLink?: (intent: PortalIntent, offer?: Guid) => Promise<string | undefined>;
 
+    /**
+     * Starts buying an offer, instead of asking the backend. For stories and specifications; leave it out in the
+     * application.
+     */
+    startCheckout?: (offer: Guid, interval: BillingInterval) => Promise<Guid | undefined>;
+
+    /**
+     * The latest attempt to buy, to use instead of observing the backend. For stories and specifications; leave it out in
+     * the application.
+     */
+    latestCheckout?: CurrentCheckout;
+
+    /** Sends the customer to the checkout. Defaults to going there in this tab, so they come back to it. */
+    goToCheckout?: (url: string) => void;
+
     /** The application. */
     children?: ReactNode;
+}
+
+/**
+ * Sends the customer to the checkout in this tab, so the operator's return brings them back to it.
+ * @param url The checkout.
+ */
+function goHere(url: string): void {
+    window.location.assign(url);
 }
 
 /**
@@ -52,11 +76,26 @@ export interface BoxOfficeProviderProps {
  * stands with its seats, and gives {@link useEntitlements}, {@link RequiresModule}, the banners and the pages what they
  * need. Render it inside `<Arc>` and a `CratisComponentsProvider` with a toaster, once, around the shell.
  */
-export const BoxOfficeProvider = ({ labels, locale, entitlements: preloaded, seat: preloadedSeat, openLink = openInNewTab, portalLink, children }: BoxOfficeProviderProps) => {
+export const BoxOfficeProvider = ({ labels, locale, entitlements: preloaded, seat: preloadedSeat, openLink = openInNewTab, portalLink, startCheckout, latestCheckout, goToCheckout = goHere, children }: BoxOfficeProviderProps) => {
     const arc = useContext(ArcContext);
     const resolvedLabels = useMemo(() => resolveLabels(labels), [labels]);
     const [summaryResult, refreshSummary] = CurrentEntitlements.when(preloaded === undefined).use();
     const [seatResult, refreshSeat] = Mine.when(preloadedSeat === undefined).use();
+
+    const [startedCheckout, setStartedCheckout] = useState<Guid | undefined>(undefined);
+    const [observedCheckout] = Latest.when(startedCheckout !== undefined && latestCheckout === undefined).use();
+    const latest = latestCheckout ?? (observedCheckout.isSuccess && observedCheckout.data?.checkout ? observedCheckout.data : undefined);
+    const outcome = useMemo(() => checkoutOutcome(startedCheckout, latest), [startedCheckout, latest]);
+
+    useEffect(() => {
+        if (outcome.kind === 'pay') {
+            setStartedCheckout(undefined);
+            goToCheckout(outcome.url);
+        } else if (outcome.kind === 'refused') {
+            setStartedCheckout(undefined);
+            toast.error({ title: resolvedLabels.common.checkoutFailed, description: outcome.reason || undefined });
+        }
+    }, [outcome, goToCheckout, resolvedLabels]);
 
     const summary = preloaded ?? (summaryResult.isSuccess && summaryResult.data?.modules ? summaryResult.data : undefined);
     const seat = preloadedSeat ?? (seatResult.isSuccess && seatResult.data?.status !== undefined ? seatResult.data : undefined);
@@ -80,11 +119,24 @@ export const BoxOfficeProvider = ({ labels, locale, entitlements: preloaded, sea
 
             toast.error({ title: resolvedLabels.common.portalFailed });
         },
+        buy: async (offer: Guid, interval: BillingInterval = BillingInterval.monthly) => {
+            try {
+                const started = await (startCheckout ? startCheckout(offer, interval) : startCheckoutOnBackend(arc, offer, interval));
+                if (started) {
+                    setStartedCheckout(started);
+                    return;
+                }
+            } catch {
+                /* The toast below says what went wrong; the details are of no use to the user. */
+            }
+
+            toast.error({ title: resolvedLabels.common.checkoutFailed });
+        },
         refresh: () => {
             void refreshSummary();
             void refreshSeat();
         }
-    }), [resolvedLabels, locale, seat, arc, openLink, portalLink, refreshSummary, refreshSeat]);
+    }), [resolvedLabels, locale, seat, arc, openLink, portalLink, startCheckout, refreshSummary, refreshSeat]);
 
     return (
         <BoxOfficeContext.Provider value={value}>

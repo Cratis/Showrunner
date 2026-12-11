@@ -14,7 +14,8 @@ export const defaultBoxOfficeLabels: BoxOfficeLabels = {
         failed: 'This could not be loaded.',
         unauthorized: 'You are not allowed to see this.',
         portalFailed: 'The customer portal could not be opened. Try again in a moment.',
-        noPortal: 'Contact the people who run this product to change your plan.'
+        noPortal: 'Contact the people who run this product to change your plan.',
+        checkoutFailed: 'The checkout could not be opened. Try again in a moment.'
     },
     moduleAccess: {
         none: 'Not included',

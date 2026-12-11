@@ -26,6 +26,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
     <!-- Verifies the RS256 tokens AuthProxy signs its on-behalf calls with; the same library AuthProxy signs them with. -->
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
+    <!-- GHSA-jhxf-6qff-p2jg: drop this pin and the direct references once Microsoft.IdentityModel.Tokens requires a patched version. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- Referenced directly (Debug-only, see Source/DotNET/Directory.Build.props) so the version lands in
          the test output directory: Cratis's generated type-discovery provider loads
          Microsoft.CodeAnalysis.CSharp at runtime, and without a direct reference it is absent from

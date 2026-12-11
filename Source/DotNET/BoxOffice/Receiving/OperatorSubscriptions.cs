@@ -6,6 +6,7 @@ using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventStoreSubscriptions;
 using Cratis.Chronicle.Reactors;
 using Cratis.DependencyInjection;
+using Cratis.Showrunner.BoxOffice.Contracts.Checkout;
 using Cratis.Showrunner.BoxOffice.Contracts.Offers;
 using Microsoft.Extensions.Options;
 
@@ -141,6 +142,8 @@ public class OperatorSubscriptions(OperatorEventTranslator translator, IOptions<
         .On<AllowanceSet>((@event, context) => translator.Translate(@event, context, operatorStore))
         .On<TenantSuspended>((@event, context) => translator.Translate(@event, context, operatorStore))
         .On<TenantReinstated>((@event, context) => translator.Translate(@event, context, operatorStore))
+        .On<CheckoutOpened>((@event, context) => translator.Translate(@event, context, operatorStore))
+        .On<CheckoutRefused>((@event, context) => translator.Translate(@event, context, operatorStore))
         .On<OfferPublished>((@event, context) => translator.Translate(@event, context, operatorStore))
         .On<OfferWithdrawn>((@event, context) => translator.Translate(@event, context, operatorStore));
 }

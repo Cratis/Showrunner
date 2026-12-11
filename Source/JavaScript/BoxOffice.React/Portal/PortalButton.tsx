@@ -3,7 +3,7 @@
 
 import { Button, ButtonProps } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
-import { PortalIntent } from '@cratis/showrunner.boxoffice';
+import { BillingInterval, PortalIntent } from '@cratis/showrunner.boxoffice';
 import { useState } from 'react';
 import { useBoxOfficeContext } from '../Provider/BoxOfficeContext.js';
 import { useEntitlementsContext } from '../Entitlements/EntitlementsContext.js';
@@ -20,25 +20,30 @@ export interface PortalButtonProps extends Pick<ButtonProps, 'variant' | 'tone' 
 
     /** The offer the user looked at, when they did. */
     offer?: Guid;
+
+    /** How often the offer is charged when it is bought; monthly when not given. */
+    interval?: BillingInterval;
 }
 
 /**
- * A button that opens the operator's customer portal with a signed link, to buy, try or change plan. It is not shown
+ * A button to buy, try or change plan. Buying or changing to an offer the user looked at goes straight to the
+ * operator's checkout and back; anything else opens the operator's customer portal with a signed link, and is not shown
  * when the product has no customer portal.
  */
-export const PortalButton = ({ intent, label, offer, variant = 'solid', ...rest }: PortalButtonProps) => {
-    const { openPortal } = useBoxOfficeContext();
+export const PortalButton = ({ intent, label, offer, interval, variant = 'solid', ...rest }: PortalButtonProps) => {
+    const { openPortal, buy } = useBoxOfficeContext();
+    const buysDirectly = offer !== undefined && intent !== PortalIntent.try;
     const { canOpenPortal } = useEntitlementsContext();
     const [isOpening, setIsOpening] = useState(false);
 
-    if (!canOpenPortal) {
+    if (!buysDirectly && !canOpenPortal) {
         return null;
     }
 
     const open = async () => {
         setIsOpening(true);
         try {
-            await openPortal(intent, offer);
+            await (buysDirectly ? buy(offer, interval) : openPortal(intent, offer));
         } finally {
             setIsOpening(false);
         }

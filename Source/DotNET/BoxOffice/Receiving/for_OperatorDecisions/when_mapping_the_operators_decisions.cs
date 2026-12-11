@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
+using Cratis.Showrunner.BoxOffice.Contracts.Checkout;
 using Cratis.Showrunner.BoxOffice.Contracts.Offers;
 using Cratis.Showrunner.BoxOffice.given;
 
@@ -26,6 +27,8 @@ public class when_mapping_the_operators_decisions : Specification
         OperatorDecisions.ForTenant(new AllowanceSet(_tenant, "compute", 600, AllowancePeriod.Month, OverageBehavior.Block)),
         OperatorDecisions.ForTenant(new TenantSuspended(_tenant, SuspensionCause.PaymentOverdue)),
         OperatorDecisions.ForTenant(new TenantReinstated(_tenant)),
+        OperatorDecisions.ForTenant(new CheckoutOpened(_tenant, Guid.NewGuid(), "https://pay.example/1")),
+        OperatorDecisions.ForTenant(new CheckoutRefused(_tenant, Guid.NewGuid(), "Not sold")),
     ];
 
     [Fact] void should_map_every_decision_about_a_tenant() => _mapped.ShouldEachConformTo(_ => _ is not null);
@@ -36,6 +39,6 @@ public class when_mapping_the_operators_decisions : Specification
     [Fact] void should_map_an_offer_as_a_decision_about_the_product() => OperatorDecisions.ForProduct(new OfferPublished("Team", [], 5, [])).ShouldBeOfExactType<OperatorPublishedOffer>();
     [Fact] void should_map_a_withdrawn_offer() => OperatorDecisions.ForProduct(new OfferWithdrawn()).ShouldBeOfExactType<OperatorWithdrewOffer>();
     [Fact] void should_not_treat_a_tenant_decision_as_one_about_the_product() => OperatorDecisions.ForProduct(new TenantReinstated(_tenant)).ShouldBeNull();
-    [Fact] void should_subscribe_to_every_decision_and_the_tenant_lifecycle() => OperatorDecisions.All.Count().ShouldEqual(15);
+    [Fact] void should_subscribe_to_every_decision_and_the_tenant_lifecycle() => OperatorDecisions.All.Count().ShouldEqual(17);
 }
 #endif

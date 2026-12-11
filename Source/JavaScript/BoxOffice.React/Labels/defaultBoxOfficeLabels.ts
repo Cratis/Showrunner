@@ -114,6 +114,8 @@ export const defaultBoxOfficeLabels: BoxOfficeLabels = {
         buy: 'Buy',
         try: 'Try',
         changePlan: 'Change plan',
+        monthlyButton: '{label} monthly',
+        yearlyButton: '{label} yearly',
         onTrial: 'You are on a trial with {days} days left.',
         withSeats: 'Your plan has {seats} seats.'
     }

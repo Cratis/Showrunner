@@ -1,6 +1,6 @@
 ---
 title: How GuestList works
-description: The three levels an audience is granted at, how the newest decision wins, where a product records it and what it answers when the operator is unreachable.
+description: The levels an audience is granted at, how the newest decision wins, where a product records it and what it answers when the operator is unreachable.
 ---
 
 An operator decides, a product records, and the product answers from what it recorded.
@@ -12,11 +12,11 @@ GrantAudience / WithdrawAudience
   -> AudienceGrantDecided                 tenant namespace "acme":
   -> outbox: AudienceGranted  ---------->   tenant stream, user streams
                                           default namespace:
-                                            system stream
+                                            system stream, rehearsal streams
                                           queries answer from these
 ```
 
-## Three levels
+## Levels
 
 | Level | Held in | Applies to |
 | --- | --- | --- |
@@ -24,8 +24,9 @@ GrantAudience / WithdrawAudience
 | User | the user's tenant namespace, stream `user:<id>` | one user of that tenant |
 | System | the product's default namespace, stream `system` | the system and every tenant: automation and callers that are not a person |
 | Named system | the product's default namespace, stream `system:<client id>` | one system, identified by its client id, and every tenant it works for; it adds to what every system holds |
+| Rehearsal | the product's default namespace, stream `rehearsal:<name in lowercase>` | every caller while a request runs in that rehearsal; it adds to the rehearsal's own preset and never reaches production |
 
-A request made by a named system gets what every system holds plus its own, never another system's. The audiences of a request are the three added together: its tenant's, its user's and the system's. A grant and a withdrawal touch one level. If `Plus` is granted to the tenant and to one user, withdrawing it from the tenant leaves that user in it.
+A request made by a named system gets what every system holds plus its own, never another system's. A request that runs in a rehearsal also gets what that rehearsal holds, never another rehearsal's. The audiences of a request are the levels added together: its tenant's, its user's, the system's and, in a rehearsal, the rehearsal's. A grant and a withdrawal touch one level. If `Plus` is granted to the tenant and to one user, withdrawing it from the tenant leaves that user in it.
 
 ## The newest decision wins
 

@@ -7,7 +7,7 @@ GuestList carries one decision from the people running a product to the product 
 
 Nothing in GuestList depends on Direct. The operator side is a package any Arc application with a Chronicle event store can host, and the product side is a package that only receives. Box Office module entitlements are separate and unchanged: Box Office still decides what a tenant has bought, and GuestList decides which audiences someone is in.
 
-- [How GuestList works](./how-guestlist-works.md): the three levels, how the newest decision wins and what stays when the link is down.
+- [How GuestList works](./how-guestlist-works.md): the levels, how the newest decision wins and what stays when the link is down.
 - [Receive audiences in a product](./receive-audiences-in-a-product.md): add the product side and read what it recorded.
 - [Feed the availability engine](./feed-the-availability-engine.md): hand the product's audiences to Choreography, reactive to change.
 - [Report what the model declares](./report-what-the-model-declares.md): tell the operator which audiences and gates the model declares and which decisions arrived.

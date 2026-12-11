@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Message, Tag } from '@cratis/components/Display';
-import { Offer, PortalIntent } from '@cratis/showrunner.boxoffice';
+import { BillingInterval, Offer, PortalIntent } from '@cratis/showrunner.boxoffice';
 import { Entitlements } from '../Entitlements/entitlementModel.js';
 import { PortalButton } from '../Portal/PortalButton.js';
 import { useBoxOfficeContext } from '../Provider/BoxOfficeContext.js';
@@ -41,7 +41,7 @@ export const PlanView = ({ entitlements, offers, isLoading, hasFailed }: PlanVie
                 <h2 id='boxoffice-plan-title' className='boxoffice-page__title'>{labels.plan.title}</h2>
             </header>
             {summary && <p className='boxoffice-plan__summary'>{summary}</p>}
-            {!entitlements.isLoading && !entitlements.canOpenPortal && <Message severity='info'>{labels.common.noPortal}</Message>}
+            {!entitlements.isLoading && !entitlements.canOpenPortal && offerList.length === 0 && <Message severity='info'>{labels.common.noPortal}</Message>}
 
             <h3 className='boxoffice-plan__heading'>{labels.plan.modulesTitle}</h3>
             {modules.length === 0
@@ -71,7 +71,16 @@ export const PlanView = ({ entitlements, offers, isLoading, hasFailed }: PlanVie
                             {row.moduleNames.length > 0 && <span>{labels.plan.includedModules}: {row.moduleNames.join(', ')}</span>}
                             {row.prices.map(price => <span key={price} className='boxoffice-plan__price'>{price}</span>)}
                         </div>
-                        <PortalButton intent={row.intent} offer={row.offer.id} label={row.buttonLabel} />
+                        <div className='boxoffice-plan__buy'>
+                            {row.yearlyButtonLabel === ''
+                                ? <PortalButton intent={row.intent} offer={row.offer.id} label={row.buttonLabel} />
+                                : (
+                                    <>
+                                        {row.monthlyButtonLabel !== '' && <PortalButton intent={row.intent} offer={row.offer.id} interval={BillingInterval.monthly} label={row.monthlyButtonLabel} variant='outline' />}
+                                        <PortalButton intent={row.intent} offer={row.offer.id} interval={BillingInterval.yearly} label={row.yearlyButtonLabel} />
+                                    </>
+                                )}
+                        </div>
                     </li>
                 ))}
             </ul>

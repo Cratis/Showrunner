@@ -50,6 +50,12 @@ export interface OfferRowModel {
 
     /** The text of the offer's button. */
     readonly buttonLabel: string;
+
+    /** The text of the button for paying monthly; empty when the offer is not charged both ways. */
+    readonly monthlyButtonLabel: string;
+
+    /** The text of the button for paying yearly; empty when the offer is not charged yearly. */
+    readonly yearlyButtonLabel: string;
 }
 
 /**
@@ -100,16 +106,23 @@ export function priceText(price: OfferPrice, labels: BoxOfficeLabels, locale?: s
  */
 export function offerRows(offers: readonly Offer[], entitlements: Entitlements, labels: BoxOfficeLabels, locale?: string): OfferRowModel[] {
     const changes = entitlements.state === 'licensed';
-    return offers.map(offer => ({
-        offer,
-        prices: [...offer.prices]
-            .sort((a, b) => a.interval - b.interval)
-            .map(price => priceText(price, labels, locale)),
-        seatsText: offer.includedSeats > 0 ? format(labels.plan.includedSeats, { count: offer.includedSeats }) : '',
-        moduleNames: offer.modules.map(module => entitlements.standingOf(module)?.name ?? module),
-        intent: changes ? PortalIntent.changePlan : PortalIntent.buy,
-        buttonLabel: changes ? labels.plan.changePlan : labels.plan.buy
-    }));
+    const label = changes ? labels.plan.changePlan : labels.plan.buy;
+    return offers.map(offer => {
+        const yearly = offer.prices.some(price => price.interval === BillingInterval.yearly);
+        const monthly = offer.prices.some(price => price.interval === BillingInterval.monthly);
+        return {
+            offer,
+            prices: [...offer.prices]
+                .sort((a, b) => a.interval - b.interval)
+                .map(price => priceText(price, labels, locale)),
+            seatsText: offer.includedSeats > 0 ? format(labels.plan.includedSeats, { count: offer.includedSeats }) : '',
+            moduleNames: offer.modules.map(module => entitlements.standingOf(module)?.name ?? module),
+            intent: changes ? PortalIntent.changePlan : PortalIntent.buy,
+            buttonLabel: label,
+            monthlyButtonLabel: yearly && monthly ? format(labels.plan.monthlyButton, { label }) : '',
+            yearlyButtonLabel: yearly ? format(labels.plan.yearlyButton, { label }) : ''
+        };
+    });
 }
 
 /**

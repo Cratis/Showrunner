@@ -221,6 +221,10 @@ export interface BoxOfficeLabels {
         try: string;
         /** The button that opens the customer portal to change plan. */
         changePlan: string;
+        /** The button of an offer that is charged monthly and yearly, for paying monthly. `{label}` is the button's own text. */
+        monthlyButton: string;
+        /** The button of an offer that is charged monthly and yearly, for paying yearly. `{label}` is the button's own text. */
+        yearlyButton: string;
         /** Shown for a tenant on a trial. `{days}` is how many days are left. */
         onTrial: string;
         /** Shown for a tenant with seats. `{seats}` is how many. */

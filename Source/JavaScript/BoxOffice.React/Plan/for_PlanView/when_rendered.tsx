@@ -23,9 +23,10 @@ describe('when rendered', () => {
     it('should offer to try a module the tenant lacks', () => (renderPlan().queryByRole('button', { name: 'Try' }) !== null).should.be.true);
     it('should offer nothing to try when the tenant has every module', () => (renderPlan(summaryOf({ modules: [moduleStanding('core', 'Core', ModuleAccess.full)] })).queryByRole('button', { name: 'Try' }) === null).should.be.true);
     it('should show an offer with its prices', () => (renderPlan().queryByText('$20.00 per month') !== null).should.be.true);
-    it('should offer to change plan to a tenant with seats', () => (renderPlan().queryByRole('button', { name: 'Change plan' }) !== null).should.be.true);
-    it('should offer to buy to a tenant on a trial', () => (renderPlan(trialSummary()).queryByRole('button', { name: 'Buy' }) !== null).should.be.true);
+    it('should offer to change plan to a tenant with seats', () => (renderPlan().queryByRole('button', { name: 'Change plan yearly' }) !== null).should.be.true);
+    it('should offer to buy to a tenant on a trial', () => (renderPlan(trialSummary()).queryByRole('button', { name: 'Buy monthly' }) !== null).should.be.true);
     it('should say how long the trial has left', () => (renderPlan(trialSummary(12)).queryByText('You are on a trial with 12 days left.') !== null).should.be.true);
     it('should say nothing is on sale', () => (renderPlan(summaryOf(), []).queryByText('Nothing is on sale right now.') !== null).should.be.true);
-    it('should say how to change plan when the product has no portal', () => (renderPlan(summaryOf({ canOpenPortal: false })).queryByText('Contact the people who run this product to change your plan.') !== null).should.be.true);
+    it('should say how to change plan when the product has no portal and sells nothing', () => (renderPlan(summaryOf({ canOpenPortal: false }), []).queryByText('Contact the people who run this product to change your plan.') !== null).should.be.true);
+    it('should still offer to buy when the product has no portal', () => (renderPlan(summaryOf({ canOpenPortal: false })).queryByRole('button', { name: 'Change plan yearly' }) !== null).should.be.true);
 });

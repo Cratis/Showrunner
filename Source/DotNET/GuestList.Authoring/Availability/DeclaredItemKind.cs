@@ -31,5 +31,10 @@ public enum DeclaredItemKind
     /// <summary>
     /// A persona.
     /// </summary>
-    Persona = 4
+    Persona = 4,
+
+    /// <summary>
+    /// A rehearsal, with its preset.
+    /// </summary>
+    Rehearsal = 5
 }

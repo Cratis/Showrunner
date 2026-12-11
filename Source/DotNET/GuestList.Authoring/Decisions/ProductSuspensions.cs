@@ -15,7 +15,7 @@ namespace Cratis.Showrunner.GuestList.Authoring.Decisions;
 /// resuming one that is not change nothing, so the commands do not decide twice and the outbox publishes a decision once.
 /// </remarks>
 /// <param name="Product">The product.</param>
-/// <param name="Suspended">The parts suspended now, by level, tenant, user and part.</param>
+/// <param name="Suspended">The parts suspended now, by level, tenant, user, rehearsal and part.</param>
 /// <param name="History">Every suspension and resume, oldest first.</param>
 [ReadModel]
 public record ProductSuspensions(Product Product, IEnumerable<HeldSuspension> Suspended, IEnumerable<SuspensionHistoryEntry> History)
@@ -39,7 +39,16 @@ public record ProductSuspensions(Product Product, IEnumerable<HeldSuspension> Su
     /// <param name="part">The part.</param>
     /// <returns><see langword="true"/> when it is; otherwise <see langword="false"/>.</returns>
     public bool IsSuspended(SuspensionLevel level, TenantId tenant, UserId user, PartPath part) =>
-        Suspended.Any(held => held.IsAt(level, tenant, user, part));
+        IsSuspended(new SuspensionPlace(level, tenant, user), part);
+
+    /// <summary>
+    /// Gets whether a part is suspended at a place, a rehearsal included.
+    /// </summary>
+    /// <param name="place">The place: the level, tenant, user and rehearsal.</param>
+    /// <param name="part">The part.</param>
+    /// <returns><see langword="true"/> when it is; otherwise <see langword="false"/>.</returns>
+    public bool IsSuspended(SuspensionPlace place, PartPath part) =>
+        Suspended.Any(held => held.IsAt(place, part));
 
     /// <summary>
     /// Suspends a part, unless it is suspended at that level.
@@ -51,13 +60,14 @@ public record ProductSuspensions(Product Product, IEnumerable<HeldSuspension> Su
     public static ProductSuspensions Reduce(PartSuspensionDecided @event, ProductSuspensions? current, EventContext context)
     {
         var state = current ?? new(new Product(context.EventSourceId.Value), [], []);
-        var history = state.History.Append(new SuspensionHistoryEntry(true, @event.Level, @event.TenantId, @event.UserId, @event.Part, context.Occurred));
-        if (state.IsSuspended(@event.Level, @event.TenantId, @event.UserId, @event.Part))
+        var place = SuspensionPlace.Of(@event);
+        var history = state.History.Append(new SuspensionHistoryEntry(true, @event.Level, @event.TenantId, @event.UserId, @event.Part, context.Occurred, HeldRehearsal.Of(@event.Rehearsal)));
+        if (state.IsSuspended(place, @event.Part))
         {
             return state with { History = [.. history] };
         }
 
-        var held = new HeldSuspension(@event.Level, @event.TenantId, @event.UserId, @event.Part, context.Occurred);
+        var held = new HeldSuspension(@event.Level, @event.TenantId, @event.UserId, @event.Part, context.Occurred, HeldRehearsal.Of(@event.Rehearsal));
         return state with { Suspended = Ordered([.. state.Suspended, held]), History = [.. history] };
     }
 
@@ -71,10 +81,11 @@ public record ProductSuspensions(Product Product, IEnumerable<HeldSuspension> Su
     public static ProductSuspensions Reduce(PartResumeDecided @event, ProductSuspensions? current, EventContext context)
     {
         var state = current ?? new(new Product(context.EventSourceId.Value), [], []);
-        var history = state.History.Append(new SuspensionHistoryEntry(false, @event.Level, @event.TenantId, @event.UserId, @event.Part, context.Occurred));
+        var place = SuspensionPlace.Of(@event);
+        var history = state.History.Append(new SuspensionHistoryEntry(false, @event.Level, @event.TenantId, @event.UserId, @event.Part, context.Occurred, HeldRehearsal.Of(@event.Rehearsal)));
         return state with
         {
-            Suspended = [.. state.Suspended.Where(held => !held.IsAt(@event.Level, @event.TenantId, @event.UserId, @event.Part))],
+            Suspended = [.. state.Suspended.Where(held => !held.IsAt(place, @event.Part))],
             History = [.. history]
         };
     }
@@ -85,6 +96,7 @@ public record ProductSuspensions(Product Product, IEnumerable<HeldSuspension> Su
             .OrderBy(held => held.Level)
             .ThenBy(held => held.TenantId.Value, StringComparer.Ordinal)
             .ThenBy(held => held.UserId.Value, StringComparer.Ordinal)
+            .ThenBy(held => held.Rehearsal?.Key ?? string.Empty, StringComparer.Ordinal)
             .ThenBy(held => held.Part.Value, StringComparer.Ordinal)
     ];
 }
@@ -98,4 +110,5 @@ public record ProductSuspensions(Product Product, IEnumerable<HeldSuspension> Su
 /// <param name="UserId">The user, for the user level; empty otherwise.</param>
 /// <param name="Part">The path of the part.</param>
 /// <param name="DecidedAt">When the operator decided it.</param>
-public record SuspensionHistoryEntry(bool IsSuspended, SuspensionLevel Level, TenantId TenantId, UserId UserId, PartPath Part, DateTimeOffset DecidedAt);
+/// <param name="Rehearsal">The rehearsal, for the rehearsal level; empty or <see langword="null"/> otherwise.</param>
+public record SuspensionHistoryEntry(bool IsSuspended, SuspensionLevel Level, TenantId TenantId, UserId UserId, PartPath Part, DateTimeOffset DecidedAt, RehearsalName? Rehearsal = null);

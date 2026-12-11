@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
 using Cratis.Showrunner.GuestList.Contracts.Audiences;
 
 namespace Cratis.Showrunner.GuestList.Contracts.Availability;
@@ -19,7 +20,9 @@ namespace Cratis.Showrunner.GuestList.Contracts.Availability;
 /// <param name="Audience">The audience decided.</param>
 /// <param name="DecidedAt">When the operator took the decision: its own occurred time, which pairs the receipt with it.</param>
 /// <param name="ClientId">The client id of the system, for <see cref="AudienceLevel.NamedSystem"/>; empty otherwise.</param>
+/// <param name="Rehearsal">The rehearsal, for <see cref="AudienceLevel.Rehearsal"/>, in the lowercase form the product records it under; empty or <see langword="null"/> otherwise.</param>
 [EventType]
+[SuppressMessage("Design", "CHR0012:Event types should avoid nullable properties", Justification = "The rehearsal was added in place to an event that has shipped. Chronicle evolves a generation in place only by optional or nullable additions, and an event published before has no rehearsal.")]
 [Public]
 [Audience]
 public record AudienceDecisionReceived(
@@ -31,4 +34,5 @@ public record AudienceDecisionReceived(
     UserId UserId,
     AudienceName Audience,
     DateTimeOffset DecidedAt,
-    SystemClientId ClientId);
+    SystemClientId ClientId,
+    RehearsalName? Rehearsal = null);

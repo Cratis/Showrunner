@@ -40,6 +40,11 @@ public static class Guests
     public static readonly SystemClientId Reports = "reports-mcp";
 
     /// <summary>
+    /// A rehearsal of the product.
+    /// </summary>
+    public static readonly RehearsalName Staging = "Staging";
+
+    /// <summary>
     /// An audience.
     /// </summary>
     public static readonly AudienceName Plus = "Plus";
@@ -65,6 +70,11 @@ public static class Guests
     public static readonly PartSuspensionDecided SystemSuspension = new(SuspensionLevel.System, TenantId.NotSet, UserId.NotSet, FleetReports);
 
     /// <summary>
+    /// The part of the specifications that is suspended for the rehearsal <see cref="Staging"/>.
+    /// </summary>
+    public static readonly PartSuspensionDecided RehearsalSuspension = new(SuspensionLevel.Rehearsal, TenantId.NotSet, UserId.NotSet, FleetReports, Staging);
+
+    /// <summary>
     /// The decision that grants <see cref="Plus"/> to <see cref="Acme"/>.
     /// </summary>
     public static readonly AudienceGrantDecided TenantGrant = new(AudienceLevel.Tenant, Acme, UserId.NotSet, Plus, SystemClientId.NotSet, SystemKind.None);
@@ -83,6 +93,11 @@ public static class Guests
     /// The decision that grants <see cref="Plus"/> to the system.
     /// </summary>
     public static readonly AudienceGrantDecided SystemGrant = new(AudienceLevel.System, TenantId.NotSet, UserId.NotSet, Plus, SystemClientId.NotSet, SystemKind.None);
+
+    /// <summary>
+    /// The decision that grants <see cref="Plus"/> to the rehearsal <see cref="Staging"/>.
+    /// </summary>
+    public static readonly AudienceGrantDecided RehearsalGrant = new(AudienceLevel.Rehearsal, TenantId.NotSet, UserId.NotSet, Plus, SystemClientId.NotSet, SystemKind.None, Staging);
 
     /// <summary>
     /// The decision that grants <see cref="Plus"/> to the system <see cref="Crm"/>.

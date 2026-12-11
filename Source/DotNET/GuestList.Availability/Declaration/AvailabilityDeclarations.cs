@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Cratis.Showrunner.GuestList.Contracts.Audiences;
 using Cratis.Showrunner.GuestList.Contracts.Availability;
+using Cratis.Showrunner.GuestList.Contracts.Suspensions;
 using Manifest = Cratis.Arc.Availability;
 
 namespace Cratis.Showrunner.GuestList.Availability.Declaration;
@@ -24,8 +25,9 @@ public static class AvailabilityDeclarations
     /// <param name="environment">The environment the product reports from.</param>
     /// <param name="version">The version of the product build.</param>
     /// <param name="everyDeclaredAudienceGranted">Whether the environment grants every declared audience to everyone.</param>
+    /// <param name="rehearsals">The rehearsals the application declares, with their presets; none when not given.</param>
     /// <returns>The declaration.</returns>
-    public static AvailabilityDeclared From(Manifest.AvailabilityManifest manifest, Product product, EnvironmentName environment, ModelVersion version, bool everyDeclaredAudienceGranted) =>
+    public static AvailabilityDeclared From(Manifest.AvailabilityManifest manifest, Product product, EnvironmentName environment, ModelVersion version, bool everyDeclaredAudienceGranted, IEnumerable<RehearsalDeclaration>? rehearsals = null) =>
         new(
             product,
             environment,
@@ -36,7 +38,8 @@ public static class AvailabilityDeclarations
             [.. manifest.Blocks.Select(block => new AvailabilityBlockDeclaration(block.Name, block.Description, block.Source, Alternatives(block.Alternatives))).OrderBy(block => block.Name, StringComparer.Ordinal)],
             [.. manifest.Gates.Select(gate => new GateDeclaration(gate.Target, Alternatives(gate.Alternatives))).OrderBy(gate => gate.Target, StringComparer.Ordinal)],
             [.. manifest.ContextValues.Select(value => new ContextValueDeclaration(value.Name, value.Type, value.Origin, string.Join('.', value.Scope.Path), value.Required)).OrderBy(value => value.Name, StringComparer.Ordinal)],
-            [.. manifest.Personas.Select(persona => new PersonaDeclaration(persona.Name, Names(persona.Audiences.Select(audience => audience.Value)))).OrderBy(persona => persona.Name, StringComparer.Ordinal)]);
+            [.. manifest.Personas.Select(persona => new PersonaDeclaration(persona.Name, Names(persona.Audiences.Select(audience => audience.Value)))).OrderBy(persona => persona.Name, StringComparer.Ordinal)],
+            [.. (rehearsals ?? []).Select(Ordered).OrderBy(rehearsal => rehearsal.Name.Key, StringComparer.Ordinal)]);
 
     /// <summary>
     /// Gets whether two declarations say the same. The version of the build is not compared: a new build that declares the same
@@ -65,6 +68,13 @@ public static class AvailabilityDeclarations
             .Select(alternative => new AvailabilityAlternative(Names(alternative.Audiences.Select(audience => audience.Value)), [.. alternative.Conditions.Order(StringComparer.Ordinal)]))
             .OrderBy(alternative => string.Join('\n', alternative.Audiences.Select(audience => audience.Value).Concat(alternative.Conditions)), StringComparer.Ordinal)
     ];
+
+    static RehearsalDeclaration Ordered(RehearsalDeclaration rehearsal) =>
+        rehearsal with
+        {
+            Grants = Names(rehearsal.Grants.Select(audience => audience.Value)),
+            Suspends = [.. rehearsal.Suspends.Select(part => part.Value).Order(StringComparer.Ordinal).Select(part => new PartPath(part))]
+        };
 
     static IEnumerable<AudienceName> Names(IEnumerable<string> names) =>
         [.. names.Order(StringComparer.Ordinal).Select(name => new AudienceName(name))];

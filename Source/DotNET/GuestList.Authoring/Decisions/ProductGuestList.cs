@@ -15,7 +15,7 @@ namespace Cratis.Showrunner.GuestList.Authoring.Decisions;
 /// that is not held change nothing, so the commands do not decide twice and the outbox publishes a decision once.
 /// </remarks>
 /// <param name="Product">The product.</param>
-/// <param name="Grants">The audiences held, by level, tenant, user and name.</param>
+/// <param name="Grants">The audiences held, by level, tenant, user, system, rehearsal and name.</param>
 [ReadModel]
 public record ProductGuestList(Product Product, IEnumerable<HeldAudience> Grants)
 {
@@ -46,7 +46,7 @@ public record ProductGuestList(Product Product, IEnumerable<HeldAudience> Grants
     public static ProductGuestList Reduce(AudienceGrantDecided @event, ProductGuestList? current, EventContext context)
     {
         var state = current ?? new(new Product(context.EventSourceId.Value), []);
-        var held = new HeldAudience(@event.Level, @event.TenantId, @event.UserId, @event.Audience, @event.ClientId ?? SystemClientId.NotSet, @event.Kind);
+        var held = new HeldAudience(@event.Level, @event.TenantId, @event.UserId, @event.Audience, @event.ClientId ?? SystemClientId.NotSet, @event.Kind, HeldRehearsal.Of(@event.Rehearsal));
         return state.Holds(held) ? state : state with { Grants = Ordered([.. state.Grants, held]) };
     }
 
@@ -60,7 +60,7 @@ public record ProductGuestList(Product Product, IEnumerable<HeldAudience> Grants
     public static ProductGuestList Reduce(AudienceWithdrawalDecided @event, ProductGuestList? current, EventContext context)
     {
         var state = current ?? new(new Product(context.EventSourceId.Value), []);
-        var held = new HeldAudience(@event.Level, @event.TenantId, @event.UserId, @event.Audience, @event.ClientId ?? SystemClientId.NotSet, @event.Kind);
+        var held = new HeldAudience(@event.Level, @event.TenantId, @event.UserId, @event.Audience, @event.ClientId ?? SystemClientId.NotSet, @event.Kind, HeldRehearsal.Of(@event.Rehearsal));
         return state with { Grants = [.. state.Grants.Where(grant => !grant.IsSameAs(held))] };
     }
 
@@ -71,6 +71,7 @@ public record ProductGuestList(Product Product, IEnumerable<HeldAudience> Grants
             .ThenBy(grant => grant.TenantId.Value, StringComparer.Ordinal)
             .ThenBy(grant => grant.UserId.Value, StringComparer.Ordinal)
             .ThenBy(grant => grant.ClientId?.Value ?? string.Empty, StringComparer.Ordinal)
+            .ThenBy(grant => grant.Rehearsal?.Key ?? string.Empty, StringComparer.Ordinal)
             .ThenBy(grant => grant.Audience.Value, StringComparer.Ordinal)
     ];
 }

@@ -18,6 +18,7 @@ namespace Cratis.Showrunner.GuestList.Authoring.Availability;
 /// <param name="Gates">The gates declared, in the order of their targets.</param>
 /// <param name="ContextValues">The context values the conditions read, in the order of their names.</param>
 /// <param name="Personas">The personas declared, in the order of their names.</param>
+/// <param name="Rehearsals">The rehearsals declared with their presets, in the order of their names; <see langword="null"/> for a declaration kept from before rehearsals, which declared none.</param>
 public record EnvironmentAvailability(
     EnvironmentName Environment,
     ModelVersion Version,
@@ -28,4 +29,5 @@ public record EnvironmentAvailability(
     IEnumerable<AvailabilityBlockDeclaration> Availabilities,
     IEnumerable<GateDeclaration> Gates,
     IEnumerable<ContextValueDeclaration> ContextValues,
-    IEnumerable<PersonaDeclaration> Personas);
+    IEnumerable<PersonaDeclaration> Personas,
+    IEnumerable<RehearsalDeclaration>? Rehearsals = null);

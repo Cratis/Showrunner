@@ -9,7 +9,7 @@ namespace Cratis.Showrunner.GuestList.Querying;
 
 /// <summary>
 /// Represents an implementation of <see cref="IGuestList"/> that reads the read models the product keeps: the tenant's and
-/// its users' in the tenant's own namespace, the system's in the product's own.
+/// its users' in the tenant's own namespace, the system's and the rehearsals' in the product's own.
 /// </summary>
 /// <param name="client">The Chronicle client.</param>
 /// <param name="options">The Chronicle client options, which name the product's event store.</param>
@@ -42,6 +42,12 @@ public class GuestLists(IChronicleClient client, IOptions<ChronicleClientOptions
     /// <inheritdoc/>
     public async Task<IReadOnlySet<AudienceName>> ForUser(TenantId tenant, UserId user, CancellationToken cancellationToken = default) =>
         Held(await Read(new EventStoreNamespaceName(tenant.Value), GuestListStreams.User(user), cancellationToken));
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlySet<AudienceName>> ForRehearsal(RehearsalName rehearsal, CancellationToken cancellationToken = default) =>
+        RehearsalName.IsValidName(rehearsal.Value)
+            ? Held(await Read(EventStoreNamespaceName.Default, GuestListStreams.Rehearsal(rehearsal), cancellationToken))
+            : [];
 
     /// <inheritdoc/>
     public async Task<IReadOnlySet<AudienceName>> For(TenantId tenant, UserId user, CancellationToken cancellationToken = default)

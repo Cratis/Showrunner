@@ -6,7 +6,7 @@ using Cratis.Showrunner.GuestList.Authoring.Tenancy;
 namespace Cratis.Showrunner.GuestList.Authoring.ResumePart;
 
 /// <summary>
-/// Resumes a part of the product that was suspended for a tenant, a user of a tenant, or the system.
+/// Resumes a part of the product that was suspended for a tenant, a user of a tenant, the system, or one rehearsal.
 /// </summary>
 /// <remarks>
 /// A resume ends the suspension of its own level only: resuming a part for a user leaves the tenant's and the system's
@@ -19,9 +19,10 @@ namespace Cratis.Showrunner.GuestList.Authoring.ResumePart;
 /// <param name="TenantId">The tenant, for a tenant or a user resume; empty for the system.</param>
 /// <param name="UserId">The user, for a user resume; empty otherwise.</param>
 /// <param name="Part">The path of the part to resume.</param>
+/// <param name="Rehearsal">The rehearsal, for a rehearsal resume; empty otherwise.</param>
 [Command]
 [Authorize(Policy = GuestListAuthoring.Policy)]
-public record ResumePart(Product Product, SuspensionLevel Level, TenantId TenantId, UserId UserId, PartPath Part) : ISuspensionDecision, ICanProvideEventSourceId
+public record ResumePart(Product Product, SuspensionLevel Level, TenantId TenantId, UserId UserId, PartPath Part, RehearsalName? Rehearsal = null) : ISuspensionDecision, ICanProvideEventSourceId
 {
     /// <inheritdoc/>
     public EventSourceId GetEventSourceId() => new(Product.Value);
@@ -32,7 +33,7 @@ public record ResumePart(Product Product, SuspensionLevel Level, TenantId Tenant
     /// <param name="suspensions">What is suspended for the product, read fresh from the event log.</param>
     /// <returns><see cref="PartResumeDecided"/>, or nothing when the part is not suspended at that level.</returns>
     public IEnumerable<object> Handle(ProductSuspensions? suspensions) =>
-        suspensions?.IsSuspended(Level, TenantId, UserId, Part) == true ? [new PartResumeDecided(Level, TenantId, UserId, Part)] : [];
+        suspensions?.IsSuspended(SuspensionPlace.Of(this), Part) == true ? [new PartResumeDecided(Level, TenantId, UserId, Part, HeldRehearsal.Of(Rehearsal))] : [];
 }
 
 /// <summary>

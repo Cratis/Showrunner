@@ -16,8 +16,8 @@ namespace Cratis.Showrunner.GuestList.Receiving;
 /// <summary>
 /// Records what the operator decided about audiences: turns a public event that arrived in the inbox into the matching
 /// private fact and appends it to the stream of its level. A decision about a tenant or a user is recorded in the
-/// namespace the tenant names; a decision about the system is recorded where the operator published it, the product's own
-/// namespace.
+/// namespace the tenant names; a decision about the system or a rehearsal is recorded where the operator published it, the
+/// product's own namespace.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -28,9 +28,9 @@ namespace Cratis.Showrunner.GuestList.Receiving;
 /// whatever order the decisions arrive in.
 /// </para>
 /// <para>
-/// A decision for another product is ignored. A decision that names no audience, or no tenant or user its level needs, is
-/// not recorded. A decision about a tenant the product does not have is not recorded either: a decision never creates a
-/// tenant, so the operator repeats it once the tenant exists.
+/// A decision for another product is ignored. A decision that names no audience, or no tenant, user, system or rehearsal its
+/// level needs, is not recorded. A decision about a tenant the product does not have is not recorded either: a decision
+/// never creates a tenant, so the operator repeats it once the tenant exists.
 /// </para>
 /// <para>
 /// Nothing here is read from the operator at request time. What is recorded stays what it was while the connection to the
@@ -72,7 +72,7 @@ public class GuestListInbox(IChronicleClient client, IOptions<GuestListOptions> 
     /// <param name="operatorStore">The operator store the event came from.</param>
     /// <returns>An awaitable task.</returns>
     public Task Receive(AudienceGranted @event, EventContext context, EventStoreName operatorStore) =>
-        Record(@event, @event.Product, @event.Level, @event.TenantId, @event.UserId, @event.Audience.Value, @event.ClientId ?? SystemClientId.NotSet, new AudienceGrantRecorded(@event.Level, @event.Audience), context, operatorStore);
+        Record(@event, @event.Product, new(@event.Level, @event.TenantId, @event.UserId, @event.ClientId, @event.Rehearsal), @event.Audience.Value, new AudienceGrantRecorded(@event.Level, @event.Audience), context, operatorStore);
 
     /// <summary>
     /// Receives an audience being withdrawn.
@@ -82,7 +82,7 @@ public class GuestListInbox(IChronicleClient client, IOptions<GuestListOptions> 
     /// <param name="operatorStore">The operator store the event came from.</param>
     /// <returns>An awaitable task.</returns>
     public Task Receive(AudienceWithdrawn @event, EventContext context, EventStoreName operatorStore) =>
-        Record(@event, @event.Product, @event.Level, @event.TenantId, @event.UserId, @event.Audience.Value, @event.ClientId ?? SystemClientId.NotSet, new AudienceWithdrawalRecorded(@event.Level, @event.Audience), context, operatorStore);
+        Record(@event, @event.Product, new(@event.Level, @event.TenantId, @event.UserId, @event.ClientId, @event.Rehearsal), @event.Audience.Value, new AudienceWithdrawalRecorded(@event.Level, @event.Audience), context, operatorStore);
 
     /// <summary>
     /// Receives a part being suspended.
@@ -92,7 +92,7 @@ public class GuestListInbox(IChronicleClient client, IOptions<GuestListOptions> 
     /// <param name="operatorStore">The operator store the event came from.</param>
     /// <returns>An awaitable task.</returns>
     public Task Receive(PartSuspended @event, EventContext context, EventStoreName operatorStore) =>
-        Record(@event, @event.Product, LevelOf(@event.Level), @event.TenantId, @event.UserId, @event.Part.Value, SystemClientId.NotSet, new PartSuspensionRecorded(@event.Level, @event.Part), context, operatorStore);
+        Record(@event, @event.Product, new(LevelOf(@event.Level), @event.TenantId, @event.UserId, SystemClientId.NotSet, @event.Rehearsal), @event.Part.Value, new PartSuspensionRecorded(@event.Level, @event.Part), context, operatorStore);
 
     /// <summary>
     /// Receives a part being resumed.
@@ -102,7 +102,7 @@ public class GuestListInbox(IChronicleClient client, IOptions<GuestListOptions> 
     /// <param name="operatorStore">The operator store the event came from.</param>
     /// <returns>An awaitable task.</returns>
     public Task Receive(PartResumed @event, EventContext context, EventStoreName operatorStore) =>
-        Record(@event, @event.Product, LevelOf(@event.Level), @event.TenantId, @event.UserId, @event.Part.Value, SystemClientId.NotSet, new PartResumeRecorded(@event.Level, @event.Part), context, operatorStore);
+        Record(@event, @event.Product, new(LevelOf(@event.Level), @event.TenantId, @event.UserId, SystemClientId.NotSet, @event.Rehearsal), @event.Part.Value, new PartResumeRecorded(@event.Level, @event.Part), context, operatorStore);
 
     /// <summary>
     /// Gets the level a suspension is recorded at: the same streams hold a level's audiences and its suspensions.
@@ -114,30 +114,21 @@ public class GuestListInbox(IChronicleClient client, IOptions<GuestListOptions> 
         SuspensionLevel.Tenant => AudienceLevel.Tenant,
         SuspensionLevel.User => AudienceLevel.User,
         SuspensionLevel.System => AudienceLevel.System,
+        SuspensionLevel.Rehearsal => AudienceLevel.Rehearsal,
         _ => (AudienceLevel)(-1)
-    };
-
-    static bool IsNamedFor(AudienceLevel level, TenantId tenant, UserId user, SystemClientId client) => level switch
-    {
-        AudienceLevel.Tenant => !string.IsNullOrWhiteSpace(tenant.Value),
-        AudienceLevel.User => !string.IsNullOrWhiteSpace(tenant.Value) && !string.IsNullOrWhiteSpace(user.Value),
-        AudienceLevel.System => true,
-        AudienceLevel.NamedSystem => !string.IsNullOrWhiteSpace(client.Value),
-        _ => false
     };
 
     async Task Record(
         object operatorEvent,
         Product product,
-        AudienceLevel level,
-        TenantId tenant,
-        UserId user,
+        Whom whom,
         string subject,
-        SystemClientId systemClient,
         object fact,
         EventContext context,
         EventStoreName operatorStore)
     {
+        var level = whom.Level;
+        var tenant = whom.Tenant?.Value ?? string.Empty;
         var eventType = operatorEvent.GetType().Name;
         if (product != options.Value.Product)
         {
@@ -145,7 +136,7 @@ public class GuestListInbox(IChronicleClient client, IOptions<GuestListOptions> 
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(subject) || !IsNamedFor(level, tenant, user, systemClient))
+        if (string.IsNullOrWhiteSpace(subject) || !whom.IsNamed)
         {
             logger.Malformed(eventType, operatorStore, level);
             return;
@@ -153,12 +144,12 @@ public class GuestListInbox(IChronicleClient client, IOptions<GuestListOptions> 
 
         var inbox = await client.GetEventStore(context.EventStore, context.Namespace);
         var @namespace = context.Namespace;
-        if (level is not (AudienceLevel.System or AudienceLevel.NamedSystem))
+        if (level is not (AudienceLevel.System or AudienceLevel.NamedSystem or AudienceLevel.Rehearsal))
         {
-            var found = (await inbox.GetNamespaces()).Where(name => string.Equals(name.Value, tenant.Value, StringComparison.Ordinal)).Take(2).ToArray();
+            var found = (await inbox.GetNamespaces()).Where(name => string.Equals(name.Value, tenant, StringComparison.Ordinal)).Take(2).ToArray();
             if (found.Length != 1)
             {
-                logger.UnknownTenant(eventType, operatorStore, tenant.Value);
+                logger.UnknownTenant(eventType, operatorStore, tenant);
                 return;
             }
 
@@ -166,7 +157,7 @@ public class GuestListInbox(IChronicleClient client, IOptions<GuestListOptions> 
         }
 
         var store = await client.GetEventStore(context.EventStore, @namespace);
-        var eventSourceId = GuestListStreams.For(level, user, systemClient);
+        var eventSourceId = GuestListStreams.For(level, whom.User ?? UserId.NotSet, whom.Client, whom.Rehearsal);
         var result = await store.EventLog.AppendOnce(
             eventSourceId,
             fact,
@@ -184,5 +175,30 @@ public class GuestListInbox(IChronicleClient client, IOptions<GuestListOptions> 
         {
             throw new AudienceNotRecorded(fact.GetType(), eventSourceId, @namespace, operatorStore, result);
         }
+    }
+
+    /// <summary>
+    /// Whom a decision is about: its level and what the level names. A public event published before a name was added to
+    /// it reads that name as <see langword="null"/>, which is the same as empty.
+    /// </summary>
+    /// <param name="Level">The level.</param>
+    /// <param name="Tenant">The tenant, for the tenant and user levels.</param>
+    /// <param name="User">The user, for the user level.</param>
+    /// <param name="Client">The client id, for the named system level.</param>
+    /// <param name="Rehearsal">The rehearsal, for the rehearsal level.</param>
+    sealed record Whom(AudienceLevel Level, TenantId? Tenant, UserId? User, SystemClientId? Client, RehearsalName? Rehearsal)
+    {
+        /// <summary>
+        /// Gets whether the decision names what its level needs.
+        /// </summary>
+        public bool IsNamed => Level switch
+        {
+            AudienceLevel.Tenant => !string.IsNullOrWhiteSpace(Tenant?.Value),
+            AudienceLevel.User => !string.IsNullOrWhiteSpace(Tenant?.Value) && !string.IsNullOrWhiteSpace(User?.Value),
+            AudienceLevel.System => true,
+            AudienceLevel.NamedSystem => !string.IsNullOrWhiteSpace(Client?.Value),
+            AudienceLevel.Rehearsal => RehearsalName.IsValidName(Rehearsal?.Value),
+            _ => false
+        };
     }
 }

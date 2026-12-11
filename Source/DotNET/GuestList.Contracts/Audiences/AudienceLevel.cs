@@ -29,5 +29,12 @@ public enum AudienceLevel
     /// The audience applies to one named system of the product, identified by its client id and described by its kind. It
     /// adds to the audiences of <see cref="System"/>, which every system holds, and never reaches another system or a person.
     /// </summary>
-    NamedSystem = 3
+    NamedSystem = 3,
+
+    /// <summary>
+    /// The audience applies to every caller while a request runs in one rehearsal, named by its
+    /// <see cref="RehearsalName"/>. It adds to what the application's own preset for the rehearsal grants, and never reaches
+    /// production or another rehearsal.
+    /// </summary>
+    Rehearsal = 4
 }

@@ -14,7 +14,9 @@ using Cratis.Types;
 namespace Cratis.Showrunner.GuestList.Contracts.for_EventSchemas.when_checking_contracts;
 
 /// <summary>
-/// Guards released contract generations while keeping the snapshot current for unreleased ones.
+/// Guards released contract generations while keeping the snapshot current for unreleased ones. A released generation may
+/// only change in a way Chronicle evolves in place: an optional or nullable property added, or a tolerated change such as an
+/// enumeration gaining a member. Anything else needs a new generation and a migration.
 /// </summary>
 public class and_comparing_the_snapshot : Specification
 {
@@ -68,10 +70,10 @@ public class and_comparing_the_snapshot : Specification
         var missingReleased = released.Where(key => !existing.ContainsKey(key) || !schemas.ContainsKey(key)).ToArray();
         Assert.True(missingReleased.Length == 0,
             $"Released event generations must remain in both the snapshot and code: {string.Join(", ", missingReleased)}.");
-        var changedReleased = released.Where(key => existing.ContainsKey(key) && schemas.ContainsKey(key) &&
-            !JsonNode.DeepEquals(existing[key], schemas[key])).ToArray();
-        Assert.True(changedReleased.Length == 0,
-            $"Released event schemas changed: {string.Join(", ", changedReleased)}. Bump the generation and add a migration; never overwrite a released snapshot.");
+        var brokenReleased = released.Where(key => existing.ContainsKey(key) && schemas.ContainsKey(key) &&
+            !EvolvesInPlace(existing[key], schemas[key])).ToArray();
+        Assert.True(brokenReleased.Length == 0,
+            $"Released event schemas changed in a way Chronicle cannot evolve in place: {string.Join(", ", brokenReleased)}. Only add optional or nullable properties or enumeration members to a released generation; otherwise bump the generation and add a migration.");
 
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
         {
@@ -85,6 +87,10 @@ public class and_comparing_the_snapshot : Specification
         Assert.True(outOfDate.Length == 0,
             $"Event schema snapshot needs updating for: {string.Join(", ", outOfDate)}. Run {UpdateVariable}=1 dotnet test Source/DotNET/GuestList.Contracts/GuestList.Contracts.csproj --filter FullyQualifiedName~and_comparing_the_snapshot, then commit the snapshot.");
     }
+
+    static bool EvolvesInPlace(JsonNode released, JsonNode current) =>
+        SchemaEvolution.Classify(JsonSchema.FromJson(released.ToJsonString()), JsonSchema.FromJson(current.ToJsonString())) is
+            SchemaEvolutionKind.Identical or SchemaEvolutionKind.Tolerated or SchemaEvolutionKind.Additive;
 
     static JsonNode SchemaFor(Type type, JsonSchemaGenerator generator)
     {

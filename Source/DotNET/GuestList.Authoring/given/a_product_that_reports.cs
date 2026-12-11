@@ -58,6 +58,7 @@ public class a_product_that_reports<TReadModel> : Specification
             [],
             [],
             [],
+            [],
             []);
 
     /// <summary>

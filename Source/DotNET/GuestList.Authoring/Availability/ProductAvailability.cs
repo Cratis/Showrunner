@@ -69,7 +69,8 @@ public record ProductAvailability(Product Product, IEnumerable<EnvironmentAvaila
             Ordered(@event.Availabilities, block => block.Name),
             Ordered(@event.Gates, gate => gate.Target),
             Ordered(@event.ContextValues, value => value.Name),
-            Ordered(@event.Personas, persona => persona.Name));
+            Ordered(@event.Personas, persona => persona.Name),
+            Ordered(@event.Rehearsals ?? [], rehearsal => rehearsal.Name.Key));
 
         return state with
         {

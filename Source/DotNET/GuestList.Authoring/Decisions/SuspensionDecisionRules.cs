@@ -12,7 +12,7 @@ public static class SuspensionDecisionRules
 {
     /// <summary>
     /// Adds the rules of a suspension decision to a validator: the product and the part are named, the part has the syntax
-    /// of a part path, the level names exactly the tenant and user it needs, and a tenant is a tenant that exists.
+    /// of a part path, the level names exactly the tenant, user and rehearsal it needs, and a tenant is a tenant that exists.
     /// </summary>
     /// <typeparam name="TDecision">The type of command.</typeparam>
     /// <param name="validator">The validator of the command.</param>
@@ -21,7 +21,7 @@ public static class SuspensionDecisionRules
         where TDecision : ISuspensionDecision
     {
         validator.RuleFor(c => (string)c.Product).NotEmpty().WithMessage("Say which product the part is for.");
-        validator.RuleFor(c => c.Level).IsInEnum().WithMessage("Say whether the part is for a tenant, a user or the system.");
+        validator.RuleFor(c => c.Level).IsInEnum().WithMessage("Say whether the part is for a tenant, a user, the system or one rehearsal.");
         validator.RuleFor(c => (string)c.Part)
             .NotEmpty().WithMessage("Name the part.")
             .Must(path => string.IsNullOrEmpty(path) || PartPath.IsValidPath(path))
@@ -35,10 +35,21 @@ public static class SuspensionDecisionRules
             .When(c => c.Level == SuspensionLevel.User);
         validator.RuleFor(c => (string)c.UserId)
             .Empty().WithMessage("Only a suspension for a user names a user.")
-            .When(c => c.Level is SuspensionLevel.Tenant or SuspensionLevel.System);
+            .When(c => c.Level is SuspensionLevel.Tenant or SuspensionLevel.System or SuspensionLevel.Rehearsal);
         validator.RuleFor(c => (string)c.TenantId)
             .Empty().WithMessage("A suspension for the system names no tenant.")
             .When(c => c.Level == SuspensionLevel.System);
+        validator.RuleFor(c => (string)c.TenantId)
+            .Empty().WithMessage("A suspension for a rehearsal names no tenant.")
+            .When(c => c.Level == SuspensionLevel.Rehearsal);
+        validator.RuleFor(c => AudienceDecisionRules.RehearsalText(c.Rehearsal))
+            .NotEmpty().WithMessage("Name the rehearsal.")
+            .Must(name => string.IsNullOrEmpty(name) || RehearsalName.IsValidName(name))
+            .WithMessage(AudienceDecisionRules.RehearsalSyntax)
+            .When(c => c.Level == SuspensionLevel.Rehearsal);
+        validator.RuleFor(c => AudienceDecisionRules.RehearsalText(c.Rehearsal))
+            .Empty().WithMessage("Only a suspension for a rehearsal names a rehearsal.")
+            .When(c => c.Level != SuspensionLevel.Rehearsal);
         validator.RuleFor(c => c)
             .MustAsync((c, cancellationToken) => tenants.Exists(c.Product, c.TenantId, cancellationToken))
             .WithMessage(c => $"The product '{c.Product.Value}' has no tenant '{c.TenantId.Value}'.")

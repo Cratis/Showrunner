@@ -106,6 +106,8 @@ public class a_guest_list_inbox : Specification
     {
         AudienceGranted granted => _guestList.Receive(granted, context, OperatorStore),
         AudienceWithdrawn withdrawn => _guestList.Receive(withdrawn, context, OperatorStore),
+        PartSuspended suspended => _guestList.Receive(suspended, context, OperatorStore),
+        PartResumed resumed => _guestList.Receive(resumed, context, OperatorStore),
         _ => Task.CompletedTask
     };
 

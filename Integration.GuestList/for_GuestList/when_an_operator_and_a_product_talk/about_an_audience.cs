@@ -29,6 +29,7 @@ public class about_an_audience : Specification
     IReadOnlySet<AudienceName> _forTheSystem;
     IReadOnlySet<AudienceName> _forCrm;
     IReadOnlySet<AudienceName> _forReports;
+    IReadOnlySet<AudienceName> _forStaging;
     IReadOnlySet<AudienceName> _afterTheOperatorWasGone;
     IReadOnlyList<GrantedAudience> _granted;
     IEnumerable<UndeclaredGrant> _undeclared;
@@ -56,6 +57,7 @@ public class about_an_audience : Specification
             new AudienceGrantDecided(AudienceLevel.System, TenantId.NotSet, UserId.NotSet, "Retired", SystemClientId.NotSet, SystemKind.None),
             new AudienceGrantDecided(AudienceLevel.NamedSystem, TenantId.NotSet, UserId.NotSet, "Plus", "crm-sync", SystemKind.Mcp),
             new AudienceGrantDecided(AudienceLevel.NamedSystem, TenantId.NotSet, UserId.NotSet, "Preview", "reports-mcp", SystemKind.Api),
+            new AudienceGrantDecided(AudienceLevel.Rehearsal, TenantId.NotSet, UserId.NotSet, "Beta", SystemClientId.NotSet, SystemKind.None, "Staging"),
 
             // A tenant the product does not have is never recorded there, and a decision for another product is not
             // delivered to this one.
@@ -77,6 +79,7 @@ public class about_an_audience : Specification
         _forTheSystem = await _product.GuestList.ForSystem();
         _forCrm = await _product.GuestList.ForSystemCaller("crm-sync");
         _forReports = await _product.GuestList.ForSystemCaller("reports-mcp");
+        _forStaging = await _product.GuestList.ForRehearsal("staging");
         _granted = await _product.GuestList.Granted(_tenantId);
         _undeclared = UndeclaredGrant.Among(_granted, ["Plus", "Preview", "Internal"]);
         _recordedForTheTenant = await (await _product.In(_tenant)).EventLog.GetFromSequenceNumber(EventSequenceNumber.First);
@@ -104,6 +107,8 @@ public class about_an_audience : Specification
     [Fact] void should_grant_the_system_what_was_granted_at_its_level() => Names(_forTheSystem).ShouldContainOnly("Internal", "Retired");
     [Fact] void should_give_a_named_system_what_every_system_holds_and_its_own() => Names(_forCrm).ShouldContainOnly("Internal", "Retired", "Plus");
     [Fact] void should_not_give_a_named_system_what_another_system_holds() => Names(_forReports).ShouldContainOnly("Internal", "Retired", "Preview");
+    [Fact] void should_grant_a_rehearsal_what_was_granted_at_its_level_whatever_the_case_of_its_name() => Names(_forStaging).ShouldContainOnly("Beta");
+    [Fact] void should_record_the_decisions_about_a_rehearsal_in_the_products_own_namespace() => _recordedForTheProduct.Count(_ => _.Content is AudienceGrantRecorded { Level: AudienceLevel.Rehearsal }).ShouldEqual(1);
     [Fact] void should_list_every_grant_that_applies_to_the_tenant() => _granted.Count.ShouldEqual(5);
     [Fact] void should_report_the_grant_the_application_does_not_declare() => _undeclared.Select(_ => _.Audience.Value).ShouldContainOnly("Retired");
     [Fact] void should_record_the_decisions_about_the_tenant_in_its_own_namespace() => _recordedForTheTenant.Count(_ => _.Content is AudienceGrantRecorded or AudienceWithdrawalRecorded).ShouldEqual(5);

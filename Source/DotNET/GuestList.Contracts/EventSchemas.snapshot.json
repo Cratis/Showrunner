@@ -11,13 +11,15 @@
           0,
           1,
           2,
-          3
+          3,
+          4
         ],
         "x-enumNames": [
           "Tenant",
           "User",
           "System",
-          "NamedSystem"
+          "NamedSystem",
+          "Rehearsal"
         ]
       },
       "tenantId": {
@@ -46,6 +48,10 @@
           "Api",
           "Other"
         ]
+      },
+      "rehearsal": {
+        "type": "string",
+        "default": null
       }
     },
     "required": [
@@ -71,13 +77,15 @@
           0,
           1,
           2,
-          3
+          3,
+          4
         ],
         "x-enumNames": [
           "Tenant",
           "User",
           "System",
-          "NamedSystem"
+          "NamedSystem",
+          "Rehearsal"
         ]
       },
       "tenantId": {
@@ -106,6 +114,10 @@
           "Api",
           "Other"
         ]
+      },
+      "rehearsal": {
+        "type": "string",
+        "default": null
       }
     },
     "required": [
@@ -145,13 +157,15 @@
           0,
           1,
           2,
-          3
+          3,
+          4
         ],
         "x-enumNames": [
           "Tenant",
           "User",
           "System",
-          "NamedSystem"
+          "NamedSystem",
+          "Rehearsal"
         ]
       },
       "tenantId": {
@@ -169,6 +183,10 @@
       },
       "clientId": {
         "type": "string"
+      },
+      "rehearsal": {
+        "type": "string",
+        "default": null
       }
     },
     "required": [
@@ -349,6 +367,43 @@
           ],
           "title": "PersonaDeclaration"
         }
+      },
+      "rehearsals": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "grants": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "suspends": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "name",
+            "description",
+            "grants",
+            "suspends"
+          ],
+          "title": "RehearsalDeclaration"
+        },
+        "default": null
       }
     },
     "required": [
@@ -468,12 +523,14 @@
         "enum": [
           0,
           1,
-          2
+          2,
+          3
         ],
         "x-enumNames": [
           "Tenant",
           "User",
-          "System"
+          "System",
+          "Rehearsal"
         ]
       },
       "tenantId": {
@@ -484,6 +541,10 @@
       },
       "part": {
         "type": "string"
+      },
+      "rehearsal": {
+        "type": "string",
+        "default": null
       }
     },
     "required": [
@@ -506,12 +567,14 @@
         "enum": [
           0,
           1,
-          2
+          2,
+          3
         ],
         "x-enumNames": [
           "Tenant",
           "User",
-          "System"
+          "System",
+          "Rehearsal"
         ]
       },
       "tenantId": {
@@ -522,6 +585,10 @@
       },
       "part": {
         "type": "string"
+      },
+      "rehearsal": {
+        "type": "string",
+        "default": null
       }
     },
     "required": [

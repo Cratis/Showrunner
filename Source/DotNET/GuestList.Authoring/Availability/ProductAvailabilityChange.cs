@@ -70,6 +70,11 @@ public record ProductAvailabilityChange(
             items[new(DeclaredItemKind.Persona, persona.Name)] = Text(persona);
         }
 
+        foreach (var rehearsal in declaration.Rehearsals ?? [])
+        {
+            items[new(DeclaredItemKind.Rehearsal, rehearsal.Name.Value)] = Text(rehearsal);
+        }
+
         return items;
     }
 

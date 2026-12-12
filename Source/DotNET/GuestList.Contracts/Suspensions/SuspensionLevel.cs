@@ -22,5 +22,11 @@ public enum SuspensionLevel
     /// <summary>
     /// The part is suspended for the system caller: automation and callers that are not a person.
     /// </summary>
-    System = 2
+    System = 2,
+
+    /// <summary>
+    /// The part is suspended for every caller while a request runs in one rehearsal, named by its rehearsal name. It adds to
+    /// what the application's own preset for the rehearsal suspends, and never reaches production or another rehearsal.
+    /// </summary>
+    Rehearsal = 3
 }

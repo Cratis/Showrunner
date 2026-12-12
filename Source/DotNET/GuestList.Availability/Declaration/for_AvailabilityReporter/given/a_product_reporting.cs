@@ -3,8 +3,8 @@
 
 #if DEBUG
 using System.Collections.Immutable;
-using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.Events;
+using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.Testing.Events;
 using Cratis.Showrunner.GuestList.Contracts.Availability;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -53,13 +53,15 @@ public class a_product_reporting : Specification
     /// <param name="manifest">What the model declares.</param>
     /// <param name="version">The version of the build.</param>
     /// <param name="environment">The environment reported from.</param>
+    /// <param name="rehearsals">The rehearsals the application declares; none when not given.</param>
     /// <returns>The reporter.</returns>
-    protected static AvailabilityReporter ReporterFor(Manifest.AvailabilityManifest manifest, string version = "1.0.0", string environment = "Staging") =>
+    protected static AvailabilityReporter ReporterFor(Manifest.AvailabilityManifest manifest, string version = "1.0.0", string environment = "Staging", Rehearsals.IDeclaredRehearsals? rehearsals = null) =>
         new(
             new Manifest.InMemoryAvailabilityManifest(manifest),
             Options.Create(new GuestListOptions { OperatorAudience = "operator", Product = "ledger", Environment = environment, Version = version }),
             new Manifest.AvailabilityOptions(),
-            NullLogger<AvailabilityReporter>.Instance);
+            NullLogger<AvailabilityReporter>.Instance,
+            rehearsals);
 
     /// <summary>
     /// Reads everything the product reported.

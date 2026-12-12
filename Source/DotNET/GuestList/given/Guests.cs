@@ -45,6 +45,11 @@ public static class Guests
     public static readonly SystemClientId Reports = "reports-mcp";
 
     /// <summary>
+    /// A rehearsal of the product.
+    /// </summary>
+    public static readonly RehearsalName Staging = "Staging";
+
+    /// <summary>
     /// An audience.
     /// </summary>
     public static readonly AudienceName Plus = "Plus";
@@ -132,5 +137,21 @@ public static class Guests
     /// <param name="client">The client id of the system; <see cref="Crm"/> when not given.</param>
     /// <returns>The public event.</returns>
     public static AudienceWithdrawn WithdrawFromNamedSystem(AudienceName audience, SystemClientId? client = null) => new(Product, AudienceLevel.NamedSystem, TenantId.NotSet, UserId.NotSet, audience, client ?? Crm, SystemKind.Mcp);
+
+    /// <summary>
+    /// Gets a grant at the level of one rehearsal.
+    /// </summary>
+    /// <param name="audience">The audience.</param>
+    /// <param name="rehearsal">The rehearsal; <see cref="Staging"/> when not given.</param>
+    /// <returns>The public event.</returns>
+    public static AudienceGranted GrantToRehearsal(AudienceName audience, RehearsalName? rehearsal = null) => new(Product, AudienceLevel.Rehearsal, TenantId.NotSet, UserId.NotSet, audience, SystemClientId.NotSet, SystemKind.None, rehearsal ?? Staging);
+
+    /// <summary>
+    /// Gets a withdrawal at the level of one rehearsal.
+    /// </summary>
+    /// <param name="audience">The audience.</param>
+    /// <param name="rehearsal">The rehearsal; <see cref="Staging"/> when not given.</param>
+    /// <returns>The public event.</returns>
+    public static AudienceWithdrawn WithdrawFromRehearsal(AudienceName audience, RehearsalName? rehearsal = null) => new(Product, AudienceLevel.Rehearsal, TenantId.NotSet, UserId.NotSet, audience, SystemClientId.NotSet, SystemKind.None, rehearsal ?? Staging);
 }
 #endif

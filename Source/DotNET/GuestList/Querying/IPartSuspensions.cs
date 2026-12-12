@@ -37,4 +37,13 @@ public interface IPartSuspensions
     /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
     /// <returns>The newest decision per part.</returns>
     Task<IReadOnlyList<PartDecision>> ForUser(TenantId tenant, UserId user, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the decisions an operator took about parts for one rehearsal, which apply to every caller while a request runs in
+    /// it. They add to what the application's own preset for the rehearsal suspends, which is not included.
+    /// </summary>
+    /// <param name="rehearsal">The rehearsal, in any case.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
+    /// <returns>The newest decision per part; empty when none is decided or no rehearsal is named.</returns>
+    Task<IReadOnlyList<PartDecision>> ForRehearsal(RehearsalName rehearsal, CancellationToken cancellationToken = default);
 }

@@ -15,7 +15,7 @@ public static class PublicEvents
     /// <param name="product">The product the decision is for.</param>
     /// <param name="event">The private event.</param>
     /// <returns>The public event.</returns>
-    public static AudienceGranted For(Product product, AudienceGrantDecided @event) => new(product, @event.Level, @event.TenantId, @event.UserId, @event.Audience, @event.ClientId, @event.Kind);
+    public static AudienceGranted For(Product product, AudienceGrantDecided @event) => new(product, @event.Level, @event.TenantId, @event.UserId, @event.Audience, @event.ClientId, @event.Kind, @event.Rehearsal);
 
     /// <summary>
     /// Maps an audience being withdrawn.
@@ -23,7 +23,7 @@ public static class PublicEvents
     /// <param name="product">The product the decision is for.</param>
     /// <param name="event">The private event.</param>
     /// <returns>The public event.</returns>
-    public static AudienceWithdrawn For(Product product, AudienceWithdrawalDecided @event) => new(product, @event.Level, @event.TenantId, @event.UserId, @event.Audience, @event.ClientId, @event.Kind);
+    public static AudienceWithdrawn For(Product product, AudienceWithdrawalDecided @event) => new(product, @event.Level, @event.TenantId, @event.UserId, @event.Audience, @event.ClientId, @event.Kind, @event.Rehearsal);
 
     /// <summary>
     /// Maps a part being suspended.
@@ -31,7 +31,7 @@ public static class PublicEvents
     /// <param name="product">The product the decision is for.</param>
     /// <param name="event">The private event.</param>
     /// <returns>The public event.</returns>
-    public static PartSuspended For(Product product, PartSuspensionDecided @event) => new(product, @event.Level, @event.TenantId, @event.UserId, @event.Part);
+    public static PartSuspended For(Product product, PartSuspensionDecided @event) => new(product, @event.Level, @event.TenantId, @event.UserId, @event.Part, @event.Rehearsal);
 
     /// <summary>
     /// Maps a part being resumed.
@@ -39,5 +39,5 @@ public static class PublicEvents
     /// <param name="product">The product the decision is for.</param>
     /// <param name="event">The private event.</param>
     /// <returns>The public event.</returns>
-    public static PartResumed For(Product product, PartResumeDecided @event) => new(product, @event.Level, @event.TenantId, @event.UserId, @event.Part);
+    public static PartResumed For(Product product, PartResumeDecided @event) => new(product, @event.Level, @event.TenantId, @event.UserId, @event.Part, @event.Rehearsal);
 }

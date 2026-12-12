@@ -54,6 +54,15 @@ public interface IGuestList
     Task<IReadOnlySet<AudienceName>> ForUser(TenantId tenant, UserId user, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets the audiences an operator granted to one rehearsal, which apply to every caller while a request runs in it. They
+    /// add to what the application's own preset for the rehearsal grants, which is not included.
+    /// </summary>
+    /// <param name="rehearsal">The rehearsal, in any case.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
+    /// <returns>The audiences, empty when none is granted or no rehearsal is named.</returns>
+    Task<IReadOnlySet<AudienceName>> ForRehearsal(RehearsalName rehearsal, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets the audiences that apply to a request: the tenant's, the user's and the system's, added together. Withdrawing a
     /// grant removed it from its own level only, so an audience granted at two levels stays while either holds it.
     /// </summary>

@@ -33,4 +33,10 @@ public interface ISuspensionDecision
     /// Gets the path of the part.
     /// </summary>
     PartPath Part { get; }
+
+    /// <summary>
+    /// Gets the rehearsal, for <see cref="SuspensionLevel.Rehearsal"/>; empty for the other levels. A caller that predates
+    /// rehearsals sends none, so it can be <see langword="null"/>.
+    /// </summary>
+    RehearsalName? Rehearsal { get; }
 }

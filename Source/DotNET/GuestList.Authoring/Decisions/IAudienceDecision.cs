@@ -45,4 +45,10 @@ public interface IAudienceDecision
     /// levels.
     /// </summary>
     SystemKind Kind { get; }
+
+    /// <summary>
+    /// Gets the rehearsal, for <see cref="AudienceLevel.Rehearsal"/>; empty for the other levels. A caller that predates
+    /// rehearsals sends none, so it can be <see langword="null"/>.
+    /// </summary>
+    RehearsalName? Rehearsal { get; }
 }

@@ -8,6 +8,7 @@ using Cratis.Showrunner.GuestList;
 using Cratis.Showrunner.GuestList.Availability;
 using Cratis.Showrunner.GuestList.Availability.Declaration;
 using Cratis.Showrunner.GuestList.Availability.Parts;
+using Cratis.Showrunner.GuestList.Availability.Rehearsals;
 using Cratis.Showrunner.GuestList.Availability.Systems;
 using Cratis.Showrunner.GuestList.Contracts.Availability;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -27,7 +28,8 @@ public static class GuestListAvailabilityServiceCollectionExtensions
     /// </summary>
     /// <remarks>
     /// Registrations the host made before this call are kept: its own <see cref="IAudienceSource"/>,
-    /// <see cref="IDeclaredAudiences"/> or <see cref="IUndeclaredAudienceObserver"/> win. Without its own
+    /// <see cref="IDeclaredAudiences"/>, <see cref="IUndeclaredAudienceObserver"/>, <see cref="IRequestRehearsal"/> or
+    /// <see cref="IDeclaredRehearsals"/> win. Without its own
     /// <see cref="IDeclaredAudiences"/> the application declares what <see cref="GuestListOptions.DeclaredAudiences"/> names.
     /// </remarks>
     /// <param name="services">The <see cref="IServiceCollection"/> to add to.</param>
@@ -40,6 +42,7 @@ public static class GuestListAvailabilityServiceCollectionExtensions
         // The sources are registered before the engine, which defaults to in-memory ones when none is there.
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<AudienceChangeFeed>();
+        services.TryAddSingleton<IRequestRehearsal, ArcResolvedRehearsal>();
         services.TryAddSingleton<IAudienceSource, GuestListAudienceSource>();
         services.TryAddSingleton<ISuspensionSource, GuestListSuspensionSource>();
         services.TryAddSingleton<IDeclaredAudiences>(provider => DeclaredBy(provider.GetRequiredService<IOptions<GuestListOptions>>().Value));
@@ -59,6 +62,7 @@ public static class GuestListAvailabilityServiceCollectionExtensions
         });
         services.TryAddSingleton<AvailabilityReporter>();
         services.TryAddSingleton<IKnownSystems, InMemoryKnownSystems>();
+        services.TryAddSingleton<IDeclaredRehearsals, InMemoryDeclaredRehearsals>();
         services.TryAddSingleton<SystemsReporter>();
         services.TryAddSingleton<PartsReporter>();
         services.AddHostedService<AvailabilityReportingService>();

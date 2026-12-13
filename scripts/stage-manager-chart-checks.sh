@@ -40,10 +40,11 @@ listed_namespaces="$(role_namespaces --set 'managedNamespaces={apps,studio-apps,
 test "$listed_namespaces" = "Role:apps Role:studio-apps RoleBinding:apps RoleBinding:studio-apps " \
   || fail "the managed-namespaces Role is not in exactly the managed namespaces (got: $listed_namespaces)"
 
-# The Role grants only what the operator does with Secrets.
+# The Role grants only what the operator does with Secrets: it reads and writes the ones it names, and deletes the
+# Secret of the signed hop when a Performance no longer sets rehearsals. It never lists or watches them.
 role="$(helm template stage-manager "$chart" --namespace stage-manager --show-only "$role_template")"
-grep -A2 -E '^[[:space:]]*resources: \["secrets"\]$' <<<"$role" | grep -E '^[[:space:]]*verbs: \["get", "create", "update"\]$' >/dev/null \
-  || fail "the Role grants other verbs on Secrets than get, create and update"
+grep -A2 -E '^[[:space:]]*resources: \["secrets"\]$' <<<"$role" | grep -E '^[[:space:]]*verbs: \["get", "create", "update", "delete"\]$' >/dev/null \
+  || fail "the Role grants other verbs on Secrets than get, create, update and delete"
 
 # The Role may create and update the backup CronJobs of an Understudy and list its jobs, and may never delete them.
 grep -A2 -E '^[[:space:]]*resources: \["cronjobs"\]$' <<<"$role" | grep -E '^[[:space:]]*verbs: \["get", "create", "update"\]$' >/dev/null \

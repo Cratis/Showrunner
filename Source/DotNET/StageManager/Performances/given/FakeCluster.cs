@@ -32,6 +32,16 @@ public class FakeCluster : IClusterResources
 
     public List<string> Deleted { get; } = [];
 
+    /// <summary>
+    /// Gets what was applied and deleted, in order, as kind/name: "apply V1Deployment/crm-app" or "delete V1Secret/crm-forwarded-identity".
+    /// </summary>
+    public List<string> Operations { get; } = [];
+
+    /// <summary>
+    /// Gets the kind/name of the resources the cluster refuses to delete, as a missing RBAC verb would.
+    /// </summary>
+    public HashSet<string> RefusedDeletes { get; } = new(StringComparer.Ordinal);
+
     public Dictionary<string, int> Scaled { get; } = new(StringComparer.Ordinal);
 
     public UsageSample? Usage { get; set; }
@@ -74,6 +84,7 @@ public class FakeCluster : IClusterResources
     {
         Applied.RemoveAll(existing => existing.GetType() == typeof(TResource) && existing.Metadata.Name == desired.Metadata.Name);
         Applied.Add(desired);
+        Operations.Add($"apply {typeof(TResource).Name}/{desired.Metadata.Name}");
         return Task.CompletedTask;
     }
 
@@ -86,7 +97,17 @@ public class FakeCluster : IClusterResources
     public Task DeleteAsync<TResource>(string @namespace, string name, CancellationToken cancellationToken)
         where TResource : IKubernetesObject<V1ObjectMeta>
     {
-        Deleted.Add($"{typeof(TResource).Name}/{name}");
+        var resource = $"{typeof(TResource).Name}/{name}";
+        if (RefusedDeletes.Contains(resource))
+        {
+            throw new k8s.Autorest.HttpOperationException("forbidden")
+            {
+                Response = new(new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden), string.Empty)
+            };
+        }
+
+        Deleted.Add(resource);
+        Operations.Add($"delete {resource}");
         return Task.CompletedTask;
     }
 

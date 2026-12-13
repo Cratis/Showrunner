@@ -143,7 +143,7 @@ With `onboarding`, AuthProxy also routes the invitation paths on the public host
 
 The signed hop comes with [rehearsals](#rehearsals): a rehearsal reaches the application only in signed identity. When a Performance sets `rehearsals` (`selection: true`, a `selectionSource` or `switching: true`) and AuthProxy fronts an application the Performance runs, AuthProxy signs the identity it forwards and the application accepts no identity that is not signed. There is nothing to provide: the operator generates a 32-byte key for the Performance the first time the hop is signed, keeps it with the other generated keys and rotates it with them.
 
-Without `rehearsals`, none of this is rendered. AuthProxy reaches the application over plain HTTP on `application.port`, a `tenancy.tenantsEndpoint` is called on the address it was given, and there is no `<name>-forwarded-identity` Secret, no port 8443 and no Kestrel or forwarded identity settings on the application. Removing `rehearsals` returns a Performance to this: the operator deletes `<name>-forwarded-identity` and forgets the key and certificates.
+Without `rehearsals`, none of this is rendered. AuthProxy reaches the application over plain HTTP on `application.port`, a `tenancy.tenantsEndpoint` is called on the address it was given, and there is no `<name>-forwarded-identity` Secret, no port 8443 and no Kestrel or forwarded identity settings on the application. Removing `rehearsals` returns a Performance to this. The operator first puts AuthProxy and the application back on the plain hop with the rehearsal lock closed, then deletes `<name>-forwarded-identity` and forgets the key and certificates. When the Secret cannot be deleted, the condition `SignedHopRemoved` is `False` with the reason `SecretNotDeleted`, the phase stays `Progressing`, and the operator keeps the key and tries again on the next round; the lock stays closed.
 
 | Side | What the operator sets |
 | --- | --- |
@@ -317,13 +317,13 @@ Use the condition to identify the missing input, supply the referenced resource 
 | `phase` | `Pending`, `Blocked`, `Progressing`, `Ready` or `Expired` |
 | `publicUrl` | `https://` and the first ingress host |
 | `missingEnvironmentKeys` | The keys the environment lacks, while the phase is `Blocked` |
-| `conditions` | `SpecValid`, `ChronicleConnection`, `SinksMapped`, `SinksReadable` and `SinksBound` (with `productionRef`), `GraphBound` (when the application reads the graph), `EnvironmentResolved`, `ProviderCredentialsResolved` (when a provider names `credentialsSecretRef`), `EnvironmentComplete`, `RehearsalSelectionSource` (with `rehearsals.selectionSource`), and `ApplicationReady`, `AuthProxyReady`, `AnteReady` per component |
+| `conditions` | `SpecValid`, `ChronicleConnection`, `SinksMapped`, `SinksReadable` and `SinksBound` (with `productionRef`), `GraphBound` (when the application reads the graph), `EnvironmentResolved`, `ProviderCredentialsResolved` (when a provider names `credentialsSecretRef`), `EnvironmentComplete`, `RehearsalSelectionSource` (with `rehearsals.selectionSource`), `SignedHopRemoved` (while `rehearsals` is being removed), and `ApplicationReady`, `AuthProxyReady`, `AnteReady` per component |
 | `signingKeys` | The key ids in use, including the forwarded identity key when the Performance sets rehearsals, the rotation counter applied and how many previous public keys are pinned |
 | `runningVersion`, `versions`, `rollout` | The version of a [published Stage application](./published-stage-applications.md) that runs, its history and the rollout under way |
 | `expiresAt`, `dataRetainedUntil` | When a [lifetime](./published-stage-applications.md#lifetime) ends, and until when the publisher should keep the data |
 | `resourceUsage`, `currentPeriodUsage`, `lastPeriodUsage` | CPU and memory of the pods, accumulated from `metrics.k8s.io` |
 
-After the workloads are applied, `Progressing` means one or more enabled component Deployments are not ready; `Ready` means they are all ready. Use `ApplicationReady`, `AuthProxyReady` and `AnteReady` to see which enabled component is still waiting. `publicUrl` reports the ingress address; it does not confirm DNS, TLS or sign-in.
+After the workloads are applied, `Progressing` means one or more enabled component Deployments are not ready, or the Secret of a removed signed hop is not deleted yet; `Ready` means they are all ready. Use `ApplicationReady`, `AuthProxyReady` and `AnteReady` to see which enabled component is still waiting. `publicUrl` reports the ingress address; it does not confirm DNS, TLS or sign-in.
 
 Conditions and the status never contain a secret value.
 

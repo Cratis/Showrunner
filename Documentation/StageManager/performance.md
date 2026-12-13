@@ -98,12 +98,12 @@ For a Performance named `crm`:
 
 | Resource | Name | Notes |
 | --- | --- | --- |
-| Deployment and Service | `crm-app` | The application. ClusterIP. Not created for a [gateway](#run-only-authproxy-in-front-of-a-service). With AuthProxy, it also serves HTTPS on port 8443 for AuthProxy alone; see [Signed forwarded identity](#signed-forwarded-identity) |
+| Deployment and Service | `crm-app` | The application. ClusterIP. Not created for a [gateway](#run-only-authproxy-in-front-of-a-service). With AuthProxy and [rehearsals](#rehearsals), it also serves HTTPS on port 8443 for AuthProxy alone; see [Signed forwarded identity](#signed-forwarded-identity) |
 | Deployment and Service | `crm-authproxy` | When `authProxy.enabled`. ClusterIP |
 | Deployment and Service | `crm-ante` | When `onboarding.enabled`. One replica, ClusterIP |
 | NetworkPolicy | `crm-app` | For a published Stage application: only AuthProxy of the Performance may connect to the application |
 | Ingress | `crm` | When `ingress.enabled`. Every host routes to AuthProxy and nothing else, with a certificate from cert-manager. `ingress.annotations` are added to it |
-| Secrets | `crm-app-environment`, `crm-authproxy-environment`, `crm-ante-secrets`, `crm-signing-keys`, `crm-forwarded-identity` | What is mounted into each workload, the generated keys, and what AuthProxy and the application share to sign forwarded identity |
+| Secrets | `crm-app-environment`, `crm-authproxy-environment`, `crm-ante-secrets`, `crm-signing-keys`, and `crm-forwarded-identity` with rehearsals | What is mounted into each workload, the generated keys, and what AuthProxy and the application share to sign forwarded identity |
 
 AuthProxy is the only public entry point. The application and Ante are ClusterIP Services behind it.
 
@@ -141,7 +141,9 @@ With `onboarding`, AuthProxy also routes the invitation paths on the public host
 
 ## Signed forwarded identity
 
-When AuthProxy fronts an application the Performance runs, AuthProxy signs the identity it forwards and the application accepts no identity that is not signed. There is nothing to turn on, and nothing to provide: the operator generates a 32-byte key for the Performance, keeps it with the other generated keys and rotates it with them.
+The signed hop comes with [rehearsals](#rehearsals): a rehearsal reaches the application only in signed identity. When a Performance sets `rehearsals` (`selection: true`, a `selectionSource` or `switching: true`) and AuthProxy fronts an application the Performance runs, AuthProxy signs the identity it forwards and the application accepts no identity that is not signed. There is nothing to provide: the operator generates a 32-byte key for the Performance the first time the hop is signed, keeps it with the other generated keys and rotates it with them.
+
+Without `rehearsals`, none of this is rendered. AuthProxy reaches the application over plain HTTP on `application.port`, a `tenancy.tenantsEndpoint` is called on the address it was given, and there is no `<name>-forwarded-identity` Secret, no port 8443 and no Kestrel or forwarded identity settings on the application. Removing `rehearsals` returns a Performance to this: the operator deletes `<name>-forwarded-identity` and forgets the key and certificates.
 
 | Side | What the operator sets |
 | --- | --- |
@@ -161,9 +163,9 @@ A rehearsal is a stage the application declares inside the production deployment
 | `selection` | The operator lock in AuthProxy, `Cratis__AuthProxy__Rehearsals__Selection__Enabled`. The application confirms each selection: `Selection__Service` is always the application. Default `false` |
 | `selectionSource.url` | An operator console, such as Cratis Direct, that AuthProxy polls for the lock, so it opens and closes without a deployment. Its answer wins over `selection`, which applies until the source answers. An absolute https URL, `Cratis__AuthProxy__Rehearsals__Selection__Source__Url` |
 | `selectionSource.credential` | The Secret (`name`, and `key`, by default `credential`) holding the credential AuthProxy identifies the environment with: 32 to 4096 visible ASCII characters. AuthProxy gets it through a `secretKeyRef` as `…Source__Credential`. When it is missing or not usable, the Performance is `Blocked` with the condition `RehearsalSelectionSource` |
-| `switching` | Whether the application allows rehearsal switching, `Cratis__Arc__Switching__AllowRehearsalSwitching`. Its rehearsal declarations still decide who may select which rehearsal. Default `false` |
+| `switching` | Whether the application allows rehearsal switching, `Cratis__Arc__Switching__AllowRehearsalSwitching`, which the operator sets only when `true`. Its rehearsal declarations still decide who may select which rehearsal. Default `false` |
 
-A rehearsal reaches the application only over the signed hop, so `selection` and `selectionSource` need AuthProxy in front of an application the Performance runs; next to a gateway, a published Stage application or without AuthProxy they are a `SpecValid` problem, as is `switching` for a gateway or a published Stage application.
+Setting any of the fields brings the [signed hop](#signed-forwarded-identity). A rehearsal reaches the application only over it, so `selection` and `selectionSource` need AuthProxy in front of an application the Performance runs; next to a gateway, a published Stage application or without AuthProxy they are a `SpecValid` problem, as is `switching` for a gateway or a published Stage application.
 
 ## Configure Ante
 
@@ -209,7 +211,7 @@ spec:
           name: keldakraft-github    # keys clientId and clientSecret
         scopes: [read:user, user:email, read:org]
     tenancy:
-      # The application's Service is keldakraft-app. AuthProxy calls it over the signed HTTPS hop.
+      # The application's Service is keldakraft-app. With rehearsals, AuthProxy calls it over the signed HTTPS hop.
       tenantsEndpoint: http://keldakraft-app:8080/api/internal/tenants/selectable
     requiredClaims:
       - claim: urn:github:organization
@@ -316,7 +318,7 @@ Use the condition to identify the missing input, supply the referenced resource 
 | `publicUrl` | `https://` and the first ingress host |
 | `missingEnvironmentKeys` | The keys the environment lacks, while the phase is `Blocked` |
 | `conditions` | `SpecValid`, `ChronicleConnection`, `SinksMapped`, `SinksReadable` and `SinksBound` (with `productionRef`), `GraphBound` (when the application reads the graph), `EnvironmentResolved`, `ProviderCredentialsResolved` (when a provider names `credentialsSecretRef`), `EnvironmentComplete`, `RehearsalSelectionSource` (with `rehearsals.selectionSource`), and `ApplicationReady`, `AuthProxyReady`, `AnteReady` per component |
-| `signingKeys` | The key ids in use, including the forwarded identity key, the rotation counter applied and how many previous public keys are pinned |
+| `signingKeys` | The key ids in use, including the forwarded identity key when the Performance sets rehearsals, the rotation counter applied and how many previous public keys are pinned |
 | `runningVersion`, `versions`, `rollout` | The version of a [published Stage application](./published-stage-applications.md) that runs, its history and the rollout under way |
 | `expiresAt`, `dataRetainedUntil` | When a [lifetime](./published-stage-applications.md#lifetime) ends, and until when the publisher should keep the data |
 | `resourceUsage`, `currentPeriodUsage`, `lastPeriodUsage` | CPU and memory of the pods, accumulated from `metrics.k8s.io` |
@@ -375,14 +377,14 @@ An application that runs more than one component, such as an ingest or processin
 
 ## Signing keys
 
-The operator generates the key Ante signs invitations with, the key AuthProxy signs attestations with and the [forwarded identity key and certificates](#signed-forwarded-identity), and keeps them in `crm-signing-keys`. Raise `spec.signingKeys.rotation` to rotate them all. The public half of each replaced key stays pinned (`signingKeys.retainPrevious`, two by default): Ante verifies invitations signed with a previous key, and Ante's attestation trust lists every pinned AuthProxy key. The application keeps accepting as many replaced forwarded identity keys, at most seven, and AuthProxy keeps trusting as many replaced certificate authorities.
+The operator generates the key Ante signs invitations with, the key AuthProxy signs attestations with and, with rehearsals, the [forwarded identity key and certificates](#signed-forwarded-identity), and keeps them in `crm-signing-keys`. Raise `spec.signingKeys.rotation` to rotate them all. The public half of each replaced key stays pinned (`signingKeys.retainPrevious`, two by default): Ante verifies invitations signed with a previous key, and Ante's attestation trust lists every pinned AuthProxy key. The application keeps accepting as many replaced forwarded identity keys, at most seven, and AuthProxy keeps trusting as many replaced certificate authorities.
 
-Rotation restarts AuthProxy and the application together. Until both have rolled, a request signed with the new key can reach an application pod that only knows the old one, and is refused as unsigned: rotate when a short interruption is acceptable.
+With the signed hop, rotation restarts AuthProxy and the application together. Until both have rolled, a request signed with the new key can reach an application pod that only knows the old one, and is refused as unsigned: rotate when a short interruption is acceptable.
 
 ## Onboarding values the operator derives
 
 The Performance spec carries the providers and the onboarding behavior; the values come from the environment. The operator derives the rest of both contracts so nobody writes them twice: the invitation issuer and audience (`urn:cratis:ante:<store>:<namespace>`), the AuthProxy attestation issuer and audience, the public URLs and the generated keys. With `onboarding.attestedProviders` set, Ante runs attested invitation exchange against AuthProxy's attestations; without it, Ante keeps the legacy exchange.
 
-AuthProxy forwards every request it lets through to the application's Service, `<name>-app`: the operator sets `Cratis__AuthProxy__Services__application__Backend__BaseUrl` and `…Frontend__BaseUrl` to it, over HTTPS on port 8443 (see [Signed forwarded identity](#signed-forwarded-identity)), or over HTTP on 9090 for a published application.
+AuthProxy forwards every request it lets through to the application's Service, `<name>-app`: the operator sets `Cratis__AuthProxy__Services__application__Backend__BaseUrl` and `…Frontend__BaseUrl` to it, over HTTP on `application.port` (9090 for a published application), or over HTTPS on port 8443 when the Performance sets rehearsals (see [Signed forwarded identity](#signed-forwarded-identity)).
 
 AuthProxy's onboarding URLs are on the public host, as its contract requires HTTPS outside development. The operator also routes the `/_invite` and `/.well-known/ante` paths from AuthProxy to Ante's in-cluster Service, by setting `Cratis__AuthProxy__Invite__Lobby__Backend__BaseUrl` on AuthProxy: the contract key `onboarding.lobbyBackendBaseUrl` only accepts HTTPS, so it is not used. Set that key in the environment only to send the paths to another address; it wins.

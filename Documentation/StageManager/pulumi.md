@@ -376,9 +376,9 @@ The component writes what the settings refer to when you give values instead of 
 
 A directory is read when the program runs, from the files directly in it, so run the program from the folder a relative path is relative to or give an absolute one. The files are text: a ConfigMap holds no binary content, so a logo is an SVG or lives on another host.
 
-The Performance depends on everything the component writes, so the operator never reads a Secret that is not there yet. `SigningKeysArgs` (`Rotation`, `RetainPrevious`) sets the [signing keys](./performance.md#signing-keys), which include the key AuthProxy [signs forwarded identity](./performance.md#signed-forwarded-identity) to the application with.
+The Performance depends on everything the component writes, so the operator never reads a Secret that is not there yet. `SigningKeysArgs` (`Rotation`, `RetainPrevious`) sets the [signing keys](./performance.md#signing-keys), which include, with rehearsals, the key AuthProxy [signs forwarded identity](./performance.md#signed-forwarded-identity) to the application with.
 
-`RehearsalsArgs` opens the [rehearsal locks](./performance.md#rehearsals): `Selection` is the operator lock in AuthProxy, `SelectionSource` a live source of it (`Url` and the credential), and `Switching` the application's own setting. All are closed when `Rehearsals` is left out.
+`RehearsalsArgs` opens the [rehearsal locks](./performance.md#rehearsals): `Selection` is the operator lock in AuthProxy, `SelectionSource` a live source of it (`Url` and the credential), and `Switching` the application's own setting. All are closed when `Rehearsals` is left out. Setting any of them brings the [signed hop](./performance.md#signed-forwarded-identity): AuthProxy signs forwarded identity to the application and reaches it over HTTPS on port 8443. Without `Rehearsals`, AuthProxy reaches the application over plain HTTP on its port, and nothing of the signed hop is rendered.
 
 #### A gateway in front of an existing Service
 

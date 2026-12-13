@@ -62,6 +62,12 @@ public class PerformancePreparation(IClusterResources cluster, IEnvironmentResol
             return null;
         }
 
+        if (!await CheckRehearsalSelectionSourceAsync(performance, status, cancellationToken))
+        {
+            status.Block();
+            return null;
+        }
+
         return new(source.Connection, environment, source.Published?.Storage, source.Published?.NotesToken, source.ReadSide);
     }
 
@@ -128,6 +134,35 @@ public class PerformancePreparation(IClusterResources cluster, IEnvironmentResol
             (_, 0) => ("Mapped", $"The Production '{production}' configures every sink the application uses: {string.Join(", ", used)}."),
             _ => ("MissingSinks", $"The Production '{production}' does not configure {missing.Count} sink(s) the application uses: {string.Join(", ", missing)}.")
         };
+
+    static bool IsUsableCredential(string credential) =>
+        credential.Length is >= 32 and <= 4096 && credential.All(character => character is > ' ' and <= '~');
+
+    /// <summary>
+    /// Checks that the credential of the live source of the operator lock exists and is one AuthProxy accepts, which it otherwise refuses at startup.
+    /// </summary>
+    /// <param name="performance">The Performance.</param>
+    /// <param name="status">The status to record the outcome in.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>True when there is no source or its credential is usable.</returns>
+    async Task<bool> CheckRehearsalSelectionSourceAsync(Performance performance, PerformanceStatusBuilder status, CancellationToken cancellationToken)
+    {
+        if (performance.Spec.Rehearsals.SelectionSource is not { } source)
+        {
+            return true;
+        }
+
+        var reference = RehearsalSelectionSourceSpec.CredentialOf(source);
+        var credential = await cluster.GetSecretValueAsync(performance.Metadata.NamespaceProperty, reference.SecretName, reference.Key, cancellationToken);
+        var (usable, reason, message) = credential switch
+        {
+            null => (false, "SecretNotFound", $"The credential Secret '{reference.SecretName}' of the rehearsal selection source does not exist or has no key '{reference.Key}'."),
+            _ when !IsUsableCredential(credential) => (false, "CredentialNotUsable", $"The credential in the Secret '{reference.SecretName}' under '{reference.Key}' must be 32 to 4096 visible ASCII characters."),
+            _ => (true, "Resolved", $"Using the credential Secret '{reference.SecretName}' for the rehearsal selection source.")
+        };
+        status.Set("RehearsalSelectionSource", usable, reason, message);
+        return usable;
+    }
 
     async Task<PreparationSource?> PrepareSourceAsync(Performance performance, PerformanceStatusBuilder status, CancellationToken cancellationToken)
     {

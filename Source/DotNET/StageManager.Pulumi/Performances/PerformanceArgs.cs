@@ -72,6 +72,11 @@ public sealed class PerformanceArgs
     public SigningKeysArgs? SigningKeys { get; init; }
 
     /// <summary>
+    /// Gets whether people can select a rehearsal of the application and set availability overrides in it, or null to keep both closed.
+    /// </summary>
+    public RehearsalsArgs? Rehearsals { get; init; }
+
+    /// <summary>
     /// Gets how long the Performance runs, or null to run permanently.
     /// </summary>
     public LifetimeArgs? Lifetime { get; init; }

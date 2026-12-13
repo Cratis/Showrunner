@@ -81,7 +81,7 @@ public static class WorkloadFactory
                             {
                                 Name = workload.Component,
                                 Image = workload.Image,
-                                Ports = [new() { Name = "http", ContainerPort = workload.Port }],
+                                Ports = [new() { Name = "http", ContainerPort = workload.Port }, .. HttpsContainerPort(workload)],
                                 Env = Environment(workload),
                                 VolumeMounts = mounts,
                                 Resources = workload.Resources,
@@ -114,9 +114,15 @@ public static class WorkloadFactory
         {
             Type = "ClusterIP",
             Selector = PerformanceMetadata.Labels(performance, workload.Component),
-            Ports = [new() { Name = "http", Port = workload.Port, TargetPort = "http" }]
+            Ports = [new() { Name = "http", Port = workload.Port, TargetPort = "http" }, .. HttpsServicePort(workload)]
         }
     };
+
+    static V1ContainerPort[] HttpsContainerPort(WorkloadDefinition workload) =>
+        workload.HttpsPort is { } port ? [new() { Name = "https", ContainerPort = port }] : [];
+
+    static V1ServicePort[] HttpsServicePort(WorkloadDefinition workload) =>
+        workload.HttpsPort is { } port ? [new() { Name = "https", Port = port, TargetPort = "https" }] : [];
 
     static List<V1EnvVar> Environment(WorkloadDefinition workload) =>
     [

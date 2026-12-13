@@ -57,6 +57,12 @@ public class PerformanceSpec
     public SigningKeysSpec SigningKeys { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets whether people can select a rehearsal of the application and set availability overrides in it.
+    /// </summary>
+    [Description("Whether people can select a rehearsal of the application and set availability overrides in it. Closed unless opened here.")]
+    public RehearsalsSpec Rehearsals { get; set; } = new();
+
+    /// <summary>
     /// Gets or sets how long the Performance runs. Omit to run permanently.
     /// </summary>
     [Description("How long the Performance runs: permanently, or until a given time. Omit to run permanently.")]

@@ -23,9 +23,20 @@ public static class AuthProxyContract
     /// </summary>
     public const string KeysDirectory = "/keys";
 
+    /// <summary>
+    /// The prefix of the only tenant resolution AuthProxy is given.
+    /// </summary>
+    public const string TenantResolution = $"{Root}TenantResolutions__0__";
+
+    /// <summary>
+    /// The name AuthProxy knows the application by.
+    /// </summary>
+    public const string ApplicationService = "application";
+
     const string Prefix = "Cratis__AuthProxy__Application__";
     const string Root = "Cratis__AuthProxy__";
-    const string ServicesPrefix = "Cratis__AuthProxy__Services__application__";
+    const string ServicesPrefix = $"Cratis__AuthProxy__Services__{ApplicationService}__";
+    const string Selection = $"{Root}Rehearsals__Selection__";
 
     /// <summary>
     /// Gets the environment variables, which hold structure only and never a value from the Cratis environment.
@@ -61,7 +72,7 @@ public static class AuthProxyContract
             variables[$"{Root}Ingress__TrustedProxies__{index}"] = spec.AuthProxy.TrustedProxies[index];
         }
 
-        AddTenancy(variables, spec.AuthProxy.Tenancy);
+        AddTenancy(variables, performance);
         AddRequiredClaims(variables, spec.AuthProxy.RequiredClaims);
         AddBearerRoutes(variables, spec.AuthProxy.BearerRoutes);
         if (spec.AuthProxy.Pages is not null)
@@ -82,8 +93,19 @@ public static class AuthProxyContract
         }
 
         AddApplicationService(variables, performance);
+        AddRehearsals(variables, performance);
         return variables;
     }
+
+    /// <summary>
+    /// Determines whether the tenant list is served by the application, on its Service: AuthProxy then calls it over the signed hop, as the application accepts no identity that is not signed.
+    /// </summary>
+    /// <param name="performance">The Performance.</param>
+    /// <returns>True when the tenant list is on the application and the hop is signed.</returns>
+    public static bool TenantListIsOnApplication(Performance performance) =>
+        ForwardedIdentityContract.IsSigned(performance.Spec)
+        && Uri.TryCreate(performance.Spec.AuthProxy.Tenancy?.TenantsEndpoint, UriKind.Absolute, out var endpoint)
+        && BackendHosts.For(performance).Application.Contains(endpoint.IdnHost, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Gets the files of the Secret: one per environment key, the key as the file name.
@@ -140,7 +162,9 @@ public static class AuthProxyContract
         }
 
         var port = PublishedStageContract.IsPublished(performance.Spec) ? PublishedStageContract.Port : performance.Spec.Application.Port;
-        var address = $"http://{PerformanceNames.For(performance).Application}:{port}/";
+        var address = ForwardedIdentityContract.IsSigned(performance.Spec)
+            ? ForwardedIdentityContract.ApplicationAddress(performance)
+            : $"http://{PerformanceNames.For(performance).Application}:{port}/";
         variables[$"{ServicesPrefix}Backend__BaseUrl"] = address;
         variables[$"{ServicesPrefix}Frontend__BaseUrl"] = address;
     }
@@ -158,18 +182,37 @@ public static class AuthProxyContract
         variables[$"{ServicesPrefix}Backend__BaseUrl"] = upstream.Url;
     }
 
-    static void AddTenancy(Dictionary<string, string> variables, AuthProxyTenancySpec? tenancy)
+    static void AddRehearsals(Dictionary<string, string> variables, Performance performance)
     {
-        const string resolution = $"{Root}TenantResolutions__0__";
+        // Only the signed hop carries a rehearsal, so the lock stays closed for anything else.
+        if (!ForwardedIdentityContract.IsSigned(performance.Spec))
+        {
+            return;
+        }
+
+        var rehearsals = performance.Spec.Rehearsals;
+        variables[$"{Selection}Enabled"] = rehearsals.Selection ? "true" : "false";
+        variables[$"{Selection}Service"] = ApplicationService;
+        if (rehearsals.SelectionSource is { } source)
+        {
+            variables[$"{Selection}Source__Url"] = source.Url;
+        }
+    }
+
+    static void AddTenancy(Dictionary<string, string> variables, Performance performance)
+    {
+        var tenancy = performance.Spec.AuthProxy.Tenancy;
         if (!string.IsNullOrWhiteSpace(tenancy?.TenantsEndpoint))
         {
-            variables[$"{resolution}Strategy"] = "Selection";
-            variables[$"{resolution}Options__TenantsEndpoint"] = tenancy.TenantsEndpoint;
+            variables[$"{TenantResolution}Strategy"] = "Selection";
+            variables[$"{TenantResolution}Options__TenantsEndpoint"] = TenantListIsOnApplication(performance)
+                ? new Uri(new Uri(ForwardedIdentityContract.ApplicationAddress(performance)), new Uri(tenancy.TenantsEndpoint).PathAndQuery).AbsoluteUri
+                : tenancy.TenantsEndpoint;
         }
         else if (!string.IsNullOrWhiteSpace(tenancy?.TenantId))
         {
-            variables[$"{resolution}Strategy"] = "Default";
-            variables[$"{resolution}Options__TenantId"] = tenancy.TenantId;
+            variables[$"{TenantResolution}Strategy"] = "Default";
+            variables[$"{TenantResolution}Options__TenantId"] = tenancy.TenantId;
         }
     }
 

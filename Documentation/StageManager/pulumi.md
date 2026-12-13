@@ -350,6 +350,16 @@ var keldakraft = new Performance(
                 ["nginx.ingress.kubernetes.io/proxy-send-timeout"] = "3600",
             },
         },
+        Rehearsals = new RehearsalsArgs
+        {
+            Selection = true,
+            SelectionSource = new RehearsalSelectionSourceArgs
+            {
+                Url = "https://direct.example.com/environments/production/rehearsal-selection",
+                CredentialValue = config.RequireSecret("rehearsalSelectionCredential"),
+            },
+            Switching = true,
+        },
     });
 ```
 
@@ -362,10 +372,13 @@ The component writes what the settings refer to when you give values instead of 
 | `DataProtection` without `ClaimName` | A `ReadWriteOnce` PersistentVolumeClaim `<name>-authproxy-keys` of `Size` (default `1Gi`) and the optional `StorageClassName`. Or give `ClaimName` for one that exists |
 | `Legal` as `TermsAndConditions` and `PrivacyPolicy` | The ConfigMap `<name>-legal` with `terms.md` and `privacy.md`. Or give `ConfigMapName` |
 | `Branding.Assets` as `Files` or a `Directory` | The ConfigMap `<name>-brand`, and the file names to serve. Or give `ConfigMapName` and `FileNames` for one that exists |
+| `Rehearsals.SelectionSource.CredentialValue` | The Secret `<name>-rehearsal-selection` with the key `credential`, as a Pulumi secret. Or give `Credential` (a `SecretReferenceArgs`) for a Secret that exists. Give exactly one of the two |
 
 A directory is read when the program runs, from the files directly in it, so run the program from the folder a relative path is relative to or give an absolute one. The files are text: a ConfigMap holds no binary content, so a logo is an SVG or lives on another host.
 
-The Performance depends on everything the component writes, so the operator never reads a Secret that is not there yet. `SigningKeysArgs` (`Rotation`, `RetainPrevious`) sets the [signing keys](./performance.md#signing-keys).
+The Performance depends on everything the component writes, so the operator never reads a Secret that is not there yet. `SigningKeysArgs` (`Rotation`, `RetainPrevious`) sets the [signing keys](./performance.md#signing-keys), which include the key AuthProxy [signs forwarded identity](./performance.md#signed-forwarded-identity) to the application with.
+
+`RehearsalsArgs` opens the [rehearsal locks](./performance.md#rehearsals): `Selection` is the operator lock in AuthProxy, `SelectionSource` a live source of it (`Url` and the credential), and `Switching` the application's own setting. All are closed when `Rehearsals` is left out.
 
 #### A gateway in front of an existing Service
 

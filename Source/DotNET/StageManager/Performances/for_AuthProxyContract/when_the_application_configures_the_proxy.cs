@@ -19,9 +19,9 @@ public class when_the_application_configures_the_proxy : Specification
     }
 
     [Fact] void should_let_the_person_choose_among_the_tenants_of_the_endpoint() => _variables["Cratis__AuthProxy__TenantResolutions__0__Strategy"].ShouldEqual("Selection");
-    [Fact] void should_name_the_tenants_endpoint() => _variables["Cratis__AuthProxy__TenantResolutions__0__Options__TenantsEndpoint"].ShouldEqual("http://crm-app/api/internal/tenants/selectable");
+    [Fact] void should_call_the_tenants_endpoint_of_the_application_over_the_signed_hop() => _variables["Cratis__AuthProxy__TenantResolutions__0__Options__TenantsEndpoint"].ShouldEqual("https://crm-app:8443/api/internal/tenants/selectable");
     [Fact] void should_not_name_a_fixed_tenant() => _variables.ContainsKey("Cratis__AuthProxy__TenantResolutions__0__Options__TenantId").ShouldBeFalse();
-    [Fact] void should_still_forward_to_the_application() => _variables["Cratis__AuthProxy__Services__application__Backend__BaseUrl"].ShouldEqual("http://crm-app:8080/");
+    [Fact] void should_still_forward_to_the_application() => _variables["Cratis__AuthProxy__Services__application__Backend__BaseUrl"].ShouldEqual("https://crm-app:8443/");
     [Fact] void should_still_ask_the_application_who_is_calling() => _variables.ContainsKey("Cratis__AuthProxy__Services__application__ResolveIdentityDetails").ShouldBeFalse();
     [Fact] void should_route_the_invitation_paths_to_ante_inside_the_cluster() => _variables["Cratis__AuthProxy__Invite__Lobby__Backend__BaseUrl"].ShouldEqual("http://crm-ante:8080/");
     [Fact] void should_point_at_the_custom_pages() => _variables["Cratis__AuthProxy__PagesPath"].ShouldEqual("/mnt/pages");

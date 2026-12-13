@@ -32,5 +32,6 @@ public class when_reading_events_stored_before_rehearsals : Specification
     [Fact] void should_read_the_grant_as_one_for_no_rehearsal() => Assert.Null(_grant.Rehearsal);
     [Fact] void should_read_the_declaration() => Assert.Equal(new EnvironmentName("Production"), _declaration.Environment);
     [Fact] void should_read_the_declaration_as_one_that_declares_no_rehearsals() => Assert.Null(_declaration.Rehearsals);
+    [Fact] void should_read_the_declaration_as_one_where_no_rehearsal_says_who_it_is_for() => Assert.Null(_declaration.RehearsalAccess);
 }
 #endif

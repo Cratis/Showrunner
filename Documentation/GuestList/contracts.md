@@ -44,7 +44,7 @@ The product publishes these from its own outbox, under its own name, so all of t
 
 | Event | Fields | Meaning |
 | --- | --- | --- |
-| `AvailabilityDeclared` | `Product`; `Environment: EnvironmentName`; `Version: ModelVersion`; `Origin`; `EveryDeclaredAudienceGranted`; `Audiences: AudienceDeclaration[]`; `Availabilities: AvailabilityBlockDeclaration[]`; `Gates: GateDeclaration[]`; `ContextValues: ContextValueDeclaration[]`; `Personas: PersonaDeclaration[]`; `Rehearsals: RehearsalDeclaration[]` | What the product's model declares, reported once per change |
+| `AvailabilityDeclared` | `Product`; `Environment: EnvironmentName`; `Version: ModelVersion`; `Origin`; `EveryDeclaredAudienceGranted`; `Audiences: AudienceDeclaration[]`; `Availabilities: AvailabilityBlockDeclaration[]`; `Gates: GateDeclaration[]`; `ContextValues: ContextValueDeclaration[]`; `Personas: PersonaDeclaration[]`; `Rehearsals: RehearsalDeclaration[]`; `RehearsalAccess: RehearsalAccessDeclaration[]` | What the product's model declares, reported once per change |
 | `AudienceDecisionReceived` | `Product`; `Environment: EnvironmentName`; `Decision: AudienceDecision`; `Level: AudienceLevel`; `TenantId`; `UserId`; `Audience: AudienceName`; `DecidedAt`; `ClientId: SystemClientId`; `Rehearsal: RehearsalName` | The product recorded an operator decision |
 
 `AvailabilityDeclared` is data about the model, not about who holds what. Its parts:
@@ -58,10 +58,11 @@ The product publishes these from its own outbox, under its own name, so all of t
 | `ContextValueDeclaration` | `Name`; `Type`; `Origin`; `Scope` as a dotted path, empty for the whole application; `Required` |
 | `PersonaDeclaration` | `Name`; `Audiences: AudienceName[]` |
 | `RehearsalDeclaration` | `Name: RehearsalName`; `Description`; `Grants: AudienceName[]` the rehearsal's preset grants; `Suspends: PartPath[]` the parts its preset suspends |
+| `RehearsalAccessDeclaration` | `Rehearsal: RehearsalName`; `Availability: AvailabilityAlternative[]` who may select the rehearsal; `OverridesAvailability: AvailabilityAlternative[]` who may override availability inside it |
 
 - A gate or a block opens when any one of its alternatives does, so the operator needs no expression evaluator. An alternative with no audiences and no conditions always opens.
 - Conditions are text. The operator shows them and never evaluates them; the product's own engine is the only evaluator.
-- Text the model does not give is an empty string, never null. `Rehearsals` is optional: a declaration reported before rehearsals existed has none, which means the product declares no rehearsals. Declarations are in a fixed order, so declaring the same things in another order is not a change.
+- Text the model does not give is an empty string, never null. `Rehearsals` is optional: a declaration reported before rehearsals existed has none, which means the product declares no rehearsals. `RehearsalAccess` is optional too, see [Who a rehearsal is for](#who-a-rehearsal-is-for). Declarations are in a fixed order, so declaring the same things in another order is not a change.
 - `Version` is the product build's informational version. It is not part of what is compared, so a new build that declares the same is not reported again.
 - `EveryDeclaredAudienceGranted` is true when the environment grants every declared audience to everyone, whatever the operator decided. It is the engine's environment switch, which only a local or test environment may turn on.
 
@@ -136,12 +137,13 @@ Update products before granting an audience to a named system, because a product
 The rehearsal was added to events that had shipped, in place, as an additive change. `AudienceGranted`, `AudienceWithdrawn`, `AudienceDecisionReceived`, `PartSuspended` and `PartResumed` gained an optional `Rehearsal`, `AvailabilityDeclared` gained an optional `Rehearsals`, and `AudienceLevel` and `SuspensionLevel` gained `Rehearsal`. They are still generation 1, with no migration:
 
 - An event stored or published before the change has no rehearsal. It reads with `Rehearsal` or `Rehearsals` as `null`, so it keeps the level it had, and a declaration without rehearsals declares none.
+- `AvailabilityDeclared` later gained an optional `RehearsalAccess` in the same way. A declaration reported before it reads with `RehearsalAccess` as `null`: no rehearsal says who it is for.
 - Code that constructs these events without naming a rehearsal still compiles, because the new parameters come last and default to `null`.
 - A product that has not been updated reads a decision at the `Rehearsal` level as a level it does not know. It ignores it as malformed, so it never takes a rehearsal's decision for one about production.
 
 The operator's own facts (`AudienceGrantDecided`, `AudienceWithdrawalDecided`, `PartSuspensionDecided` and `PartResumeDecided` in `GuestList.Authoring`) gained an optional `Rehearsal` in the same way.
 
-In-place evolution needs a Chronicle kernel that accepts additive schema changes, which it does by default.
+In-place evolution needs a Chronicle kernel that accepts additive schema changes, which it does by default. Chronicle evolves a generation in place only when properties are added to the event itself, not to the items of a list it holds. That is why who a rehearsal is for is a list of its own, `RehearsalAccess`, keyed by the rehearsal, rather than more fields on `RehearsalDeclaration`.
 
 ## Suspensions
 
@@ -158,3 +160,13 @@ A rehearsal is a stage inside the production deployment, such as `Staging`, that
 - The rehearsal level names the rehearsal and nothing else: no tenant, user or system.
 - Names compare without regard to case. The product records a rehearsal's decisions under the lowercase name, so `Staging` and `staging` are the same rehearsal.
 - Update products before deciding at the rehearsal level, because a product that has not been updated does not know it and ignores the decision.
+
+### Who a rehearsal is for
+
+Selecting a rehearsal is gated like a command or a query: availability first, then authorization. The application declares for each rehearsal which audiences make it available, and which policy authorizes it. It can also let callers inside the rehearsal override availability, again for some audiences and under a policy. The product reports the availability part in `AvailabilityDeclared.RehearsalAccess`, so an operator sees who each rehearsal is selectable by and can grant those audiences:
+
+- `Availability` lists the ways the rehearsal opens for selection: a caller who holds every audience of one alternative, with its conditions, may select it. `OverridesAvailability` does the same for overriding availability inside the rehearsal.
+- Audiences count as they do in production: tenant, user and system grants. A rehearsal's own preset and the operator's grants for the rehearsal never make it selectable, so a rehearsal cannot grant access to itself.
+- The policy is not reported. It is the application's concern, and a caller that holds the audiences can still be refused by it.
+- Only declared rehearsals that say who they are for are listed, under their declared names, in the order of their names, with their alternatives in a fixed order. A rehearsal that is not listed declares no availability: its policy alone decides, and with no policy either nobody may select it outside development.
+- `RehearsalAccess` is `null` when no rehearsal says who it is for, the same as a declaration reported before it existed.

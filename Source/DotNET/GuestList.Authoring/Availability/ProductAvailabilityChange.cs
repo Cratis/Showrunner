@@ -70,9 +70,11 @@ public record ProductAvailabilityChange(
             items[new(DeclaredItemKind.Persona, persona.Name)] = Text(persona);
         }
 
+        // Who a rehearsal is there for is part of what it declares: changing it changes the rehearsal.
+        var access = (declaration.RehearsalAccess ?? []).GroupBy(entry => entry.Rehearsal.Key, StringComparer.Ordinal).ToDictionary(entries => entries.Key, entries => entries.Last(), StringComparer.Ordinal);
         foreach (var rehearsal in declaration.Rehearsals ?? [])
         {
-            items[new(DeclaredItemKind.Rehearsal, rehearsal.Name.Value)] = Text(rehearsal);
+            items[new(DeclaredItemKind.Rehearsal, rehearsal.Name.Value)] = Text(rehearsal) + (access.TryGetValue(rehearsal.Name.Key, out var entry) ? Text(entry) : string.Empty);
         }
 
         return items;

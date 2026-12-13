@@ -56,6 +56,19 @@ services.AddSingleton<IDeclaredRehearsals>(rehearsals);
 
 They are reported in `AvailabilityDeclared.Rehearsals`, ordered by name, with each preset's audiences and parts in order, so a changed preset is a changed declaration and is reported again.
 
+Say who each rehearsal is for as well, so the operator sees who may select it and who may override availability in it, and can grant those audiences. Give the audiences as availability alternatives, the way the application declares them to Arc; leave out the authorization policy, which stays the application's concern:
+
+```csharp
+rehearsals.Set(
+    [new RehearsalDeclaration("Staging", "Before a release", ["Preview"], ["Billing/Invoicing"])],
+    [new RehearsalAccessDeclaration(
+        "Staging",
+        Availability: [new AvailabilityAlternative(["Rehearsers"], [])],
+        OverridesAvailability: [new AvailabilityAlternative(["Testers"], [])])]);
+```
+
+They are reported in `AvailabilityDeclared.RehearsalAccess`, for the declared rehearsals only, ordered by name. A rehearsal that says nothing about who it is for is left out, and when none says anything the product reports none, the same as before rehearsals had access gates. What they mean is in [Who a rehearsal is for](./contracts.md#who-a-rehearsal-is-for).
+
 ### Report every part of the application
 
 A product also reports every module, feature, slice, command, query and screen the availability engine discovered, whether the model declares anything about it or not, because any part can be suspended. The report is `PartsDeclared`: the product, the environment and the list of parts, each with its kind, its path and its name. It is the whole list, appended only when it differs from the last one reported, so a restart that changes nothing reports nothing. The operator reads it as `ProductParts`, per environment, and picks the part to suspend from the list, see [Grant audiences as an operator](./grant-audiences-as-an-operator.md#suspend-and-resume-a-part).
@@ -73,7 +86,7 @@ The operator's host subscribes to the product's published events, as it does for
 | `ProductAvailability` | `AvailabilityDeclared` | What the product declares in each environment, and what each report added, removed or changed |
 | `AudienceDelivery` | `AudienceDecisionReceived` | For each environment, the newest decision it received |
 
-`ProductAvailability` keeps the last declaration of each environment, ordered by environment name, and a list of changes, oldest first. Each environment holds the rehearsals it declares, with their presets, in `Rehearsals`; a declaration kept from before rehearsals has none. A change lists the audiences, blocks, gates, context values, personas and rehearsals that were added, removed or declared differently. The first report adds everything.
+`ProductAvailability` keeps the last declaration of each environment, ordered by environment name, and a list of changes, oldest first. Each environment holds the rehearsals it declares, with their presets, in `Rehearsals`, and who they are for in `RehearsalAccess`; a declaration kept from before rehearsals has neither. A change lists the audiences, blocks, gates, context values, personas and rehearsals that were added, removed or declared differently. A rehearsal whose preset or access changed is declared differently. The first report adds everything.
 
 `AudienceDelivery` keeps a high-water mark and not a ledger. Chronicle delivers the decisions of a product in order, so a decision is waiting in an environment when it was taken after `ReceivedThrough`:
 

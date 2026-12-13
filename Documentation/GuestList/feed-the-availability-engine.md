@@ -1,13 +1,13 @@
 ---
 title: Feed the availability engine
-description: Hand the audiences a product recorded to the Cratis Choreography availability engine so gates resolve from local state and open sessions update on changes.
+description: Hand the audiences a product recorded to the Arc availability engine so gates resolve from local state and open sessions update on changes.
 ---
 
-Use this in a product that evaluates availability with [Cratis Choreography](https://github.com/Cratis/Choreography). It adds the part of GuestList that implements the engine's `IAudienceSource`; a product that does not use Choreography does not reference it and is unaffected.
+Use this in a product that evaluates availability with the availability engine of [Cratis Arc](https://github.com/Cratis/Arc), `Cratis.Arc.Availability`. It adds the part of GuestList that implements the engine's `IAudienceSource`; a product that does not use the engine does not reference it and is unaffected.
 
 ## Add it
 
-1. Reference `Cratis.Showrunner.GuestList.Availability` next to `Cratis.Showrunner.GuestList`. It is a separate package so GuestList itself takes no dependency on Choreography.
+1. Reference `Cratis.Showrunner.GuestList.Availability` next to `Cratis.Showrunner.GuestList`. It is a separate package so GuestList itself takes no dependency on the availability engine.
 2. Register it after `AddGuestList`:
 
 ```csharp
@@ -47,7 +47,7 @@ A system grant applies to every tenant, as it does everywhere in GuestList, so i
 
 ### A named system
 
-`AudienceSubject` carries the client id of the calling system in `SystemClientId`, so the engine needs nothing more than the subject: `IAudienceSource.GetGrants(subject)` answers a system caller that names a client id with the grants of every system and the grants of that system, tagged `System` like the others, and never another system's. A caller that names no client id, or one the product holds nothing for, gets the grants of every system only, so a missing or unknown client id never opens a gate that a named grant would open. A subject that is not a system caller never gets a system's own grants, whatever client id it carries. This needs `Cratis.Choreography` 2.9.0 or later.
+`AudienceSubject` carries the client id of the calling system in `SystemClientId`, so the engine needs nothing more than the subject: `IAudienceSource.GetGrants(subject)` answers a system caller that names a client id with the grants of every system and the grants of that system, tagged `System` like the others, and never another system's. A caller that names no client id, or one the product holds nothing for, gets the grants of every system only, so a missing or unknown client id never opens a gate that a named grant would open. A subject that is not a system caller never gets a system's own grants, whatever client id it carries.
 
 ### A request in a rehearsal
 

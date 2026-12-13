@@ -41,25 +41,22 @@ public class a_product_that_reports<TReadModel> : Specification
     protected static DateTimeOffset At(int minute) => new DateTimeOffset(2026, 11, 2, 9, 0, 0, TimeSpan.Zero).AddMinutes(minute);
 
     /// <summary>
-    /// Declares audiences, and nothing else.
+    /// Declares an audience.
     /// </summary>
     /// <param name="environment">The environment reported from.</param>
-    /// <param name="version">The version of the build.</param>
-    /// <param name="audiences">The audiences.</param>
-    /// <returns>The declaration.</returns>
-    protected static AvailabilityDeclared Declares(EnvironmentName environment, ModelVersion version, params AudienceName[] audiences) =>
-        new(
-            Guests.Product,
-            environment,
-            version,
-            "Ledger/availability.screenplay",
-            false,
-            [.. audiences.Select(audience => new AudienceDeclaration(audience, string.Empty, string.Empty))],
-            [],
-            [],
-            [],
-            [],
-            []);
+    /// <param name="audience">The audience.</param>
+    /// <returns>The fact.</returns>
+    protected static AudienceDeclared Declares(EnvironmentName environment, AudienceName audience) =>
+        new(Guests.Product, environment, audience, string.Empty, string.Empty);
+
+    /// <summary>
+    /// Says an audience is no longer declared.
+    /// </summary>
+    /// <param name="environment">The environment reported from.</param>
+    /// <param name="audience">The audience.</param>
+    /// <returns>The fact.</returns>
+    protected static AudienceNoLongerDeclared NoLongerDeclares(EnvironmentName environment, AudienceName audience) =>
+        new(Guests.Product, environment, audience);
 
     /// <summary>
     /// Gets the receipt of a decision.

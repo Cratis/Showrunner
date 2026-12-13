@@ -20,6 +20,7 @@ public static class DesiredPerformanceBuilder
     /// <param name="published">What a published Stage application needs, null for any other application.</param>
     /// <param name="readSide">The read side of the named sinks and the graph of the Production, or null for none.</param>
     /// <returns>The desired state.</returns>
+    /// <exception cref="InvalidOperationException">The hop is signed but the signing keys hold no forwarded identity material.</exception>
     public static DesiredPerformance Build(Performance performance, ChronicleConnectionRef? connection, ResolvedEnvironment environment, SigningKeyState keys, PublishedInputs? published = null, ApplicationReadSide? readSide = null)
     {
         var spec = performance.Spec;
@@ -32,12 +33,21 @@ public static class DesiredPerformanceBuilder
             .Where(pair => EnvironmentKeys.IsForApplication(pair.Key))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
+        // What AuthProxy and the application share to sign and verify forwarded identity over HTTPS. The signed hop comes with rehearsals.
+        SharedMaterial? shared = null;
+        if (ForwardedIdentityContract.IsSigned(spec))
+        {
+            var material = keys.ForwardedIdentity ?? throw new InvalidOperationException($"The signing keys of '{names.Performance}' hold no forwarded identity material, which a signed hop needs.");
+            shared = new(material, ForwardedIdentityContract.SecretFiles(material, SystemTrust.Roots));
+            secrets.Add(SecretFactory.Create(performance, names.ForwardedIdentitySecret, "forwarded-identity", shared.Files));
+        }
+
         // A gateway fronts a Service that already exists: there is no application to run or to hand values to.
         if (!GatewayMode.IsGateway(spec))
         {
             secrets.Add(SecretFactory.Create(performance, names.ApplicationSecret, "application", applicationFiles));
             workloads.Add(published is null
-                ? Application(performance, names, connection!, readSide ?? ApplicationReadSide.None, applicationFiles, revisionKey)
+                ? Application(performance, names, connection!, readSide ?? ApplicationReadSide.None, applicationFiles, revisionKey, shared)
                 : PublishedApplication(performance, names, published, applicationFiles, revisionKey));
         }
 
@@ -45,7 +55,7 @@ public static class DesiredPerformanceBuilder
         {
             var files = AuthProxyContract.SecretFiles(performance, environment, keys);
             secrets.Add(SecretFactory.Create(performance, names.AuthProxySecret, "authproxy", files));
-            workloads.Add(AuthProxy(performance, names, files, revisionKey));
+            workloads.Add(AuthProxy(performance, names, files, revisionKey, shared));
         }
 
         if (spec.Onboarding.Enabled)
@@ -67,7 +77,7 @@ public static class DesiredPerformanceBuilder
     static SecretSource ConnectionSource(ChronicleConnectionRef connection) =>
         new(connection.SecretName, new Dictionary<string, string> { [connection.Key] = ChronicleConnectionRef.FileName });
 
-    static WorkloadDefinition Application(Performance performance, PerformanceNames names, ChronicleConnectionRef connection, ApplicationReadSide readSide, IReadOnlyDictionary<string, string> files, string revisionKey)
+    static WorkloadDefinition Application(Performance performance, PerformanceNames names, ChronicleConnectionRef connection, ApplicationReadSide readSide, IReadOnlyDictionary<string, string> files, string revisionKey, SharedMaterial? shared)
     {
         var spec = performance.Spec;
         Dictionary<string, string> variables = new(StringComparer.Ordinal)
@@ -76,6 +86,11 @@ public static class DesiredPerformanceBuilder
             ["CRATIS_SECRETS_DIRECTORY"] = ApplicationSecretsDirectory,
             ["CRATIS_CHRONICLE_CONNECTION_STRING_FILE"] = $"{ApplicationSecretsDirectory}/{ChronicleConnectionRef.FileName}"
         };
+        if (spec.Rehearsals.Switching)
+        {
+            variables["Cratis__Arc__Switching__AllowRehearsalSwitching"] = "true";
+        }
+
         foreach (var (name, value) in readSide.EnvironmentVariables)
         {
             variables[name] = value;
@@ -87,6 +102,17 @@ public static class DesiredPerformanceBuilder
             secretMounts.Add(sinks);
         }
 
+        var secretVariables = new Dictionary<string, ResolvedSecretRef>(readSide.SecretEnvironmentVariables, StringComparer.Ordinal);
+        var revisionFiles = files;
+        if (shared is not null)
+        {
+            var keys = ForwardedIdentityContract.ApplicationSecretVariables(performance, shared.Material);
+            Merge(variables, ForwardedIdentityContract.ApplicationVariables(performance, shared.Material));
+            Merge(secretVariables, keys);
+            secretMounts.Add(ForwardedIdentityContract.ApplicationMount(performance));
+            revisionFiles = With(files, ForwardedIdentityContract.Used(shared.Files, [ForwardedIdentityContract.ServerCertificateFile, .. keys.Values.Select(reference => reference.Key)]));
+        }
+
         return new(
             names.Application,
             "application",
@@ -96,13 +122,29 @@ public static class DesiredPerformanceBuilder
             variables,
             secretMounts,
             [],
-            ConfigRevision.Of(revisionKey, files),
+            ConfigRevision.Of(revisionKey, revisionFiles),
             ApplicationPod.Resources(spec.Application),
             string.IsNullOrWhiteSpace(spec.Application.Probes.ReadinessPath) ? null : spec.Application.Probes.ReadinessPath,
             string.Equals(spec.Application.Strategy, ApplicationSpec.RollingUpdate, StringComparison.Ordinal),
             string.Equals(spec.Application.Strategy, ApplicationSpec.Recreate, StringComparison.Ordinal),
-            readSide.SecretEnvironmentVariables,
-            ApplicationPod.Shape(spec.Application));
+            secretVariables,
+            ApplicationPod.Shape(spec.Application),
+            shared is null ? null : ForwardedIdentityContract.HttpsPort);
+    }
+
+    static void Merge<TValue>(Dictionary<string, TValue> target, IReadOnlyDictionary<string, TValue> source)
+    {
+        foreach (var (name, value) in source)
+        {
+            target[name] = value;
+        }
+    }
+
+    static Dictionary<string, string> With(IReadOnlyDictionary<string, string> files, IReadOnlyDictionary<string, string> more)
+    {
+        var merged = files.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        Merge(merged, more);
+        return merged;
     }
 
     static WorkloadDefinition PublishedApplication(Performance performance, PerformanceNames names, PublishedInputs published, IReadOnlyDictionary<string, string> files, string revisionKey)
@@ -136,9 +178,32 @@ public static class DesiredPerformanceBuilder
             StopBeforeRollout: true);
     }
 
-    static WorkloadDefinition AuthProxy(Performance performance, PerformanceNames names, IReadOnlyDictionary<string, string> files, string revisionKey)
+    static WorkloadDefinition AuthProxy(Performance performance, PerformanceNames names, IReadOnlyDictionary<string, string> files, string revisionKey, SharedMaterial? shared)
     {
         var proxy = performance.Spec.AuthProxy;
+        var variables = AuthProxyContract.EnvironmentVariables(performance).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        var secretVariables = new Dictionary<string, ResolvedSecretRef>(StringComparer.Ordinal);
+        List<SecretMount> secretMounts = [new("environment", AuthProxyContract.SecretsDirectory, [new(names.AuthProxySecret)])];
+        var revisionFiles = files;
+        if (shared is not null)
+        {
+            Merge(variables, ForwardedIdentityContract.AuthProxyVariables(performance, shared.Material.Current));
+            Merge(secretVariables, ForwardedIdentityContract.AuthProxySecretVariables(performance));
+            if (AuthProxyContract.TenantListIsOnApplication(performance))
+            {
+                Merge(variables, ForwardedIdentityContract.TenantListVariables(performance, shared.Material.Current));
+                Merge(secretVariables, ForwardedIdentityContract.TenantListSecretVariables(performance));
+            }
+
+            if (performance.Spec.Rehearsals.SelectionSource is { } source)
+            {
+                secretVariables["Cratis__AuthProxy__Rehearsals__Selection__Source__Credential"] = RehearsalSelectionSourceSpec.CredentialOf(source);
+            }
+
+            secretMounts.Add(ForwardedIdentityContract.AuthProxyMount(performance));
+            revisionFiles = With(files, ForwardedIdentityContract.Used(shared.Files, [ForwardedIdentityContract.TrustedAuthoritiesFile, ForwardedIdentityContract.ClientCertificateFile, ForwardedIdentityContract.SecretKeyOf(0)]));
+        }
+
         List<ConfigMapMount> configMaps = [];
         if (proxy.Pages is { } pages)
         {
@@ -158,12 +223,13 @@ public static class DesiredPerformanceBuilder
             proxy.Image,
             proxy.Port,
             proxy.Replicas,
-            AuthProxyContract.EnvironmentVariables(performance),
-            [new("environment", AuthProxyContract.SecretsDirectory, [new(names.AuthProxySecret)])],
+            variables,
+            secretMounts,
             configMaps,
-            ConfigRevision.Of(revisionKey, files),
+            ConfigRevision.Of(revisionKey, revisionFiles),
             ApplicationPod.ResourcesOf(proxy.Resources),
             StopBeforeRollout: shape is not null,
+            SecretEnvironment: secretVariables,
             Shape: shape);
     }
 
@@ -193,4 +259,6 @@ public static class DesiredPerformanceBuilder
             configMaps,
             ConfigRevision.Of(revisionKey, files));
     }
+
+    sealed record SharedMaterial(ForwardedIdentityMaterial Material, IReadOnlyDictionary<string, string> Files);
 }

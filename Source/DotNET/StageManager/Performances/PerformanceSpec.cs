@@ -57,6 +57,12 @@ public class PerformanceSpec
     public SigningKeysSpec SigningKeys { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets whether people can select a rehearsal of the application and set availability overrides in it. Setting any of them brings the signed hop from AuthProxy to the application.
+    /// </summary>
+    [Description("Whether people can select a rehearsal of the application and set availability overrides in it. Closed unless opened here. Setting any of them makes AuthProxy sign forwarded identity to the application over HTTPS on port 8443; without them it reaches the application over plain HTTP on its port.")]
+    public RehearsalsSpec Rehearsals { get; set; } = new();
+
+    /// <summary>
     /// Gets or sets how long the Performance runs. Omit to run permanently.
     /// </summary>
     [Description("How long the Performance runs: permanently, or until a given time. Omit to run permanently.")]

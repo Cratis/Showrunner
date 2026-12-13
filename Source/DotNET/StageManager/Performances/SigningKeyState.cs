@@ -4,12 +4,13 @@
 namespace Cratis.Showrunner.StageManager.Performances;
 
 /// <summary>
-/// Both generated key rings of a Performance: Ante's invitation signing key and AuthProxy's attestation signing key.
+/// The generated key material of a Performance: Ante's invitation signing key, AuthProxy's attestation signing key, and what AuthProxy and the application share to sign forwarded identity.
 /// </summary>
 /// <param name="Invitation">The invitation key ring.</param>
 /// <param name="Attestation">The attestation key ring.</param>
 /// <param name="Rotation">The rotation counter that produced the current keys.</param>
-public record SigningKeyState(KeyRing Invitation, KeyRing Attestation, int Rotation)
+/// <param name="ForwardedIdentity">The forwarded identity key and the certificates of the hop from AuthProxy to the application, or null when the hop is not signed.</param>
+public record SigningKeyState(KeyRing Invitation, KeyRing Attestation, int Rotation, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ForwardedIdentityMaterial? ForwardedIdentity = null)
 {
     /// <summary>
     /// The key of the Secret entry holding the serialized state.

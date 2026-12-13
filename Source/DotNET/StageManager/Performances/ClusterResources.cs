@@ -50,6 +50,7 @@ public class ClusterResources(IKubernetesClient client) : IClusterResources
         }
 
         desired.Metadata.ResourceVersion = existing.Metadata.ResourceVersion;
+        KeepAnnotationsOfOthers(desired, existing);
         if (desired is V1Service service && existing is V1Service current)
         {
             // The cluster IP is assigned once and cannot be changed.
@@ -138,5 +139,29 @@ public class ClusterResources(IKubernetesClient client) : IClusterResources
         var cpu = containers.Sum(container => container.Usage.TryGetValue("cpu", out var quantity) ? (double)quantity.ToDecimal() : 0);
         var memory = containers.Sum(container => container.Usage.TryGetValue("memory", out var quantity) ? (double)quantity.ToDecimal() : 0);
         return new(cpu, memory);
+    }
+
+    /// <summary>
+    /// Keeps the annotations someone else wrote on an object the operator replaces. The operator annotates only an Ingress, from
+    /// its spec, so every annotation of any other object belongs to someone else. The Deployment controller, for one, records
+    /// its revision there, and as any change of annotations bumps the generation of a Deployment, dropping it on every round
+    /// would keep the Deployment from ever being observed current.
+    /// </summary>
+    /// <param name="desired">The object the operator renders.</param>
+    /// <param name="existing">The object in the cluster.</param>
+    static void KeepAnnotationsOfOthers(IKubernetesObject<V1ObjectMeta> desired, IKubernetesObject<V1ObjectMeta> existing)
+    {
+        if (desired is V1Ingress || existing.Metadata.Annotations is not { Count: > 0 } existingAnnotations)
+        {
+            return;
+        }
+
+        var annotations = new Dictionary<string, string>(existingAnnotations, StringComparer.Ordinal);
+        foreach (var (name, value) in desired.Metadata.Annotations ?? new Dictionary<string, string>())
+        {
+            annotations[name] = value;
+        }
+
+        desired.Metadata.Annotations = annotations;
     }
 }

@@ -8,18 +8,17 @@ using Cratis.Showrunner.GuestList.Contracts.Availability;
 namespace Cratis.Showrunner.GuestList.Authoring.Availability;
 
 /// <summary>
-/// The systems that call a product, such as integrations, MCP clients and API callers, as the product last reported them for
-/// each environment it reports from. It is what an operator picks from to grant an audience to one system, see
+/// The systems that call a product, such as integrations, MCP clients and API callers, as the product reported them for each
+/// environment it reports from. It is what an operator picks from to grant an audience to one system, see
 /// <see cref="AudienceLevel.NamedSystem"/>.
 /// </summary>
 /// <remarks>
-/// It is built from <see cref="SystemsDeclared"/>, which the product publishes once per change; each report replaces the
-/// earlier list of its environment. Until a product has reported, it has no <see cref="Environments"/> and nothing is claimed
-/// about it. A grant to a system the product no longer reports stays in the guest list: listing says who can be picked, it
-/// does not decide who holds what.
+/// It is built from the facts the product publishes when it knows a system, knows it differently or no longer knows it. Until
+/// a product has reported, it has no <see cref="Environments"/> and nothing is claimed about it. A grant to a system the
+/// product no longer reports stays in the guest list: listing says who can be picked, it does not decide who holds what.
 /// </remarks>
 /// <param name="Product">The product.</param>
-/// <param name="Environments">The last list of each environment, in the order of the environments' names.</param>
+/// <param name="Environments">The systems of each environment, in the order of the environments' names.</param>
 [ReadModel]
 public record ProductSystems(Product Product, IEnumerable<EnvironmentSystems> Environments)
 {
@@ -34,23 +33,49 @@ public record ProductSystems(Product Product, IEnumerable<EnvironmentSystems> En
         readModels.Observe<ProductSystems>(systems => systems.Product == product);
 
     /// <summary>
-    /// Takes a report of the systems as the last of its environment.
+    /// Takes a system the product knows.
     /// </summary>
     /// <param name="event">The event.</param>
     /// <param name="current">The current state.</param>
     /// <param name="context">The event context.</param>
     /// <returns>The next state.</returns>
-    public static ProductSystems Reduce(SystemsDeclared @event, ProductSystems? current, EventContext context)
-    {
-        var state = current ?? new(new Product(context.EventSourceId.Value), []);
-        var declared = new EnvironmentSystems(
-            @event.Environment,
-            context.Occurred,
-            [.. @event.Systems.OrderBy(system => system.ClientId.Value, StringComparer.Ordinal)]);
+    public static ProductSystems Reduce(SystemDeclared @event, ProductSystems? current, EventContext context) =>
+        Reducing.Change(current, context, @event.Environment, systems => Put(systems, new(@event.ClientId, @event.Kind, @event.Name)));
 
-        return state with
+    /// <summary>
+    /// Takes a system the product knows as another kind or by another name.
+    /// </summary>
+    /// <param name="event">The event.</param>
+    /// <param name="current">The current state.</param>
+    /// <param name="context">The event context.</param>
+    /// <returns>The next state.</returns>
+    public static ProductSystems Reduce(SystemChanged @event, ProductSystems? current, EventContext context) =>
+        Reducing.Change(current, context, @event.Environment, systems => Put(systems, new(@event.ClientId, @event.Kind, @event.Name)));
+
+    /// <summary>
+    /// Takes a system the product no longer knows.
+    /// </summary>
+    /// <param name="event">The event.</param>
+    /// <param name="current">The current state.</param>
+    /// <param name="context">The event context.</param>
+    /// <returns>The next state.</returns>
+    public static ProductSystems Reduce(SystemNoLongerDeclared @event, ProductSystems? current, EventContext context) =>
+        Reducing.Change(current, context, @event.Environment, systems => systems.Where(system => system.ClientId != @event.ClientId));
+
+    static IEnumerable<SystemDeclaration> Put(IEnumerable<SystemDeclaration> systems, SystemDeclaration system) =>
+        systems.Where(existing => existing.ClientId != system.ClientId).Append(system);
+
+    static class Reducing
+    {
+        public static ProductSystems Change(ProductSystems? current, EventContext context, EnvironmentName environment, Func<IEnumerable<SystemDeclaration>, IEnumerable<SystemDeclaration>> change)
         {
-            Environments = [.. state.Environments.Where(environment => environment.Environment != @event.Environment).Append(declared).OrderBy(environment => environment.Environment.Value, StringComparer.Ordinal)]
-        };
+            var state = current ?? new(new Product(context.EventSourceId.Value), []);
+            var before = state.Environments.FirstOrDefault(declared => declared.Environment == environment)?.Systems ?? [];
+            var after = new EnvironmentSystems(environment, context.Occurred, [.. change(before).OrderBy(system => system.ClientId.Value, StringComparer.Ordinal)]);
+            return state with
+            {
+                Environments = [.. state.Environments.Where(declared => declared.Environment != environment).Append(after).OrderBy(declared => declared.Environment.Value, StringComparer.Ordinal)]
+            };
+        }
     }
 }

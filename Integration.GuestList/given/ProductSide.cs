@@ -52,7 +52,7 @@ public sealed class ProductSide(IHost host, EventStoreName name) : IAsyncDisposa
     /// <param name="infrastructure">The kernel.</param>
     /// <param name="operatorStore">The operator store it receives from.</param>
     /// <param name="declaredAudiences">The audiences the application declares, which also feeds GuestList's availability to the
-    /// Choreography engine; <see langword="null"/> to run without Choreography.</param>
+    /// Arc availability engine; <see langword="null"/> to run without the engine.</param>
     /// <returns>The running host.</returns>
     /// <exception cref="InvalidOperationException">The product store did not register.</exception>
     public static async Task<ProductSide> Start(ChronicleInfrastructure infrastructure, EventStoreName operatorStore, IEnumerable<AudienceName>? declaredAudiences = null)

@@ -5,7 +5,7 @@ description: The public events an operator publishes to grant and withdraw an au
 
 `Cratis.Showrunner.GuestList.Contracts` holds the events an operator and a product exchange. It has no behavior and depends only on Chronicle. The events are `[Public]` and name no origin store, because they are shared by operator stores whose names vary by deployment; the product subscribes to the operator stores explicitly, see [Receive audiences in a product](./receive-audiences-in-a-product.md).
 
-The operator publishes `AudienceGranted` and `AudienceWithdrawn`. The product publishes `AvailabilityDeclared` and `AudienceDecisionReceived` back, see [Product events](#product-events).
+The operator publishes `AudienceGranted` and `AudienceWithdrawn`. The product publishes back what it declares, one fact per change, and `AudienceDecisionReceived`, see [Product events](#product-events).
 
 ## Events
 
@@ -40,31 +40,53 @@ The events carry no event source of their own. The operator appends them under t
 
 ## Product events
 
-The product publishes these from its own outbox, under its own name, so all of them share the stream of the product's decisions. All types are in `Cratis.Showrunner.GuestList.Contracts.Availability`. Both events are generation 1.
+The product publishes these from its own outbox, under its own name, so all of them share the stream of the product's decisions and arrive in the order they were reported. All types are in `Cratis.Showrunner.GuestList.Contracts.Availability`. Every event is generation 1.
 
-| Event | Fields | Meaning |
+What the product declares is reported as facts, one per change. Every fact starts with `Product` and `Environment: EnvironmentName`; the table lists the fields that follow.
+
+| Event | Fields after `Product` and `Environment` | Identified by |
 | --- | --- | --- |
-| `AvailabilityDeclared` | `Product`; `Environment: EnvironmentName`; `Version: ModelVersion`; `Origin`; `EveryDeclaredAudienceGranted`; `Audiences: AudienceDeclaration[]`; `Availabilities: AvailabilityBlockDeclaration[]`; `Gates: GateDeclaration[]`; `ContextValues: ContextValueDeclaration[]`; `Personas: PersonaDeclaration[]`; `Rehearsals: RehearsalDeclaration[]`; `RehearsalAccess: RehearsalAccessDeclaration[]` | What the product's model declares, reported once per change |
-| `AudienceDecisionReceived` | `Product`; `Environment: EnvironmentName`; `Decision: AudienceDecision`; `Level: AudienceLevel`; `TenantId`; `UserId`; `Audience: AudienceName`; `DecidedAt`; `ClientId: SystemClientId`; `Rehearsal: RehearsalName` | The product recorded an operator decision |
+| `ModuleDeclared`, `FeatureDeclared`, `SliceDeclared`, `CommandDeclared`, `QueryDeclared`, `ScreenDeclared` | `Path: PartPath`; `Name` | `Path` |
+| `ModuleNoLongerDeclared`, `FeatureNoLongerDeclared`, `SliceNoLongerDeclared`, `CommandNoLongerDeclared`, `QueryNoLongerDeclared`, `ScreenNoLongerDeclared` | `Path: PartPath` | `Path` |
+| `AudienceDeclared`, `AudienceChanged` | `Name: AudienceName`; `Description`; `Source` | `Name` |
+| `AudienceNoLongerDeclared` | `Name: AudienceName` | `Name` |
+| `AvailabilityBlockDeclared`, `AvailabilityBlockChanged` | `Name`; `Description`; `Source`; `Alternatives: AvailabilityAlternative[]` | `Name` |
+| `AvailabilityBlockNoLongerDeclared` | `Name` | `Name` |
+| `GateDeclared`, `GateChanged` | `Target`; `Alternatives: AvailabilityAlternative[]` | `Target` |
+| `GateNoLongerDeclared` | `Target` | `Target` |
+| `ContextValueDeclared`, `ContextValueChanged` | `Scope` as a dotted path, empty for the whole application; `Name`; `Type`; `Origin`; `Required` | `Scope` and `Name` |
+| `ContextValueNoLongerDeclared` | `Scope`; `Name` | `Scope` and `Name` |
+| `PersonaDeclared`, `PersonaChanged` | `Name`; `Audiences: AudienceName[]` | `Name` |
+| `PersonaNoLongerDeclared` | `Name` | `Name` |
+| `RehearsalDeclared` | `Name: RehearsalName`; `Description`; `Grants: AudienceName[]`; `Suspends: PartPath[]`; `Availability: AvailabilityAlternative[]`; `OverridesAvailability: AvailabilityAlternative[]` | `Name`, without regard to case |
+| `RehearsalPresetChanged` | `Name: RehearsalName`; `Description`; `Grants: AudienceName[]`; `Suspends: PartPath[]` | `Name` |
+| `RehearsalAccessChanged` | `Name: RehearsalName`; `Availability: AvailabilityAlternative[]`; `OverridesAvailability: AvailabilityAlternative[]` | `Name` |
+| `RehearsalNoLongerDeclared` | `Name: RehearsalName` | `Name` |
+| `SystemDeclared`, `SystemChanged` | `ClientId: SystemClientId`; `Kind: SystemKind`; `Name` | `ClientId` |
+| `SystemNoLongerDeclared` | `ClientId: SystemClientId` | `ClientId` |
+| `EveryDeclaredAudienceGranted`, `EveryDeclaredAudienceNoLongerGranted` | none | the environment |
 
-`AvailabilityDeclared` is data about the model, not about who holds what. Its parts:
+The facts are data about the application and its model, not about who holds what:
+
+- A `Declared` fact says something is new, a `Changed` fact that something already declared is declared differently, and a `NoLongerDeclared` fact that it is gone. Each thing is compared on its own, so a change to one audience is one `AudienceChanged` and says nothing about the others.
+- A part's name is what its path ends with, so a part never changes. A part that moves, or that is another kind of part at the same path, is no longer declared as it was and declared as it is. The path is what `PartSuspended` and `PartResumed` address.
+- A rehearsal's preset (`Description`, `Grants`, `Suspends`) and who it is for (`Availability`, `OverridesAvailability`) change on their own, as `RehearsalPresetChanged` and `RehearsalAccessChanged`.
+- A gate or a block opens when any one of its alternatives does, so the operator needs no expression evaluator. An alternative (`Audiences: AudienceName[]` that must all be held; `Conditions: string[]` that must all hold, as the model wrote them) with no audiences and no conditions always opens.
+- Conditions are text. The operator shows them and never evaluates them; the product's own engine is the only evaluator.
+- No field is ever null. Text the model does not give is an empty string, and every list is in ordinal order, so declaring the same things in another order is not a change.
+- `EveryDeclaredAudienceGranted` says the environment grants every declared audience to everyone, whatever the operator decided, until `EveryDeclaredAudienceNoLongerGranted`. It is the engine's environment switch, which only a local or test environment may turn on.
+
+The product works the facts out from what the application tells it, see [Report what the model declares](./report-what-the-model-declares.md). These types stay in the contracts for that; no event carries them:
 
 | Type | Fields |
 | --- | --- |
-| `AudienceDeclaration` | `Name: AudienceName`; `Description`; `Source` |
-| `AvailabilityBlockDeclaration` | `Name`; `Description`; `Source`; `Alternatives: AvailabilityAlternative[]` |
-| `GateDeclaration` | `Target`; `Alternatives: AvailabilityAlternative[]` |
-| `AvailabilityAlternative` | `Audiences: AudienceName[]` that must all be held; `Conditions: string[]` that must all hold, as the model wrote them |
-| `ContextValueDeclaration` | `Name`; `Type`; `Origin`; `Scope` as a dotted path, empty for the whole application; `Required` |
-| `PersonaDeclaration` | `Name`; `Audiences: AudienceName[]` |
+| `SystemDeclaration` | `ClientId: SystemClientId`; `Kind: SystemKind`; `Name`, empty when the product gives none |
 | `RehearsalDeclaration` | `Name: RehearsalName`; `Description`; `Grants: AudienceName[]` the rehearsal's preset grants; `Suspends: PartPath[]` the parts its preset suspends |
 | `RehearsalAccessDeclaration` | `Rehearsal: RehearsalName`; `Availability: AvailabilityAlternative[]` who may select the rehearsal; `OverridesAvailability: AvailabilityAlternative[]` who may override availability inside it |
 
-- A gate or a block opens when any one of its alternatives does, so the operator needs no expression evaluator. An alternative with no audiences and no conditions always opens.
-- Conditions are text. The operator shows them and never evaluates them; the product's own engine is the only evaluator.
-- Text the model does not give is an empty string, never null. `Rehearsals` is optional: a declaration reported before rehearsals existed has none, which means the product declares no rehearsals. `RehearsalAccess` is optional too, see [Who a rehearsal is for](#who-a-rehearsal-is-for). Declarations are in a fixed order, so declaring the same things in another order is not a change.
-- `Version` is the product build's informational version. It is not part of what is compared, so a new build that declares the same is not reported again.
-- `EveryDeclaredAudienceGranted` is true when the environment grants every declared audience to everyone, whatever the operator decided. It is the engine's environment switch, which only a local or test environment may turn on.
+| Event | Fields | Meaning |
+| --- | --- | --- |
+| `AudienceDecisionReceived` | `Product`; `Environment: EnvironmentName`; `Decision: AudienceDecision`; `Level: AudienceLevel`; `TenantId`; `UserId`; `Audience: AudienceName`; `DecidedAt`; `ClientId: SystemClientId`; `Rehearsal: RehearsalName` | The product recorded an operator decision |
 
 `AudienceDecisionReceived` is the one fact the operator cannot know for itself:
 
@@ -88,7 +110,6 @@ How the product reports them is in [Report what the model declares](./report-wha
 | `SystemClientId` | Text; the client id a system authenticates with, up to 256 characters; empty unless the level is `NamedSystem` |
 | `SystemKind` | `None = 0`, `Mcp = 1`, `Api = 2`, `Other = 3`; `None` unless the level is `NamedSystem` |
 | `EnvironmentName` | Text; the environment the product reports from, such as `Production`; empty when the product does not name it |
-| `ModelVersion` | Text; the product build's informational version |
 | `AudienceDecision` | `Granted = 0`, `Withdrawn = 1` |
 
 ## Audience is also a routing label
@@ -97,17 +118,7 @@ Chronicle has its own routing option called the audience: a label on a subscript
 
 ## Systems that call the product
 
-The product publishes `SystemsDeclared` to say which systems call it, so an operator can pick one to grant an audience to. It is generation 1 and additive, in `Cratis.Showrunner.GuestList.Contracts.Availability`.
-
-| Event | Fields | Meaning |
-| --- | --- | --- |
-| `SystemsDeclared` | `Product`; `Environment: EnvironmentName`; `Systems: SystemDeclaration[]` | The whole list of systems the product knows in one environment, reported once per change |
-
-| Type | Fields |
-| --- | --- |
-| `SystemDeclaration` | `ClientId: SystemClientId`; `Kind: SystemKind`; `Name`, empty when the product gives none |
-
-Each report replaces the earlier list of its environment, ordered by client id. A product that has never reported and knows no systems publishes nothing. How a product says which systems it knows is in [Report what the model declares](./report-what-the-model-declares.md).
+The product publishes `SystemDeclared`, `SystemChanged` and `SystemNoLongerDeclared` to say which systems call it, so an operator can pick one to grant an audience to, see [Product events](#product-events). A system is identified by its client id; one the product knows as another kind or by another name is changed. A product that knows no systems publishes nothing about them. How a product says which systems it knows is in [Report what the model declares](./report-what-the-model-declares.md).
 
 ## Released generations
 
@@ -134,28 +145,27 @@ Update products before granting an audience to a named system, because a product
 
 ### Naming a rehearsal
 
-The rehearsal was added to events that had shipped, in place, as an additive change. `AudienceGranted`, `AudienceWithdrawn`, `AudienceDecisionReceived`, `PartSuspended` and `PartResumed` gained an optional `Rehearsal`, `AvailabilityDeclared` gained an optional `Rehearsals`, and `AudienceLevel` and `SuspensionLevel` gained `Rehearsal`. They are still generation 1, with no migration:
+The rehearsal was added to events that had shipped, in place, as an additive change. `AudienceGranted`, `AudienceWithdrawn`, `AudienceDecisionReceived`, `PartSuspended` and `PartResumed` gained an optional `Rehearsal`, and `AudienceLevel` and `SuspensionLevel` gained `Rehearsal`. They are still generation 1, with no migration:
 
-- An event stored or published before the change has no rehearsal. It reads with `Rehearsal` or `Rehearsals` as `null`, so it keeps the level it had, and a declaration without rehearsals declares none.
-- `AvailabilityDeclared` later gained an optional `RehearsalAccess` in the same way. A declaration reported before it reads with `RehearsalAccess` as `null`: no rehearsal says who it is for.
+- An event stored or published before the change has no rehearsal. It reads with `Rehearsal` as `null`, so it keeps the level it had.
 - Code that constructs these events without naming a rehearsal still compiles, because the new parameters come last and default to `null`.
 - A product that has not been updated reads a decision at the `Rehearsal` level as a level it does not know. It ignores it as malformed, so it never takes a rehearsal's decision for one about production.
 
 The operator's own facts (`AudienceGrantDecided`, `AudienceWithdrawalDecided`, `PartSuspensionDecided` and `PartResumeDecided` in `GuestList.Authoring`) gained an optional `Rehearsal` in the same way.
 
-In-place evolution needs a Chronicle kernel that accepts additive schema changes, which it does by default. Chronicle evolves a generation in place only when properties are added to the event itself, not to the items of a list it holds. That is why who a rehearsal is for is a list of its own, `RehearsalAccess`, keyed by the rehearsal, rather than more fields on `RehearsalDeclaration`.
+In-place evolution needs a Chronicle kernel that accepts additive schema changes, which it does by default.
 
 ## Suspensions
 
 The operator publishes `PartSuspended` and `PartResumed`, in the same product-wide stream as the audience decisions. They are generation 1 and have the same fields: `Product`; `Level: SuspensionLevel` (`Tenant = 0`, `User = 1`, `System = 2` or `Rehearsal = 3`); `TenantId`; `UserId`; `Part: PartPath`; `Rehearsal: RehearsalName`, optional. `TenantId`, `UserId` and `Rehearsal` are empty or absent when the level does not name them. The newest decision about the same part at the same level wins, and a path covers everything below it. Resuming ends the suspension of its own level only.
 
-The product publishes `PartsDeclared` back, generation 1: `Product`; `Environment: EnvironmentName`; `Parts: PartDeclaration[]`, each with `Kind` (`module`, `feature`, `slice`, `command`, `query` or `screen`), `Path: PartPath` and `Name`. It is the whole list of the parts the application has, and the newest report of an environment replaces the one before. The path is what `SuspendPart` and `ResumePart` take as `Part`.
+The product reports the parts it has back, one fact per part: `ModuleDeclared`, `FeatureDeclared`, `SliceDeclared`, `CommandDeclared`, `QueryDeclared` or `ScreenDeclared` when it has a part it did not report before, and the matching `NoLongerDeclared` when it no longer has it, see [Product events](#product-events). The path is what `SuspendPart` and `ResumePart` take as `Part`.
 
 ## Rehearsals
 
 A rehearsal is a stage inside the production deployment, such as `Staging`, that the application declares to Arc with a preset: audiences every caller in it gets and parts it suspends. A request runs in a rehearsal when Arc resolves one for it from the `x-cratis-rehearsal` header, after Arc's own trust rules.
 
-- The product reports the rehearsals it declares, with their presets, in `AvailabilityDeclared.Rehearsals`, so an operator sees what each rehearsal already grants and suspends.
+- The product reports the rehearsals it declares, with their presets, as `RehearsalDeclared` and `RehearsalPresetChanged`, so an operator sees what each rehearsal already grants and suspends.
 - An operator grants an audience to, or suspends a part for, one rehearsal at the `Rehearsal` level. That decision applies to every caller of a request in that rehearsal, on top of its preset, and never to production or another rehearsal.
 - The rehearsal level names the rehearsal and nothing else: no tenant, user or system.
 - Names compare without regard to case. The product records a rehearsal's decisions under the lowercase name, so `Staging` and `staging` are the same rehearsal.
@@ -163,10 +173,9 @@ A rehearsal is a stage inside the production deployment, such as `Staging`, that
 
 ### Who a rehearsal is for
 
-Selecting a rehearsal is gated like a command or a query: availability first, then authorization. The application declares for each rehearsal which audiences make it available, and which policy authorizes it. It can also let callers inside the rehearsal override availability, again for some audiences and under a policy. The product reports the availability part in `AvailabilityDeclared.RehearsalAccess`, so an operator sees who each rehearsal is selectable by and can grant those audiences:
+Selecting a rehearsal is gated like a command or a query: availability first, then authorization. The application declares for each rehearsal which audiences make it available, and which policy authorizes it. It can also let callers inside the rehearsal override availability, again for some audiences and under a policy. The product reports the availability part in `RehearsalDeclared` and `RehearsalAccessChanged`, so an operator sees who each rehearsal is selectable by and can grant those audiences:
 
 - `Availability` lists the ways the rehearsal opens for selection: a caller who holds every audience of one alternative, with its conditions, may select it. `OverridesAvailability` does the same for overriding availability inside the rehearsal.
 - Audiences count as they do in production: tenant, user and system grants. A rehearsal's own preset and the operator's grants for the rehearsal never make it selectable, so a rehearsal cannot grant access to itself.
 - The policy is not reported. It is the application's concern, and a caller that holds the audiences can still be refused by it.
-- Only declared rehearsals that say who they are for are listed, under their declared names, in the order of their names, with their alternatives in a fixed order. A rehearsal that is not listed declares no availability: its policy alone decides, and with no policy either nobody may select it outside development.
-- `RehearsalAccess` is `null` when no rehearsal says who it is for, the same as a declaration reported before it existed.
+- Only what is said about a declared rehearsal is reported, with the alternatives in a fixed order. A rehearsal whose `Availability` is empty declares no availability for selection: its policy alone decides, and with no policy either nobody may select it outside development. An empty `OverridesAvailability` says the same about overriding.

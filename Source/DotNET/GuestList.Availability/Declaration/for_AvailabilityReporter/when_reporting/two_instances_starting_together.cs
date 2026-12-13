@@ -7,7 +7,7 @@ using Cratis.Showrunner.GuestList.Availability.Declaration.for_AvailabilityRepor
 namespace Cratis.Showrunner.GuestList.Availability.Declaration.for_AvailabilityReporter.when_reporting;
 
 /// <summary>
-/// Two instances of the product start together with the same model: the operator is told once.
+/// Two instances of the product start together with the same model: the operator is told each fact once.
 /// </summary>
 public class two_instances_starting_together : a_product_reporting
 {
@@ -17,6 +17,6 @@ public class two_instances_starting_together : a_product_reporting
         await ReadReported();
     }
 
-    [Fact] void should_have_reported_once() => _reported.Count.ShouldEqual(1);
+    [Fact] void should_report_each_fact_once() => _reported.Count.ShouldEqual(3);
 }
 #endif

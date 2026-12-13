@@ -63,18 +63,18 @@ A rehearsal name starts with a letter and holds letters, digits and hyphens, up 
 | Read model | Query | Returns |
 | --- | --- | --- |
 | `ProductGuestList` | `ForProduct(product)` | every grant held for the product, observable |
-| `ProductParts` | `ForProduct(product)` | every part of the application the product last reported in each environment, to pick a part to suspend from, observable |
+| `ProductParts` | `ForProduct(product)` | every part of the application the product has in each environment, as it reported them, to pick a part to suspend from, observable |
 | `ProductSuspensions` | `ForProduct(product)` | the parts suspended now and the history of every suspension and resume, observable |
 | `UndeclaredAudienceGrant` | `ForProduct(product)` | the grants whose audience the product does not declare, observable; empty when no audiences are declared for the product. What the product reported for the primary environment beats `DeclaredAudiences`, which stays as the fallback for a product that has not reported |
-| `ProductAvailability` | `ForProduct(product)` | what the product last declared in each environment it reports from, and what each report changed, observable |
-| `ProductSystems` | `ForProduct(product)` | the systems the product last said call it, in each environment it reports from, with their client id, kind and name, observable |
+| `ProductAvailability` | `ForProduct(product)` | what the product declares in each environment it reports from, and what each fact it reported changed, observable |
+| `ProductSystems` | `ForProduct(product)` | the systems the product says call it, in each environment it reports from, with their client id, kind and name, observable |
 | `AudienceDelivery` | `ForProduct(product)` | for each environment, the newest decision the product told the operator it recorded, observable |
 
 The last three are built from what the product reports, see [Report what the model declares](./report-what-the-model-declares.md). Until a product reports, they hold nothing about it, and nothing is claimed.
 
 ### Systems that call a product
 
-`ProductSystems` lists the client ids an operator can pick from when granting to one system. A product reports them as `SystemsDeclared`, see [Report what the model declares](./report-what-the-model-declares.md#report-the-systems-that-call-the-product). Each report replaces the earlier list of its environment. A grant to a client id the product does not list is kept: the list says who can be picked, not who holds what. `ProductGuestList` and `UndeclaredAudienceGrant` carry `ClientId` and `Kind` for named-system grants.
+`ProductSystems` lists the client ids an operator can pick from when granting to one system. A product reports them as `SystemDeclared`, `SystemChanged` and `SystemNoLongerDeclared`, one fact per change, see [Report what the model declares](./report-what-the-model-declares.md#report-the-systems-that-call-the-product). A grant to a client id the product does not list is kept: the list says who can be picked, not who holds what. `ProductGuestList` and `UndeclaredAudienceGrant` carry `ClientId` and `Kind` for named-system grants.
 
 ## Suspend and resume a part
 

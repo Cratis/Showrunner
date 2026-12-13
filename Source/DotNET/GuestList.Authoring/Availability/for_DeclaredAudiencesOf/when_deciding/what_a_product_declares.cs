@@ -24,17 +24,10 @@ public class what_a_product_declares : Specification
         new(
             Guests.Product,
             [
-                new EnvironmentAvailability(
-                    environment,
-                    "1.0.0",
-                    DateTimeOffset.UnixEpoch,
-                    string.Empty,
-                    false,
-                    [.. audiences.Select(audience => new AudienceDeclaration(audience, string.Empty, string.Empty))],
-                    [],
-                    [],
-                    [],
-                    [])
+                EnvironmentAvailability.Nothing(environment) with
+                {
+                    Audiences = [.. audiences.Select(audience => new AudienceDeclaration(audience, string.Empty, string.Empty))]
+                }
             ],
             []);
 

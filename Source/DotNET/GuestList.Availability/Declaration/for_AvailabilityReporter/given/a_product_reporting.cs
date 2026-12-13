@@ -6,7 +6,6 @@ using System.Collections.Immutable;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.Testing.Events;
-using Cratis.Showrunner.GuestList.Contracts.Availability;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Manifest = Cratis.Arc.Availability;
@@ -26,6 +25,11 @@ public class a_product_reporting : Specification
     /// Gets a manifest that declares Plus and Preview, and a gate that opens for Plus.
     /// </summary>
     protected static Manifest.AvailabilityManifest PlusAndPreview => Declares(["Plus", "Preview"], "Billing", ["Plus"]);
+
+    /// <summary>
+    /// Gets the facts reported, oldest first.
+    /// </summary>
+    protected IReadOnlyList<object> Facts => [.. _reported.Select(@event => @event.Content)];
 
     void Establish() => _eventStore = new();
 
@@ -51,17 +55,14 @@ public class a_product_reporting : Specification
     /// Creates the reporter of a manifest, as one start of the product would.
     /// </summary>
     /// <param name="manifest">What the model declares.</param>
-    /// <param name="version">The version of the build.</param>
     /// <param name="environment">The environment reported from.</param>
-    /// <param name="rehearsals">The rehearsals the application declares; none when not given.</param>
     /// <returns>The reporter.</returns>
-    protected static AvailabilityReporter ReporterFor(Manifest.AvailabilityManifest manifest, string version = "1.0.0", string environment = "Staging", Rehearsals.IDeclaredRehearsals? rehearsals = null) =>
+    protected static AvailabilityReporter ReporterFor(Manifest.AvailabilityManifest manifest, string environment = "Staging") =>
         new(
             new Manifest.InMemoryAvailabilityManifest(manifest),
-            Options.Create(new GuestListOptions { OperatorAudience = "operator", Product = "ledger", Environment = environment, Version = version }),
+            Options.Create(new GuestListOptions { OperatorAudience = "operator", Product = "ledger", Environment = environment }),
             new Manifest.AvailabilityOptions(),
-            NullLogger<AvailabilityReporter>.Instance,
-            rehearsals);
+            NullLogger<AvailabilityReporter>.Instance);
 
     /// <summary>
     /// Reads everything the product reported.
@@ -69,12 +70,5 @@ public class a_product_reporting : Specification
     /// <returns>An awaitable task.</returns>
     protected async Task ReadReported() =>
         _reported = await _eventStore.GetEventSequence(EventSequenceId.Outbox).GetFromSequenceNumber(EventSequenceNumber.First);
-
-    /// <summary>
-    /// Gets a declaration the product reported.
-    /// </summary>
-    /// <param name="index">Which one, in the order they were reported.</param>
-    /// <returns>The declaration.</returns>
-    protected AvailabilityDeclared Declared(int index = 0) => (AvailabilityDeclared)_reported[index].Content;
 }
 #endif

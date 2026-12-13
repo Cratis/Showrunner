@@ -56,11 +56,11 @@ The chart's ClusterRole lets the operator do only this across the cluster:
 Everything else is granted by a Role in each namespace in `managedNamespaces`, and nowhere else:
 
 - ConfigMaps: get.
-- Secrets: get, create and update. It never lists, watches or deletes them.
+- Secrets: get, create, update and delete. It deletes only the Secret of the signed hop, `<name>-forwarded-identity`, when a Performance no longer sets rehearsals. It never lists or watches them.
 - Services and Deployments: get, create and update. Ingresses: also delete, only for a Performance whose lifetime ended.
 - StatefulSets: get, create and update, for Chronicle and the managed Neo4j of a Production.
 - cert-manager Issuers and Certificates, and Percona `PerconaServerMongoDB` resources: get, create and update, for Productions.
-- NetworkPolicies: get, create and update, for published Stage applications.
+- NetworkPolicies: get, create, update and delete, for published Stage applications and the egress rules of an application. A policy whose rules were removed is deleted.
 - Pod metrics (`metrics.k8s.io`): list, to report CPU and memory usage. Without metrics-server the usage is reported as not measured.
 
-The operator deletes nothing but the Ingress of an expired Performance. Everything a Performance or Production creates carries an owner reference to it, so deleting it removes them; the volumes of a Production's managed database and graph are kept.
+The operator deletes nothing but the Ingress of an expired Performance, the Secret of a signed hop that is removed and a network policy that is no longer asked for. Everything a Performance or Production creates carries an owner reference to it, so deleting it removes them; the volumes of a Production's managed database and graph are kept.

@@ -72,6 +72,13 @@ public sealed class PerformanceArgs
     public SigningKeysArgs? SigningKeys { get; init; }
 
     /// <summary>
+    /// Gets whether people can select a rehearsal of the application and set availability overrides in it, or null to keep both closed.
+    /// Setting any of them also brings the signed hop: AuthProxy signs forwarded identity to the application over HTTPS on port 8443.
+    /// Without them, AuthProxy reaches the application over plain HTTP on its port.
+    /// </summary>
+    public RehearsalsArgs? Rehearsals { get; init; }
+
+    /// <summary>
     /// Gets how long the Performance runs, or null to run permanently.
     /// </summary>
     public LifetimeArgs? Lifetime { get; init; }

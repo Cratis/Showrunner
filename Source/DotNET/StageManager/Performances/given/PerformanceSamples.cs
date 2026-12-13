@@ -106,6 +106,10 @@ public static class PerformanceSamples
         ["smtp.host"] = "smtp.example.com"
     });
 
-    public static SigningKeyState Keys() => SigningKeys.Ensure(null, 0, 2);
+    public static DateTimeOffset Now { get; } = new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
+
+    public static BackendHosts Hosts(string name = "crm") => new($"apps/{name} backend authority", [$"{name}-app", $"{name}-app.apps.svc"], [$"{name}-authproxy", $"{name}-authproxy.apps.svc"]);
+
+    public static SigningKeyState Keys() => SigningKeys.Ensure(null, 0, 2, Hosts(), Now);
 }
 #endif

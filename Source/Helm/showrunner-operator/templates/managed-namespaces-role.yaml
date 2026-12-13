@@ -1,8 +1,9 @@
 {{- /*
 What the operator reads and writes for a Performance or a Production. Everything lives in the namespace of the
 resource, so it is granted by a Role in each namespace named in managedNamespaces (the release namespace when the
-list is empty) and never cluster-wide. It never lists, watches or deletes Secrets, and deletes only the Ingress of a
-Performance whose lifetime ended (owner references remove everything else a Performance or Production created).
+list is empty) and never cluster-wide. It never lists or watches Secrets, deletes only the Secret of the signed hop of a
+Performance whose rehearsals were removed, and deletes only the Ingress of a Performance whose lifetime ended and a
+network policy that is no longer asked for (owner references remove everything else a Performance or Production created).
 */}}
 {{- $namespaces := .Values.managedNamespaces | default (list .Release.Namespace) | uniq }}
 {{- range $namespace := $namespaces }}
@@ -16,17 +17,18 @@ metadata:
     {{- include "showrunner-operator.labels" $ | nindent 4 }}
 rules:
   # The Secrets it reads (passphrase, Chronicle connection, database and sink connections, certificates) and writes
-  # (resolved environment, signing keys, Chronicle credentials and connection, graph password).
+  # (resolved environment, signing keys, Chronicle credentials and connection, graph password). It deletes the Secret
+  # of the signed hop when a Performance no longer sets rehearsals, so no key of a hop that is gone is left behind.
   - apiGroups: [""]
     resources: ["secrets"]
-    verbs: ["get", "create", "update"]
+    verbs: ["get", "create", "update", "delete"]
   # The environment files, legal terms and packages a Performance names, and the configuration and bootstrap script of a
   # managed Vault, which it writes.
   - apiGroups: [""]
     resources: ["configmaps"]
     verbs: ["get", "create", "update"]
   # The helper next to every node of a managed Vault runs as a ServiceAccount of its own, with a Role that only reads and
-  # creates Secrets. The operator already holds those two verbs on Secrets here, so granting them is no escalation.
+  # creates Secrets. The operator already holds both verbs on Secrets here, so granting them is no escalation.
   - apiGroups: [""]
     resources: ["serviceaccounts"]
     verbs: ["get", "create", "update"]

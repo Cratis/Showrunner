@@ -61,17 +61,19 @@ public class PerformanceReconciler(IClusterResources cluster, PerformancePrepara
         var spec = performance.Spec;
 
         var stored = SigningKeyState.Deserialize(await cluster.GetSecretValueAsync(@namespace, names.SigningKeysSecret, SigningKeyState.SecretKey, cancellationToken));
-        var keys = SigningKeys.Ensure(stored, spec.SigningKeys.Rotation, spec.SigningKeys.RetainPrevious);
-        if (stored is null || !string.Equals(stored.Serialize(), keys.Serialize(), StringComparison.Ordinal))
-        {
-            var secret = SecretFactory.Create(performance, names.SigningKeysSecret, "signing-keys", new Dictionary<string, string> { [SigningKeyState.SecretKey] = keys.Serialize() });
-            await cluster.ApplyAsync(secret, cancellationToken);
-        }
+        var signedHop = ForwardedIdentityContract.IsSigned(spec) ? BackendHosts.For(performance) : null;
+        var keys = SigningKeys.Ensure(stored, spec.SigningKeys.Rotation, spec.SigningKeys.RetainPrevious, signedHop, time.GetUtcNow());
+
+        // A hop that is no longer signed keeps its material in the stored state until its shared Secret is deleted, so a delete that fails is tried again and no key is left behind.
+        var retiring = stored?.ForwardedIdentity is not null && keys.ForwardedIdentity is null;
+        var kept = retiring ? keys with { ForwardedIdentity = stored!.ForwardedIdentity } : keys;
+        await StoreSigningKeysAsync(performance, names, stored, kept, cancellationToken);
 
         performance.Status.SigningKeys = new()
         {
             InvitationKeyId = keys.Invitation.Current.KeyId,
             AttestationKeyId = keys.Attestation.Current.KeyId,
+            ForwardedIdentityKeyId = keys.ForwardedIdentity?.Current.KeyId ?? string.Empty,
             ObservedRotation = keys.Rotation,
             PinnedPreviousKeys = keys.Invitation.Previous.Count + keys.Attestation.Previous.Count
         };
@@ -120,6 +122,9 @@ public class PerformanceReconciler(IClusterResources cluster, PerformancePrepara
             await cluster.ApplyAsync(desired.Ingress, cancellationToken);
         }
 
+        // The workloads already run on the plain hop with the lock closed, so a Secret that cannot be deleted leaves nothing open.
+        var retired = !retiring || await RetireSignedHopAsync(performance, names, kept, keys, status, cancellationToken);
+
         var allReady = true;
         var applicationReady = false;
         foreach (var deployment in desired.Deployments)
@@ -143,7 +148,37 @@ public class PerformanceReconciler(IClusterResources cluster, PerformancePrepara
                 held ? $"Version {target.Version} failed and version {published.Release.Version} keeps running." : $"Version {target.Version} is the version asked for.");
         }
 
-        status.Applied(allReady);
+        status.Applied(allReady && retired);
+    }
+
+    async Task StoreSigningKeysAsync(Performance performance, PerformanceNames names, SigningKeyState? stored, SigningKeyState keys, CancellationToken cancellationToken)
+    {
+        if (stored is not null && string.Equals(stored.Serialize(), keys.Serialize(), StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var secret = SecretFactory.Create(performance, names.SigningKeysSecret, "signing-keys", new Dictionary<string, string> { [SigningKeyState.SecretKey] = keys.Serialize() });
+        await cluster.ApplyAsync(secret, cancellationToken);
+    }
+
+    async Task<bool> RetireSignedHopAsync(Performance performance, PerformanceNames names, SigningKeyState kept, SigningKeyState keys, PerformanceStatusBuilder status, CancellationToken cancellationToken)
+    {
+        var @namespace = performance.Metadata.NamespaceProperty;
+        try
+        {
+            await cluster.DeleteAsync<V1Secret>(@namespace, names.ForwardedIdentitySecret, cancellationToken);
+        }
+        catch (k8s.Autorest.HttpOperationException exception)
+        {
+            logger.SignedHopSecretNotDeleted(@namespace, performance.Metadata.Name, exception.Response?.StatusCode);
+            status.Set("SignedHopRemoved", false, "SecretNotDeleted", $"The hop to the application is plain and the rehearsal lock is closed, but the Secret {names.ForwardedIdentitySecret} could not be deleted. Its key is kept until it is.");
+            return false;
+        }
+
+        await StoreSigningKeysAsync(performance, names, kept, keys, cancellationToken);
+        status.Set("SignedHopRemoved", true, "SecretDeleted", $"The Secret {names.ForwardedIdentitySecret} is deleted and its key is forgotten.");
+        return true;
     }
 
     async Task ExpireAsync(Performance performance, PerformanceStatusBuilder status, CancellationToken cancellationToken)

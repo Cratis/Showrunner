@@ -14,6 +14,9 @@ public static partial class PerformanceLogMessages
     [LoggerMessage(LogLevel.Information, "Performance {Namespace}/{Performance} is {Phase}")]
     internal static partial void PerformancePhase(this ILogger logger, string @namespace, string performance, PerformancePhase phase);
 
+    [LoggerMessage(LogLevel.Warning, "The Secret of the signed hop of Performance {Namespace}/{Performance} could not be deleted ({StatusCode}); its key is kept until it is")]
+    internal static partial void SignedHopSecretNotDeleted(this ILogger logger, string @namespace, string performance, System.Net.HttpStatusCode? statusCode);
+
     [LoggerMessage(LogLevel.Error, "Reconciling Performance {Namespace}/{Performance} failed")]
     internal static partial void ReconciliationFailed(this ILogger logger, string @namespace, string performance, Exception exception);
 }

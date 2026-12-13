@@ -61,7 +61,7 @@ public class PerformanceReconciler(IClusterResources cluster, PerformancePrepara
         var spec = performance.Spec;
 
         var stored = SigningKeyState.Deserialize(await cluster.GetSecretValueAsync(@namespace, names.SigningKeysSecret, SigningKeyState.SecretKey, cancellationToken));
-        var keys = SigningKeys.Ensure(stored, spec.SigningKeys.Rotation, spec.SigningKeys.RetainPrevious);
+        var keys = SigningKeys.Ensure(stored, spec.SigningKeys.Rotation, spec.SigningKeys.RetainPrevious, BackendHosts.For(performance), time.GetUtcNow());
         if (stored is null || !string.Equals(stored.Serialize(), keys.Serialize(), StringComparison.Ordinal))
         {
             var secret = SecretFactory.Create(performance, names.SigningKeysSecret, "signing-keys", new Dictionary<string, string> { [SigningKeyState.SecretKey] = keys.Serialize() });
@@ -72,6 +72,7 @@ public class PerformanceReconciler(IClusterResources cluster, PerformancePrepara
         {
             InvitationKeyId = keys.Invitation.Current.KeyId,
             AttestationKeyId = keys.Attestation.Current.KeyId,
+            ForwardedIdentityKeyId = keys.ForwardedIdentity.Current.KeyId,
             ObservedRotation = keys.Rotation,
             PinnedPreviousKeys = keys.Invitation.Previous.Count + keys.Attestation.Previous.Count
         };

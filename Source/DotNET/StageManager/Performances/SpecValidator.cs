@@ -29,6 +29,7 @@ public static partial class SpecValidator
         ValidateLifetime(spec, problems);
         ValidateIngress(spec, problems);
         AuthProxyValidator.Validate(spec, problems);
+        RehearsalsValidator.Validate(spec, problems);
         AnteBrandingValidator.Validate(spec.Onboarding, problems);
         if (!GatewayMode.IsGateway(spec))
         {

@@ -79,6 +79,7 @@ public sealed class Performance : ComponentResource
             .Put("onboarding", args.Onboarding?.ToSpec(context))
             .Put("ingress", args.Ingress?.ToSpec())
             .Put("signingKeys", args.SigningKeys?.ToSpec())
+            .Put("rehearsals", args.Rehearsals?.ToSpec(context))
             .Put("lifetime", args.Lifetime?.ToSpec());
 
         // What the settings refer to has to exist before the operator reads it.

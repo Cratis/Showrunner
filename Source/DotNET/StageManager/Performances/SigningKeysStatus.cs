@@ -21,6 +21,12 @@ public class SigningKeysStatus
     public string AttestationKeyId { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the id of the key AuthProxy signs forwarded identity to the application with.
+    /// </summary>
+    [Description("The id of the key AuthProxy signs forwarded identity to the application with.")]
+    public string ForwardedIdentityKeyId { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the rotation counter that was last applied.
     /// </summary>
     [Description("The rotation counter that was last applied.")]

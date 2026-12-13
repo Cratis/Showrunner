@@ -4,17 +4,17 @@
 namespace Cratis.Showrunner.GuestList.Availability.Declaration;
 
 /// <summary>
-/// What reporting the declaration of a product came to.
+/// What reporting what a product declares came to.
 /// </summary>
 public enum AvailabilityReport
 {
     /// <summary>
-    /// The declaration was reported to the operator.
+    /// What changed since the product last reported was reported to the operator.
     /// </summary>
     Reported = 0,
 
     /// <summary>
-    /// The operator already has this declaration, so nothing was reported.
+    /// The operator already has what the product declares, so nothing was reported.
     /// </summary>
     Unchanged = 1,
 

@@ -14,8 +14,8 @@ public class GuestListAuthoringOptions
     /// Gets or sets, for each product, the audiences its application declares: what the operator knows of a product's model.
     /// It is what the undeclared grants report compares the grants of the product with. A product that is not in the
     /// dictionary has declared nothing the operator knows of, so nothing is reported as undeclared for it.
-    /// A declaration the product reported itself (<c>AvailabilityDeclared</c>) takes precedence over what is configured here,
-    /// which stays as the fallback for a product that has not reported.
+    /// The audiences the product reported itself (<c>AudienceDeclared</c> and what follows it) take precedence over what is
+    /// configured here, which stays as the fallback for a product that has not reported.
     /// </summary>
     public IDictionary<Product, IEnumerable<AudienceName>> DeclaredAudiences { get; set; } = new Dictionary<Product, IEnumerable<AudienceName>>();
 

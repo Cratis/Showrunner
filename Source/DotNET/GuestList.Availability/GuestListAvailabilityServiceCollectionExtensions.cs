@@ -7,7 +7,6 @@ using Cratis.Arc.Availability.Suspensions;
 using Cratis.Showrunner.GuestList;
 using Cratis.Showrunner.GuestList.Availability;
 using Cratis.Showrunner.GuestList.Availability.Declaration;
-using Cratis.Showrunner.GuestList.Availability.Parts;
 using Cratis.Showrunner.GuestList.Availability.Rehearsals;
 using Cratis.Showrunner.GuestList.Availability.Systems;
 using Cratis.Showrunner.GuestList.Contracts.Availability;
@@ -17,12 +16,12 @@ using Microsoft.Extensions.Options;
 namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
-/// Extension methods for feeding the Choreography availability engine from GuestList.
+/// Extension methods for feeding the Arc availability engine from GuestList.
 /// </summary>
 public static class GuestListAvailabilityServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the Choreography availability engine and feeds it the audiences GuestList recorded: an
+    /// Adds the Arc availability engine and feeds it the audiences GuestList recorded: an
     /// <see cref="IAudienceSource"/> over the local read models, a watcher that tells open sessions when a grant changes,
     /// and the audience lag metric. Call <c>AddGuestList</c> as well; this adds nothing to a host that does not call it.
     /// </summary>
@@ -63,8 +62,6 @@ public static class GuestListAvailabilityServiceCollectionExtensions
         services.TryAddSingleton<AvailabilityReporter>();
         services.TryAddSingleton<IKnownSystems, InMemoryKnownSystems>();
         services.TryAddSingleton<IDeclaredRehearsals, InMemoryDeclaredRehearsals>();
-        services.TryAddSingleton<SystemsReporter>();
-        services.TryAddSingleton<PartsReporter>();
         services.AddHostedService<AvailabilityReportingService>();
         return services;
     }

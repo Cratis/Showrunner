@@ -27,7 +27,7 @@ public class while_chronicle_is_down : a_product_reporting
             .GetEventStore(Arg.Any<EventStoreName>(), Arg.Any<EventStoreNamespaceName?>())
             .Returns(_ => ++_attempts <= 2 ? Task.FromException<IEventStore>(new InvalidOperationException("Chronicle is down")) : Task.FromResult<IEventStore>(_eventStore));
 
-        var options = Options.Create(new GuestListOptions { OperatorAudience = "operator", Product = "ledger", Environment = "Staging", Version = "1.0.0", RetryInterval = TimeSpan.FromMilliseconds(10) });
+        var options = Options.Create(new GuestListOptions { OperatorAudience = "operator", Product = "ledger", Environment = "Staging", RetryInterval = TimeSpan.FromMilliseconds(10) });
         _service = new(
             client,
             Options.Create(new ChronicleClientOptions { EventStore = "Ledger" }),
@@ -56,6 +56,6 @@ public class while_chronicle_is_down : a_product_reporting
 
     [Fact] void should_not_hold_the_host_back() => _startedPromptly.ShouldBeTrue();
     [Fact] void should_try_again_until_chronicle_answers() => _attempts.ShouldEqual(3);
-    [Fact] void should_report_once_chronicle_answers() => _reported.Count.ShouldEqual(1);
+    [Fact] void should_report_what_the_product_declares_once_chronicle_answers() => _reported.Count.ShouldEqual(3);
 }
 #endif

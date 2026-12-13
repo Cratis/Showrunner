@@ -44,12 +44,6 @@ public class GuestListOptions
     public EnvironmentName Environment { get; set; } = EnvironmentName.NotSet;
 
     /// <summary>
-    /// Gets or sets the version the product reports its declaration under. When not set, it is the informational version
-    /// of the application's entry assembly.
-    /// </summary>
-    public ModelVersion Version { get; set; } = ModelVersion.NotSet;
-
-    /// <summary>
     /// Gets or sets the audience of the operator the product reports to, when the operator listens for its own. When not
     /// set, what the product reports is addressed to nobody in particular.
     /// </summary>

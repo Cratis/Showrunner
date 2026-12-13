@@ -5,6 +5,7 @@ namespace Cratis.Showrunner.StageManager.Performances;
 
 /// <summary>
 /// Whether people can select a rehearsal of the application, a stage the application declares inside the same deployment, and set availability overrides in it.
+/// A rehearsal travels only over the signed hop, so setting any of these makes AuthProxy sign forwarded identity to the application over HTTPS.
 /// </summary>
 public class RehearsalsSpec
 {

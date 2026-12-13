@@ -5,6 +5,8 @@ namespace Cratis.Showrunner.StageManager.Pulumi.Performances;
 
 /// <summary>
 /// Whether people can select a rehearsal of the application and set availability overrides in it.
+/// Setting any of them brings the signed hop with it: Stage Manager generates a forwarded identity key and certificates for the Performance,
+/// AuthProxy signs forwarded identity to the application and reaches it over HTTPS on port 8443.
 /// </summary>
 public sealed class RehearsalsArgs
 {

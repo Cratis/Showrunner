@@ -16,8 +16,7 @@ public class when_nothing_optional_is_configured : Specification
     [Fact] void should_not_require_claims() => _variables.Keys.Any(key => key.Contains("RequiredClaims", StringComparison.Ordinal)).ShouldBeFalse();
     [Fact] void should_not_set_the_pages_path() => _variables.ContainsKey("Cratis__AuthProxy__PagesPath").ShouldBeFalse();
     [Fact] void should_not_set_the_key_ring_path() => _variables.ContainsKey("Cratis__AuthProxy__DataProtectionKeysPath").ShouldBeFalse();
-    [Fact] void should_keep_the_rehearsal_lock_closed() => _variables["Cratis__AuthProxy__Rehearsals__Selection__Enabled"].ShouldEqual("false");
-    [Fact] void should_not_poll_a_source_of_the_rehearsal_lock() => _variables.ContainsKey("Cratis__AuthProxy__Rehearsals__Selection__Source__Url").ShouldBeFalse();
     [Fact] void should_not_route_invitations_without_onboarding() => _variables.ContainsKey("Cratis__AuthProxy__Invite__Lobby__Backend__BaseUrl").ShouldBeFalse();
+    [Fact] void should_not_configure_rehearsals() => _variables.Keys.Any(key => key.StartsWith("Cratis__AuthProxy__Rehearsals__", StringComparison.Ordinal)).ShouldBeFalse();
 }
 #endif

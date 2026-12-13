@@ -20,6 +20,7 @@ public static class DesiredPerformanceBuilder
     /// <param name="published">What a published Stage application needs, null for any other application.</param>
     /// <param name="readSide">The read side of the named sinks and the graph of the Production, or null for none.</param>
     /// <returns>The desired state.</returns>
+    /// <exception cref="InvalidOperationException">The hop is signed but the signing keys hold no forwarded identity material.</exception>
     public static DesiredPerformance Build(Performance performance, ChronicleConnectionRef? connection, ResolvedEnvironment environment, SigningKeyState keys, PublishedInputs? published = null, ApplicationReadSide? readSide = null)
     {
         var spec = performance.Spec;
@@ -32,12 +33,13 @@ public static class DesiredPerformanceBuilder
             .Where(pair => EnvironmentKeys.IsForApplication(pair.Key))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
-        // What AuthProxy and the application share to sign and verify forwarded identity over HTTPS.
-        IReadOnlyDictionary<string, string>? shared = null;
+        // What AuthProxy and the application share to sign and verify forwarded identity over HTTPS. The signed hop comes with rehearsals.
+        SharedMaterial? shared = null;
         if (ForwardedIdentityContract.IsSigned(spec))
         {
-            shared = ForwardedIdentityContract.SecretFiles(keys.ForwardedIdentity, SystemTrust.Roots);
-            secrets.Add(SecretFactory.Create(performance, names.ForwardedIdentitySecret, "forwarded-identity", shared));
+            var material = keys.ForwardedIdentity ?? throw new InvalidOperationException($"The signing keys of '{names.Performance}' hold no forwarded identity material, which a signed hop needs.");
+            shared = new(material, ForwardedIdentityContract.SecretFiles(material, SystemTrust.Roots));
+            secrets.Add(SecretFactory.Create(performance, names.ForwardedIdentitySecret, "forwarded-identity", shared.Files));
         }
 
         // A gateway fronts a Service that already exists: there is no application to run or to hand values to.
@@ -45,7 +47,7 @@ public static class DesiredPerformanceBuilder
         {
             secrets.Add(SecretFactory.Create(performance, names.ApplicationSecret, "application", applicationFiles));
             workloads.Add(published is null
-                ? Application(performance, names, connection!, readSide ?? ApplicationReadSide.None, applicationFiles, revisionKey, shared is null ? null : new(keys.ForwardedIdentity, shared))
+                ? Application(performance, names, connection!, readSide ?? ApplicationReadSide.None, applicationFiles, revisionKey, shared)
                 : PublishedApplication(performance, names, published, applicationFiles, revisionKey));
         }
 
@@ -53,7 +55,7 @@ public static class DesiredPerformanceBuilder
         {
             var files = AuthProxyContract.SecretFiles(performance, environment, keys);
             secrets.Add(SecretFactory.Create(performance, names.AuthProxySecret, "authproxy", files));
-            workloads.Add(AuthProxy(performance, names, files, revisionKey, shared is null ? null : new(keys.ForwardedIdentity, shared)));
+            workloads.Add(AuthProxy(performance, names, files, revisionKey, shared));
         }
 
         if (spec.Onboarding.Enabled)
@@ -82,9 +84,13 @@ public static class DesiredPerformanceBuilder
         {
             ["CRATIS_ENVIRONMENT"] = spec.Environment.Name,
             ["CRATIS_SECRETS_DIRECTORY"] = ApplicationSecretsDirectory,
-            ["CRATIS_CHRONICLE_CONNECTION_STRING_FILE"] = $"{ApplicationSecretsDirectory}/{ChronicleConnectionRef.FileName}",
-            ["Cratis__Arc__Switching__AllowRehearsalSwitching"] = spec.Rehearsals.Switching ? "true" : "false"
+            ["CRATIS_CHRONICLE_CONNECTION_STRING_FILE"] = $"{ApplicationSecretsDirectory}/{ChronicleConnectionRef.FileName}"
         };
+        if (spec.Rehearsals.Switching)
+        {
+            variables["Cratis__Arc__Switching__AllowRehearsalSwitching"] = "true";
+        }
+
         foreach (var (name, value) in readSide.EnvironmentVariables)
         {
             variables[name] = value;

@@ -47,12 +47,28 @@ public static class ForwardedIdentityContract
     const string ArcIdentity = "Cratis__Arc__ForwardedIdentity__";
 
     /// <summary>
-    /// Determines whether AuthProxy signs forwarded identity to the application: always, when AuthProxy fronts an application the Performance runs. A gateway fronts a Service the operator does not configure, and a published Stage application trusts the addresses of its proxies instead.
+    /// Determines whether the hop from AuthProxy to the application can be signed: AuthProxy fronts an application the Performance runs. A gateway fronts a Service the operator does not configure, and a published Stage application trusts the addresses of its proxies instead.
+    /// </summary>
+    /// <param name="spec">The spec.</param>
+    /// <returns>True when the hop can be signed.</returns>
+    public static bool CanSign(PerformanceSpec spec) =>
+        spec.AuthProxy.Enabled && !GatewayMode.IsGateway(spec) && !PublishedStageContract.IsPublished(spec);
+
+    /// <summary>
+    /// Determines whether AuthProxy signs forwarded identity to the application: the signed hop comes with rehearsals, so only when the hop can be signed and the Performance opens rehearsal selection, polls a selection source or allows rehearsal switching. Anything else keeps the plain HTTP hop.
     /// </summary>
     /// <param name="spec">The spec.</param>
     /// <returns>True when the hop is signed.</returns>
     public static bool IsSigned(PerformanceSpec spec) =>
-        spec.AuthProxy.Enabled && !GatewayMode.IsGateway(spec) && !PublishedStageContract.IsPublished(spec);
+        CanSign(spec) && OpensRehearsals(spec.Rehearsals);
+
+    /// <summary>
+    /// Determines whether rehearsal settings ask for anything: selection, a selection source or switching.
+    /// </summary>
+    /// <param name="rehearsals">The rehearsal settings.</param>
+    /// <returns>True when any of them is set.</returns>
+    public static bool OpensRehearsals(RehearsalsSpec rehearsals) =>
+        rehearsals.Selection || rehearsals.SelectionSource is not null || rehearsals.Switching;
 
     /// <summary>
     /// Gets the audience AuthProxy signs for and the application verifies.

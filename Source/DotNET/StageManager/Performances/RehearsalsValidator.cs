@@ -16,7 +16,7 @@ public static class RehearsalsValidator
     public static void Validate(PerformanceSpec spec, ICollection<string> problems)
     {
         var rehearsals = spec.Rehearsals;
-        if ((rehearsals.Selection || rehearsals.SelectionSource is not null) && !ForwardedIdentityContract.IsSigned(spec))
+        if ((rehearsals.Selection || rehearsals.SelectionSource is not null) && !ForwardedIdentityContract.CanSign(spec))
         {
             problems.Add("rehearsals.selection and rehearsals.selectionSource need authProxy.enabled in front of an application the Performance runs, not a gateway or a published Stage application: a rehearsal is forwarded only over the signed hop to it.");
         }

@@ -4,8 +4,8 @@
 using Cratis.Arc.Availability.Audiences;
 using Cratis.Showrunner.GuestList.Availability.Rehearsals;
 using Cratis.Showrunner.GuestList.Querying;
-using ChoreographyAudience = Cratis.Arc.Availability.Audiences.AudienceName;
-using ChoreographyLevel = Cratis.Arc.Availability.Audiences.AudienceLevel;
+using EngineAudience = Cratis.Arc.Availability.Audiences.AudienceName;
+using EngineLevel = Cratis.Arc.Availability.Audiences.AudienceLevel;
 using RehearsalName = Cratis.Showrunner.GuestList.Contracts.Audiences.RehearsalName;
 using ShowrunnerAudience = Cratis.Showrunner.GuestList.Contracts.Audiences.AudienceName;
 using SystemClientId = Cratis.Showrunner.GuestList.Contracts.Audiences.SystemClientId;
@@ -57,7 +57,7 @@ public class GuestListAudienceSource(IGuestList guestList, AudienceChangeFeed ch
     public async ValueTask<IReadOnlyCollection<AudienceGrant>> GetGrants(AudienceSubject subject, SystemClientId client, CancellationToken cancellationToken = default)
     {
         List<AudienceGrant> grants = [];
-        grants.AddRange(Tag(await guestList.ForSystemCaller(client, cancellationToken), ChoreographyLevel.System));
+        grants.AddRange(Tag(await guestList.ForSystemCaller(client, cancellationToken), EngineLevel.System));
 
         var rehearsal = _rehearsals.Of(subject);
         if (_rehearsals.Level is { } rehearsalLevel && rehearsal != RehearsalName.NotSet)
@@ -71,11 +71,11 @@ public class GuestListAudienceSource(IGuestList guestList, AudienceChangeFeed ch
         }
 
         var tenant = new TenantId(subject.Tenant);
-        grants.AddRange(Tag(await guestList.ForTenant(tenant, cancellationToken), ChoreographyLevel.Tenant));
+        grants.AddRange(Tag(await guestList.ForTenant(tenant, cancellationToken), EngineLevel.Tenant));
 
         if (!string.IsNullOrWhiteSpace(subject.User))
         {
-            grants.AddRange(Tag(await guestList.ForUser(tenant, new UserId(subject.User), cancellationToken), ChoreographyLevel.User));
+            grants.AddRange(Tag(await guestList.ForUser(tenant, new UserId(subject.User), cancellationToken), EngineLevel.User));
         }
 
         return grants;
@@ -87,6 +87,6 @@ public class GuestListAudienceSource(IGuestList guestList, AudienceChangeFeed ch
     static SystemClientId ClientOf(AudienceSubject subject) =>
         subject.IsSystem && !string.IsNullOrWhiteSpace(subject.SystemClientId) ? new SystemClientId(subject.SystemClientId) : SystemClientId.NotSet;
 
-    static IEnumerable<AudienceGrant> Tag(IEnumerable<ShowrunnerAudience> audiences, ChoreographyLevel level) =>
-        audiences.Select(audience => new AudienceGrant(new ChoreographyAudience(audience.Value), level));
+    static IEnumerable<AudienceGrant> Tag(IEnumerable<ShowrunnerAudience> audiences, EngineLevel level) =>
+        audiences.Select(audience => new AudienceGrant(new EngineAudience(audience.Value), level));
 }

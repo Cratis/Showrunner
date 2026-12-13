@@ -5,12 +5,12 @@ using Cratis.Arc.Availability.Audiences;
 using Cratis.Showrunner.GuestList.Authoring.Decisions;
 using Cratis.Showrunner.GuestList.Integration.given;
 using Cratis.Showrunner.Usher.Integration.given;
-using ChoreographyAudienceLevel = Cratis.Arc.Availability.Audiences.AudienceLevel;
+using EngineAudienceLevel = Cratis.Arc.Availability.Audiences.AudienceLevel;
 
 namespace Cratis.Showrunner.GuestList.Integration.for_GuestList.when_an_operator_and_a_product_talk;
 
 /// <summary>
-/// A product that hands its audiences to the Choreography availability engine. An operator grants audiences in its own event
+/// A product that hands its audiences to the Arc availability engine. An operator grants audiences in its own event
 /// store; the product records them locally and the engine resolves them, tells an open session when one changes, carries the
 /// grant for an audience the application does not declare, and keeps answering what it last knew when the operator is gone.
 /// </summary>
@@ -95,7 +95,7 @@ public class about_availability : Specification
     [Fact] void should_union_the_tenants_the_users_and_the_systems_audiences() => _initially.Matching.Select(_ => _.Value).ShouldContainOnly("Plus", "Preview", "Internal");
     [Fact] void should_carry_the_grant_the_application_does_not_declare() => _initially.Undeclared.Select(_ => _.Audience.Value).ShouldContainOnly("Retired");
     [Fact] void should_never_match_the_undeclared_grant() => _initially.Holds("Retired").ShouldBeFalse();
-    [Fact] void should_tell_an_open_session_that_the_tenant_changed() => _heard.ShouldContain(new AudienceChange(ChoreographyAudienceLevel.Tenant, _tenantId.Value));
+    [Fact] void should_tell_an_open_session_that_the_tenant_changed() => _heard.ShouldContain(new AudienceChange(EngineAudienceLevel.Tenant, _tenantId.Value));
     [Fact] void should_resolve_the_audience_granted_after_the_session_opened() => _afterTheChange.Holds("Gold").ShouldBeTrue();
     [Fact] void should_keep_answering_what_it_last_knew_when_the_operator_is_gone() => _afterTheOperatorWasGone.Matching.Select(_ => _.Value).ShouldContainOnly("Plus", "Preview", "Internal", "Gold");
 }

@@ -404,6 +404,41 @@
           "title": "RehearsalDeclaration"
         },
         "default": null
+      },
+      "rehearsalAccess": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "rehearsal": {
+              "type": "string"
+            },
+            "availability": {
+              "type": "array",
+              "items": {
+                "$ref": "#/properties/availabilities/items/properties/alternatives/items",
+                "title": "AvailabilityAlternative"
+              }
+            },
+            "overridesAvailability": {
+              "type": "array",
+              "items": {
+                "$ref": "#/properties/availabilities/items/properties/alternatives/items",
+                "title": "AvailabilityAlternative"
+              }
+            }
+          },
+          "required": [
+            "rehearsal",
+            "availability",
+            "overridesAvailability"
+          ],
+          "title": "RehearsalAccessDeclaration"
+        },
+        "default": null
       }
     },
     "required": [

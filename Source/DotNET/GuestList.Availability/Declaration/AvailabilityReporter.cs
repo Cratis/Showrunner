@@ -23,7 +23,7 @@ namespace Cratis.Showrunner.GuestList.Availability.Declaration;
 /// <param name="options">The <see cref="GuestListOptions"/>.</param>
 /// <param name="availability">The <see cref="AvailabilityOptions"/> of the engine.</param>
 /// <param name="logger">The <see cref="ILogger{AvailabilityReporter}"/>.</param>
-/// <param name="rehearsals">The rehearsals the application declares; none when not given.</param>
+/// <param name="rehearsals">The rehearsals the application declares, and who they are there for; none when not given.</param>
 [Singleton]
 public class AvailabilityReporter(IAvailabilityManifest manifest, IOptions<GuestListOptions> options, AvailabilityOptions availability, ILogger<AvailabilityReporter> logger, IDeclaredRehearsals? rehearsals = null)
 {
@@ -32,7 +32,7 @@ public class AvailabilityReporter(IAvailabilityManifest manifest, IOptions<Guest
     /// </summary>
     /// <returns>The declaration.</returns>
     public AvailabilityDeclared Declaration() =>
-        AvailabilityDeclarations.From(manifest.Current, options.Value.Product, Environment(), Version(), availability.GrantAllDeclaredAudiences, rehearsals?.Current);
+        AvailabilityDeclarations.From(manifest.Current, options.Value.Product, Environment(), Version(), availability.GrantAllDeclaredAudiences, rehearsals?.Current, rehearsals?.Access);
 
     /// <summary>
     /// Reports the declaration to the outbox of an event store, unless the operator already has it.

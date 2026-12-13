@@ -11,14 +11,27 @@ namespace Cratis.Showrunner.GuestList.Availability.Rehearsals;
 /// </summary>
 public class InMemoryDeclaredRehearsals : IDeclaredRehearsals
 {
-    volatile IReadOnlyCollection<RehearsalDeclaration> _current = [];
+    volatile Declared _declared = new([], []);
 
     /// <inheritdoc/>
-    public IReadOnlyCollection<RehearsalDeclaration> Current => _current;
+    public IReadOnlyCollection<RehearsalDeclaration> Current => _declared.Rehearsals;
+
+    /// <inheritdoc/>
+    public IReadOnlyCollection<RehearsalAccessDeclaration> Access => _declared.Access;
 
     /// <summary>
-    /// Replaces the rehearsals the application declares.
+    /// Replaces the rehearsals the application declares. None of them says who it is there for.
     /// </summary>
     /// <param name="rehearsals">The rehearsals.</param>
-    public void Set(IEnumerable<RehearsalDeclaration> rehearsals) => _current = [.. rehearsals];
+    public void Set(IEnumerable<RehearsalDeclaration> rehearsals) => Set(rehearsals, []);
+
+    /// <summary>
+    /// Replaces the rehearsals the application declares, and who they are there for.
+    /// </summary>
+    /// <param name="rehearsals">The rehearsals.</param>
+    /// <param name="access">Who the rehearsals are there for; a rehearsal that is not listed declares no availability.</param>
+    public void Set(IEnumerable<RehearsalDeclaration> rehearsals, IEnumerable<RehearsalAccessDeclaration> access) =>
+        _declared = new([.. rehearsals], [.. access]);
+
+    sealed record Declared(IReadOnlyCollection<RehearsalDeclaration> Rehearsals, IReadOnlyCollection<RehearsalAccessDeclaration> Access);
 }

@@ -8,6 +8,8 @@
   href: feed-the-availability-engine.md
 - name: Report what the model declares
   href: report-what-the-model-declares.md
+- name: Report the roles a product declares
+  href: report-the-roles-a-product-declares.md
 - name: Grant audiences as an operator
   href: grant-audiences-as-an-operator.md
 - name: Contracts

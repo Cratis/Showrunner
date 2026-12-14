@@ -179,3 +179,16 @@ Selecting a rehearsal is gated like a command or a query: availability first, th
 - Audiences count as they do in production: tenant, user and system grants. A rehearsal's own preset and the operator's grants for the rehearsal never make it selectable, so a rehearsal cannot grant access to itself.
 - The policy is not reported. It is the application's concern, and a caller that holds the audiences can still be refused by it.
 - Only what is said about a declared rehearsal is reported, with the alternatives in a fixed order. A rehearsal whose `Availability` is empty declares no availability for selection: its policy alone decides, and with no policy either nobody may select it outside development. An empty `OverridesAvailability` says the same about overriding.
+
+## Role events
+
+The product also publishes what roles it declares, from the same outbox and under its own name, so these arrive in order with the other facts it reports. All types are in `Cratis.Showrunner.GuestList.Contracts.Roles`. Every event is generation 1 and starts with `Product` and `Environment: EnvironmentName`; the table lists the fields that follow.
+
+| Event | Fields after `Product` and `Environment` | Identified by |
+| --- | --- | --- |
+| `RoleDeclared`, `RoleChanged` | `Name: RoleName`; `Description`; `Carries: RoleName[]`; `OperatorOnly` | `Name` |
+| `RoleNoLongerDeclared` | `Name: RoleName` | `Name` |
+| `OperationRolesDeclared`, `OperationRolesChanged` | `Kind` (`Command` or `Query`); `Name`; `Roles: RoleName[]`; `Policies: string[]`; `Scopes: string[]`; `AllowsAnonymous` | `Kind` and `Name` |
+| `OperationRolesNoLongerDeclared` | `Kind`; `Name` | `Kind` and `Name` |
+
+A `Declared` fact says something is new, a `Changed` fact that something already declared is declared differently, and a `NoLongerDeclared` fact that it is gone. Each is compared on its own. Role names are case-sensitive, every list is in ordinal order, no field is ever null, and a role that is not the product's own, such as a role of Cratis Identity, is named in `Carries` like any other. How the product reports them is in [Report the roles a product declares](./report-the-roles-a-product-declares.md).

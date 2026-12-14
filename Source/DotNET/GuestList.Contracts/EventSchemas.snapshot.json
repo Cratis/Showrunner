@@ -1268,6 +1268,218 @@
     ],
     "title": "SystemNoLongerDeclared"
   },
+  "OperationRolesChanged:1": {
+    "type": "object",
+    "properties": {
+      "product": {
+        "type": "string"
+      },
+      "environment": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "policies": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "allowsAnonymous": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "product",
+      "environment",
+      "kind",
+      "name",
+      "roles",
+      "policies",
+      "scopes",
+      "allowsAnonymous"
+    ],
+    "title": "OperationRolesChanged"
+  },
+  "OperationRolesDeclared:1": {
+    "type": "object",
+    "properties": {
+      "product": {
+        "type": "string"
+      },
+      "environment": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "policies": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "allowsAnonymous": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "product",
+      "environment",
+      "kind",
+      "name",
+      "roles",
+      "policies",
+      "scopes",
+      "allowsAnonymous"
+    ],
+    "title": "OperationRolesDeclared"
+  },
+  "OperationRolesNoLongerDeclared:1": {
+    "type": "object",
+    "properties": {
+      "product": {
+        "type": "string"
+      },
+      "environment": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "product",
+      "environment",
+      "kind",
+      "name"
+    ],
+    "title": "OperationRolesNoLongerDeclared"
+  },
+  "RoleChanged:1": {
+    "type": "object",
+    "properties": {
+      "product": {
+        "type": "string"
+      },
+      "environment": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "carries": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "operatorOnly": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "product",
+      "environment",
+      "name",
+      "description",
+      "carries",
+      "operatorOnly"
+    ],
+    "title": "RoleChanged"
+  },
+  "RoleDeclared:1": {
+    "type": "object",
+    "properties": {
+      "product": {
+        "type": "string"
+      },
+      "environment": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "carries": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "operatorOnly": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "product",
+      "environment",
+      "name",
+      "description",
+      "carries",
+      "operatorOnly"
+    ],
+    "title": "RoleDeclared"
+  },
+  "RoleNoLongerDeclared:1": {
+    "type": "object",
+    "properties": {
+      "product": {
+        "type": "string"
+      },
+      "environment": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "product",
+      "environment",
+      "name"
+    ],
+    "title": "RoleNoLongerDeclared"
+  },
   "PartResumed:1": {
     "type": "object",
     "properties": {

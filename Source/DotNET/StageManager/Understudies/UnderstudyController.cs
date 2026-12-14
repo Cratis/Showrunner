@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using Cratis.Showrunner.StageManager.Understudies.Stagedoor;
+using Cratis.Showrunner.StageManager.Understudies.Recovery;
 
 namespace Cratis.Showrunner.StageManager.Understudies;
 
@@ -12,7 +12,7 @@ namespace Cratis.Showrunner.StageManager.Understudies;
 /// <param name="reconciler">The reconciler.</param>
 /// <param name="recoveryCertificate">Keeps the recovery certificate Secret up to date.</param>
 /// <param name="logger">The logger.</param>
-public class UnderstudyController(UnderstudyReconciler reconciler, StagedoorRecoveryCertificate recoveryCertificate, ILogger<UnderstudyController> logger) : IEntityController<Understudy>
+public class UnderstudyController(UnderstudyReconciler reconciler, RecoveryCertificate recoveryCertificate, ILogger<UnderstudyController> logger) : IEntityController<Understudy>
 {
     static readonly TimeSpan _whileBlocked = TimeSpan.FromMinutes(1);
     static readonly TimeSpan _whenScheduled = TimeSpan.FromMinutes(5);

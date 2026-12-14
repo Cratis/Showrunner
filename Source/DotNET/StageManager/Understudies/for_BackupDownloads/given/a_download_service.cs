@@ -71,6 +71,11 @@ public abstract class a_download_service : an_understudy_reconciliation
     {
         public List<PendingDownload> Pending { get; } = [];
 
+        public string? Certificate { get; set; }
+
+        public Task<string?> ReadRecoveryCertificateAsync(string connectionString, string eventStore, string @namespace, string inboxSequence, string production, CancellationToken cancellationToken) =>
+            Task.FromResult(Certificate);
+
         public Task<IReadOnlyList<PendingDownload>> ReadAsync(string connectionString, string eventStore, string @namespace, string inboxSequence, long after, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<PendingDownload>>([.. Pending.Where(pending => pending.Sequence > after)]);
     }

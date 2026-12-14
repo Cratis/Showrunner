@@ -47,10 +47,10 @@ public class UnderstudyKeys
     public ProductionSecretReference CertificateSecret { get; set; } = new();
 
     /// <summary>
-    /// Gets or sets a value indicating whether the certificate is the recovery certificate Cratis Direct holds for this environment.
+    /// Gets or sets a value indicating whether the certificate is the recovery certificate the operator holds for this environment.
     /// </summary>
-    [Description("When true, the public certificate the keys are encrypted to is fetched from Cratis Direct through the Stagedoor link and kept in the certificate Secret, which is created when it names no Secret already. Cratis Direct then holds the private key in escrow. Needs reporting.stagedoor.")]
-    public bool CertificateFromStagedoor { get; set; }
+    [Description("When true, the public certificate the keys are encrypted to is published by Cratis Direct to the Chronicle it is connected to and kept in the certificate Secret, which is created when it names no Secret already. Cratis Direct then holds the private key in escrow. Needs reporting.inboxSequence.")]
+    public bool CertificateFromOperator { get; set; }
 
     /// <summary>
     /// Gets or sets the Secret that holds the token the Vault is read with.

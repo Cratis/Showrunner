@@ -109,6 +109,22 @@
     ],
     "title": "BackupFilesListed"
   },
+  "RecoveryCertificatePublished:1": {
+    "type": "object",
+    "properties": {
+      "production": {
+        "type": "string"
+      },
+      "certificate": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "production",
+      "certificate"
+    ],
+    "title": "RecoveryCertificatePublished"
+  },
   "UnderstudyBackupTaken:1": {
     "type": "object",
     "properties": {

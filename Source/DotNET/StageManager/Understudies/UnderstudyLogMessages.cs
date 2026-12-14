@@ -65,22 +65,10 @@ public static partial class UnderstudyLogMessages
     [LoggerMessage(LogLevel.Warning, "A pass over the requests for files failed ({Type})")]
     internal static partial void DownloadPassFailed(this ILogger logger, string type);
 
-    [LoggerMessage(LogLevel.Information, "The Understudy {Understudy} enrolled with Stagedoor: {Outcome}")]
-    internal static partial void StagedoorEnrollment(this ILogger logger, string understudy, string outcome);
-
-    [LoggerMessage(LogLevel.Information, "The Understudy {Understudy} renewed its Stagedoor identity: {Outcome}")]
-    internal static partial void StagedoorRenewal(this ILogger logger, string understudy, string outcome);
-
-    [LoggerMessage(LogLevel.Warning, "The Understudy {Understudy} could not reach Stagedoor ({Type})")]
-    internal static partial void StagedoorUnreachable(this ILogger logger, string understudy, string type);
-
-    [LoggerMessage(LogLevel.Warning, "Refused the request {Request} from Stagedoor: no backup of this Understudy lists that file")]
-    internal static partial void StagedoorRequestRefused(this ILogger logger, string request);
-
-    [LoggerMessage(LogLevel.Information, "Kept the recovery certificate Cratis Direct holds for the Understudy {Understudy}")]
+    [LoggerMessage(LogLevel.Information, "Kept the recovery certificate the operator published for the Understudy {Understudy}")]
     internal static partial void RecoveryCertificateKept(this ILogger logger, string understudy);
 
-    [LoggerMessage(LogLevel.Warning, "Could not take the recovery certificate of the Understudy {Understudy} from Cratis Direct ({Type})")]
+    [LoggerMessage(LogLevel.Warning, "Could not take the recovery certificate of the Understudy {Understudy} from the operator ({Type})")]
     internal static partial void RecoveryCertificateFailed(this ILogger logger, string understudy, string type);
 
     [LoggerMessage(LogLevel.Information, "Took the Vault snapshot of {Production}")]

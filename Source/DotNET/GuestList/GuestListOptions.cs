@@ -44,8 +44,9 @@ public class GuestListOptions
     public EnvironmentName Environment { get; set; } = EnvironmentName.NotSet;
 
     /// <summary>
-    /// Gets or sets the audience of the operator the product reports to, when the operator listens for its own. When not
-    /// set, what the product reports is addressed to nobody in particular.
+    /// Gets or sets the audience of the operator the product reports to. Required: every report, such as the roles the product
+    /// declares and its decisions, is addressed to it, and Chronicle refuses to append those facts without an audience.
+    /// <c>AddGuestList</c> validates it when the host starts and names this option when it is missing.
     /// </summary>
     public string? OperatorAudience { get; set; }
 

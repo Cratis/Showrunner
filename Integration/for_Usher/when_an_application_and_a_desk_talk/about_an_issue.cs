@@ -46,6 +46,8 @@ public class about_an_issue : Specification
     AppendedEvent _shippedFix;
     IReadOnlyList<AppendedEvent> _unknownIssueEvents;
     IReadOnlyList<AppendedEvent> _receivedByDesk;
+    IReadOnlyList<AppendedEvent> _publishedByApplication;
+    string _duplicatesPublishedByApplication;
     IReadOnlyList<AppendedEvent> _defaultNamespaceEvents;
 
     async Task Because()
@@ -90,8 +92,19 @@ public class about_an_issue : Specification
 
         _unknownIssueEvents = await tenant.EventLog.GetFromSequenceNumber(EventSequenceNumber.First, _unknownIssueId);
         _receivedByDesk = await _desk.ReceivedFrom(_application.Name, _tenant, _issueId);
+        _publishedByApplication = await (await _application.In(_tenant)).GetEventSequence(EventSequenceId.Outbox)
+            .GetForEventSourceIdAndEventTypes(_issueId, Desk.FromApplication.Select(_ => _.GetEventType()));
+        _duplicatesPublishedByApplication = DescribeDuplicates(_publishedByApplication);
         _defaultNamespaceEvents = await (await _application.In(EventStoreNamespaceName.Default)).EventLog.GetFromSequenceNumber(EventSequenceNumber.First, _issueId);
     }
+
+    static string DescribeDuplicates(IReadOnlyList<AppendedEvent> received) =>
+        string.Join(
+            "; ",
+            received
+                .GroupBy(_ => _.Content.GetType())
+                .Where(_ => _.Count() > 1)
+                .Select(_ => $"{_.Key.Name} x{_.Count()} at sequence numbers [{string.Join(", ", _.Select(e => e.Context.SequenceNumber))}] with occurred [{string.Join(", ", _.Select(e => e.Context.Occurred.ToString("O")))}] and correlation ids [{string.Join(", ", _.Select(e => e.Context.CorrelationId))}]"));
 
     void Destroy()
     {
@@ -108,7 +121,13 @@ public class about_an_issue : Specification
     [Fact] void should_not_publish_the_reporter_subject_with_the_report() => JsonSerializer.Serialize(_issueReported.Content).ShouldNotContain(_reporterSubject.Value);
     [Fact] void should_publish_who_the_reporter_is_once_shared() => ((IssueAttributedToReporter)_attributed.Content).Reporter.ShouldEqual(_reporter);
     [Fact] void should_publish_the_grant() => ((AccessGranted)_accessGranted.Content).ValidUntil.Value.ToUnixTimeMilliseconds().ShouldEqual(_validUntil.Value.ToUnixTimeMilliseconds());
-    [Fact] void should_publish_each_fact_once() => _receivedByDesk.GroupBy(_ => _.Content.GetType()).ShouldEachConformTo(_ => _.Count() == 1);
+    [Fact] void should_publish_each_fact_once() => _duplicatesPublishedByApplication.ShouldEqual(string.Empty);
+
+    /// <summary>
+    /// Chronicle forwards the outbox into the desk inbox at least once, without an idempotency key (Cratis/Chronicle#6835;
+    /// see also Cratis/Showrunner#84), so the desk may see a published fact again; every fact must still arrive.
+    /// </summary>
+    [Fact] void should_deliver_each_published_fact_to_the_desk() => _publishedByApplication.Select(_ => _.Content.GetType()).Distinct().All(type => _receivedByDesk.Any(_ => _.Content.GetType() == type)).ShouldBeTrue();
     [Fact] void should_record_the_desk_accepting_the_issue_in_the_tenant() => _accepted.Context.Namespace.ShouldEqual(_tenant);
     [Fact] void should_keep_when_the_desk_accepted_the_issue() => _accepted.Context.Occurred.ShouldEqual(_acceptedByDesk.Context.Occurred);
     [Fact] void should_record_the_release_that_shipped_the_fix() => _shippedFix.Content.ShouldEqual(new ReleaseShippedFix("4.12.3", "Cratis/Ledger#42"));

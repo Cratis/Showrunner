@@ -38,15 +38,6 @@ public class UnderstudyReporter(IEnumerable<IUnderstudyEventSink> sinks, Underst
     }
 
     /// <summary>
-    /// Reports a backup that was taken before the destination was connected. It is the same fact, so the destination records it once; it is not a run, so it is not counted as one.
-    /// </summary>
-    /// <param name="understudy">The Understudy.</param>
-    /// <param name="entry">The backup.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A task that completes when the facts were published.</returns>
-    public Task BackupKnownAsync(Understudy understudy, CatalogEntry entry, CancellationToken cancellationToken) => PublishBackupAsync(understudy, entry, cancellationToken);
-
-    /// <summary>
     /// Reports that a backup job failed.
     /// </summary>
     /// <param name="understudy">The Understudy.</param>

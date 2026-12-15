@@ -28,6 +28,5 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Understudy.Contracts\Understudy.Contracts.csproj" />
-        <ProjectReference Include="..\Stagedoor\Stagedoor.csproj" />
     </ItemGroup>
 </Project>

@@ -33,4 +33,18 @@ public class ChronicleUnderstudyInbox : IUnderstudyInbox
                 .OrderBy(pending => pending.Sequence)
         ];
     }
+
+    /// <inheritdoc/>
+    public async Task<string?> ReadRecoveryCertificateAsync(string connectionString, string eventStore, string @namespace, string inboxSequence, string production, CancellationToken cancellationToken)
+    {
+        using var client = new ChronicleClient(new ChronicleOptions(new ChronicleConnectionString(connectionString)));
+        var store = await client.GetEventStore(eventStore, @namespace);
+        var sequence = store.GetEventSequence(new EventSequenceId(inboxSequence));
+        var type = store.EventTypes.GetEventTypeFor(typeof(RecoveryCertificatePublished));
+        var events = await sequence.GetFromSequenceNumber(EventSequenceNumber.First, filterEventTypes: [type]);
+        return events
+            .Select(appended => appended.Content)
+            .OfType<RecoveryCertificatePublished>()
+            .LastOrDefault(published => string.Equals(published.Production.Value, production, StringComparison.Ordinal))?.Certificate;
+    }
 }

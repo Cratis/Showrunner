@@ -19,4 +19,16 @@ public interface IUnderstudyInbox
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The requests.</returns>
     Task<IReadOnlyList<PendingDownload>> ReadAsync(string connectionString, string eventStore, string @namespace, string inboxSequence, long after, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads the newest recovery certificate the operator published to an inbox.
+    /// </summary>
+    /// <param name="connectionString">The connection string of the Chronicle. It carries credentials and is never logged.</param>
+    /// <param name="eventStore">The event store.</param>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="inboxSequence">The event sequence the operator's facts arrive in.</param>
+    /// <param name="production">The name of the Production the certificate must be for.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The certificate as PEM, or null when none has arrived.</returns>
+    Task<string?> ReadRecoveryCertificateAsync(string connectionString, string eventStore, string @namespace, string inboxSequence, string production, CancellationToken cancellationToken);
 }

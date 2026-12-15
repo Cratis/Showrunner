@@ -20,8 +20,8 @@ public sealed class StageManagerWatchdogArgs
     public string Interval { get; init; } = "5m";
 
     /// <summary>
-    /// Gets the checks it runs, or empty for pods, nodes, volumes and certificates. The others are <c>cronjobs</c>, <c>pbm-backups</c>,
-    /// <c>restore-drill</c>, <c>readiness</c> and <c>public-urls</c>.
+    /// Gets the checks it runs, or empty for pods, nodes, volumes and certificates. <c>public-urls</c> can be added, and needs <see cref="PublicUrls"/>.
+    /// The operator refuses any other.
     /// </summary>
     public IList<string> Checks { get; init; } = [];
 

@@ -57,9 +57,12 @@ binding="$(helm template stage-manager "$chart" --namespace stage-manager --show
 grep -A2 -E '^[[:space:]]*- kind: ServiceAccount$' <<<"$binding" | grep -E '^[[:space:]]*namespace: stage-manager$' >/dev/null \
   || fail "the RoleBinding does not bind the service account of the release namespace"
 
-# The watchdog is off by default: nothing of it is rendered, and the operator is told nothing about it.
-test "$(helm template stage-manager "$chart" --namespace stage-manager | grep -c -E 'component: watchdog|Watchdog__')" = "0" \
+# The watchdog is off by default: nothing of the job is rendered, and the operator is told nothing about it. The operator's own Role for the CronJob is
+# rendered anyway, because turning the watchdog off must not take away the right to remove what the operator created.
+test "$(helm template stage-manager "$chart" --namespace stage-manager | grep -c -E 'component: watchdog$|Watchdog__')" = "0" \
   || fail "the watchdog is rendered although it is off"
+helm template stage-manager "$chart" --namespace stage-manager | grep -q 'component: watchdog-operator' \
+  || fail "the operator has no Role for the watchdog CronJob while the watchdog is off, so it could not remove one"
 
 # When it is on, the job's service account may only read the cluster. Every verb of its ClusterRole is get or list.
 watchdog_cluster_role="$(helm template stage-manager "$chart" --namespace stage-manager --set watchdog.enabled=true --show-only templates/watchdog.yaml \

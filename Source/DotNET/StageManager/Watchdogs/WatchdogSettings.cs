@@ -17,7 +17,7 @@ namespace Cratis.Showrunner.StageManager.Watchdogs;
 /// <param name="Name">The name facts and findings carry, which says which cluster they are about.</param>
 /// <param name="Namespace">The namespace the watchdog runs in, which is the operator's own.</param>
 /// <param name="ServiceAccount">The service account the job runs as. It holds the read rights the checks need, which the chart grants.</param>
-/// <param name="Checks">The checks the job runs.</param>
+/// <param name="Checks">The checks the job runs, from <see cref="WatchdogSettings.SupportedChecks"/>.</param>
 /// <param name="PublicUrls">Public addresses the job calls.</param>
 /// <param name="Reporting">Where facts go, or <see langword="null"/> when they are not published.</param>
 /// <param name="Problems">What is wrong with the configuration. A watchdog with problems is not scheduled.</param>
@@ -53,6 +53,12 @@ public record WatchdogSettings(
     /// The checks that are run when none are configured: the ones that need nothing but read rights on the cluster.
     /// </summary>
     public static readonly IReadOnlyList<string> DefaultChecks = ["pods", "nodes", "volumes", "certificates"];
+
+    /// <summary>
+    /// Every check the operator can schedule. The others of the watchdog that runs on the runtime need settings the operator does not give the job (the
+    /// CronJobs to expect, the backup namespace, the readiness address), so a job told to run one would fail on every run; they are refused up front instead.
+    /// </summary>
+    public static readonly IReadOnlyList<string> SupportedChecks = [.. DefaultChecks, "public-urls"];
 
     /// <summary>
     /// Gets the name of the ConfigMap the job leaves its state and its report in.
@@ -98,6 +104,16 @@ public record WatchdogSettings(
 
         var resourceName = section["ResourceName"] is { Length: > 0 } configured ? configured : "showrunner-watchdog";
         var checks = Split(section["Checks"]);
+        foreach (var unsupported in checks.Where(check => !SupportedChecks.Contains(check, StringComparer.Ordinal)))
+        {
+            problems.Add($"{Section}:Checks names '{unsupported}', which the operator cannot schedule (it can schedule: {string.Join(", ", SupportedChecks)})");
+        }
+
+        if (checks.Contains("public-urls", StringComparer.Ordinal) && Split(section["PublicUrls"]).Count == 0)
+        {
+            problems.Add($"{Section}:Checks names 'public-urls', which needs {Section}:PublicUrls");
+        }
+
         return new WatchdogSettings(
             section.GetValue<bool>("Enabled"),
             interval,

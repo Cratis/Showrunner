@@ -20,7 +20,7 @@ public class when_reading_the_configuration : Specification
     {
         _nothing = Read();
         _configured = Read(("Enabled", "true"), ("Interval", "10m"), ("Checks", "pods, nodes"), ("Production", "keldakraft/chronicle"), ("EventStore", "keldakraft"));
-        _wrong = Read(("Enabled", "true"), ("Interval", "90s"), ("Production", "chronicle"));
+        _wrong = Read(("Enabled", "true"), ("Interval", "90s"), ("Production", "chronicle"), ("Checks", "pods,pbm-backups,public-urls"));
     }
 
     [Fact] void should_be_off_by_default() => _nothing.Enabled.ShouldBeFalse();
@@ -32,6 +32,9 @@ public class when_reading_the_configuration : Specification
     [Fact] void should_read_the_interval() => _configured.Interval.ShouldEqual(TimeSpan.FromMinutes(10));
     [Fact] void should_read_the_checks() => _configured.Checks.ShouldContainOnly("pods", "nodes");
     [Fact] void should_read_where_to_publish() => _configured.Reporting.ShouldEqual(new WatchdogReporting("keldakraft", "chronicle", "keldakraft", "Default", string.Empty));
+    [Fact] void should_refuse_a_check_the_job_cannot_run_without_more_settings() => _wrong.Problems.ShouldContain(problem => problem.Contains("'pbm-backups'", StringComparison.Ordinal));
+    [Fact] void should_refuse_the_public_urls_check_without_addresses() => _wrong.Problems.ShouldContain(problem => problem.Contains("PublicUrls", StringComparison.Ordinal));
+    [Fact] void should_accept_the_checks_that_need_nothing_more() => _configured.Problems.ShouldBeEmpty();
     [Fact] void should_report_an_interval_a_schedule_cannot_say() => _wrong.Problems.ShouldContain(problem => problem.Contains("Interval", StringComparison.Ordinal));
     [Fact] void should_report_a_production_that_is_not_namespace_and_name() => _wrong.Problems.ShouldContain(problem => problem.Contains("Production", StringComparison.Ordinal));
 }

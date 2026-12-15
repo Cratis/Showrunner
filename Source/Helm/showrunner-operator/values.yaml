@@ -14,6 +14,35 @@ understudy:
     # Overrides the tag. Leave empty to use the chart's appVersion.
     tag: ""
 
+# The watchdog. The operator schedules it as a CronJob in its own namespace and publishes what it finds as facts; nothing else creates it.
+# It checks what the cluster runs (pods, nodes, volumes, certificates, ...) and leaves a report that the operator reads. It runs a natively compiled
+# job, so a short interval costs next to nothing. It is off unless enabled.
+watchdog:
+  enabled: false
+  # How often it looks: whole minutes up to 59 (5m) or whole hours up to 23 (2h).
+  interval: 5m
+  # The job image. The tag defaults to the version of the chart.
+  image:
+    repository: cratis/showrunner-watchdog-job-image
+    tag: ""
+  # The name of the CronJob, its service account and the base name of its ConfigMaps.
+  resourceName: showrunner-watchdog
+  # The name its findings carry, which says which cluster they are about. Defaults to the release namespace.
+  name: ""
+  # The checks it runs. Empty means pods, nodes, volumes and certificates, which need nothing but read rights. Others: cronjobs, pbm-backups,
+  # restore-drill, readiness and public-urls. Turning on volumes grants read on nodes/proxy, which the kubelet's volume statistics need.
+  checks: []
+  # Public addresses the public-urls check calls.
+  publicUrls: []
+  # Where facts are published: the outbox of an event store of the Chronicle a Production runs. The link to the operator that the environment's
+  # one enrollment sets up carries them. Without it the watchdog still runs and leaves its report, and nothing is published.
+  reporting:
+    # The Production whose Chronicle is used, as namespace/name.
+    production: ""
+    eventStore: ""
+    namespace: Default
+    operatorAudience: ""
+
 # The Prometheus metrics of the operator (showrunner_understudy_*), served at /metrics on this port. 0 turns them off.
 # The metrics carry the Production, the type of backup and the outcome, and never a tenant or a person.
 metrics:

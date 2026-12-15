@@ -57,4 +57,36 @@ binding="$(helm template stage-manager "$chart" --namespace stage-manager --show
 grep -A2 -E '^[[:space:]]*- kind: ServiceAccount$' <<<"$binding" | grep -E '^[[:space:]]*namespace: stage-manager$' >/dev/null \
   || fail "the RoleBinding does not bind the service account of the release namespace"
 
-echo "The chart grants the operator access only in the managed namespaces."
+# The watchdog is off by default: nothing of it is rendered, and the operator is told nothing about it.
+test "$(helm template stage-manager "$chart" --namespace stage-manager | grep -c -E 'component: watchdog|Watchdog__')" = "0" \
+  || fail "the watchdog is rendered although it is off"
+
+# When it is on, the job's service account may only read the cluster. Every verb of its ClusterRole is get or list.
+watchdog_cluster_role="$(helm template stage-manager "$chart" --namespace stage-manager --set watchdog.enabled=true --show-only templates/watchdog.yaml \
+  | awk '/^kind: ClusterRole$/ { on = 1; next } /^kind:/ { on = 0 } on')"
+test -n "$watchdog_cluster_role" || fail "the watchdog renders no ClusterRole for its job"
+while read -r verbs; do
+  case "$verbs" in
+    'verbs: ["get", "list"]' | 'verbs: ["get"]' | 'verbs: ["list"]') ;;
+    *) fail "the ClusterRole of the watchdog job grants more than get and list (got: $verbs)" ;;
+  esac
+done < <(grep -E '^[[:space:]]*verbs:' <<<"$watchdog_cluster_role" | sed -E 's/^[[:space:]]+//')
+
+# nodes/proxy, the one broad read, is granted only when the check that needs it is on.
+watchdog_role_for() {
+  helm template stage-manager "$chart" --namespace stage-manager --set watchdog.enabled=true "$@" --show-only templates/watchdog.yaml \
+    | awk '/^kind: ClusterRole$/ { on = 1; next } /^kind:/ { on = 0 } on'
+}
+grep -q 'nodes/proxy' <<<"$(watchdog_role_for)" || fail "the volumes check is on by default but nodes/proxy is not granted for it"
+if grep -q 'nodes/proxy' <<<"$(watchdog_role_for --set 'watchdog.checks={pods,nodes}')"; then
+  fail "nodes/proxy is granted although the volumes check is off"
+fi
+
+# The job writes only its own ConfigMap by name (creating needs no name), never a Secret, and the operator's ClusterRole is untouched by all of this.
+watchdog_namespaced="$(helm template stage-manager "$chart" --namespace stage-manager --set watchdog.enabled=true --show-only templates/watchdog.yaml)"
+if grep -q 'secrets' <<<"$watchdog_namespaced"; then
+  fail "the watchdog is granted access to Secrets"
+fi
+grep -q 'resourceNames: \["showrunner-watchdog-state"\]' <<<"$watchdog_namespaced" || fail "the job may write ConfigMaps other than its own"
+
+echo "The chart grants the operator access only in the managed namespaces, and the watchdog only what it reads."

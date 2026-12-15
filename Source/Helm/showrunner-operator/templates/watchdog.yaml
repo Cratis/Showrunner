@@ -1,0 +1,144 @@
+{{- /*
+The watchdog the operator schedules (watchdog.enabled). Three separate grants, and none of them widens what the operator itself may do cluster-wide:
+
+  - The job runs as its own service account, which can only READ: pods, nodes, volume claims and, for the checks that are on, certificates, CronJobs, Jobs
+    and the Percona backups. It writes nothing but its own two ConfigMaps in the release namespace, so a compromised job can report falsely but change nothing.
+  - nodes/proxy is granted only when the volumes check is on: the kubelet's volume statistics are read through it. It is the one broad read here, which
+    is why it is not granted by default for a check that is off.
+  - The operator gets a Role in the release namespace to create, update and delete the CronJob and to keep the ConfigMap of what it has published.
+*/}}
+{{- if .Values.watchdog.enabled }}
+{{- $name := .Values.watchdog.resourceName }}
+{{- $checks := .Values.watchdog.checks | default (list "pods" "nodes" "volumes" "certificates") }}
+{{- $operator := include "showrunner-operator.serviceAccountName" . }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: watchdog
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: watchdog
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "nodes", "persistentvolumeclaims"]
+    verbs: ["get", "list"]
+  {{- if has "volumes" $checks }}
+  - apiGroups: [""]
+    resources: ["nodes/proxy"]
+    verbs: ["get"]
+  {{- end }}
+  {{- if or (has "cronjobs" $checks) (has "restore-drill" $checks) }}
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    verbs: ["get", "list"]
+  {{- end }}
+  {{- if has "certificates" $checks }}
+  - apiGroups: ["cert-manager.io"]
+    resources: ["certificates"]
+    verbs: ["list"]
+  {{- end }}
+  {{- if has "pbm-backups" $checks }}
+  - apiGroups: ["psmdb.percona.com"]
+    resources: ["perconaservermongodbbackups"]
+    verbs: ["list"]
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: watchdog
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+---
+# What the job may write: its own state and its report, and nothing else. It lists the Jobs of its own CronJob to notice a run that failed.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: watchdog
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["{{ $name }}-state"]
+    verbs: ["get", "update", "patch"]
+  # A ConfigMap can only be created by name-less verbs, so the first run needs create; it can then only update its own.
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: watchdog
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+---
+# What the operator does for it: schedule the CronJob, read the report and keep what it has published. It never reads the ConfigMap of state to change it.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: watchdog
+rules:
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    verbs: ["get", "create", "update", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "create", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: watchdog
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog-operator
+subjects:
+  - kind: ServiceAccount
+    name: {{ $operator }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

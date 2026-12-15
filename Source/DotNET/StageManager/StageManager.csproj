@@ -28,5 +28,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Understudy.Contracts\Understudy.Contracts.csproj" />
+        <ProjectReference Include="..\Watchdog.Contracts\Watchdog.Contracts.csproj" />
+        <ProjectReference Include="..\Watchdog.Report\Watchdog.Report.csproj" />
     </ItemGroup>
 </Project>

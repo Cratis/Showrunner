@@ -123,8 +123,10 @@ public class about_an_issue : Specification
     [Fact] void should_publish_the_grant() => ((AccessGranted)_accessGranted.Content).ValidUntil.Value.ToUnixTimeMilliseconds().ShouldEqual(_validUntil.Value.ToUnixTimeMilliseconds());
     [Fact] void should_publish_each_fact_once() => _duplicatesPublishedByApplication.ShouldEqual(string.Empty);
 
-    // Chronicle forwards the outbox into the desk inbox at least once, without an idempotency key (Cratis/Chronicle#6835;
-    // see also Cratis/Showrunner#84), so the desk may see a published fact again; every fact must still arrive.
+    /// <summary>
+    /// Chronicle forwards the outbox into the desk inbox at least once, without an idempotency key (Cratis/Chronicle#6835;
+    /// see also Cratis/Showrunner#84), so the desk may see a published fact again; every fact must still arrive.
+    /// </summary>
     [Fact] void should_deliver_each_published_fact_to_the_desk() => _publishedByApplication.Select(_ => _.Content.GetType()).Distinct().All(type => _receivedByDesk.Any(_ => _.Content.GetType() == type)).ShouldBeTrue();
     [Fact] void should_record_the_desk_accepting_the_issue_in_the_tenant() => _accepted.Context.Namespace.ShouldEqual(_tenant);
     [Fact] void should_keep_when_the_desk_accepted_the_issue() => _accepted.Context.Occurred.ShouldEqual(_acceptedByDesk.Context.Occurred);

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <AssemblyName>Cratis.Showrunner.Watchdog.Report</AssemblyName>
+        <RootNamespace>Cratis.Showrunner.Watchdog.Report</RootNamespace>
+        <Description>The report the Showrunner watchdog job leaves for the operator: when it ran, whether it completed and which findings are open. It has no dependencies, so the natively compiled job and the operator can both use it.</Description>
+
+        <!-- It is the private wire format between the job and the operator, not something to build on. -->
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+</Project>

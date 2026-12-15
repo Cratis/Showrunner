@@ -10,6 +10,7 @@ using Cratis.Showrunner.StageManager.Understudies.Jobs;
 using Cratis.Showrunner.StageManager.Understudies.Recovery;
 using Cratis.Showrunner.StageManager.Understudies.Reporting;
 using Cratis.Showrunner.StageManager.Understudies.Storage;
+using Cratis.Showrunner.StageManager.Watchdogs;
 using KubeOps.Operator;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -53,6 +54,11 @@ builder.Services.AddSingleton<BackupDownloads>();
 builder.Services.AddSingleton<RecoveryCertificate>();
 builder.Services.AddHostedService<BackupDownloadWorker>();
 builder.Services.AddSingleton<UnderstudyReconciler>();
+
+// The watchdog is configuration of the operator (Watchdog__Enabled, Watchdog__Interval, ...), not a resource: the operator schedules it and publishes what it finds.
+builder.Services.AddSingleton(WatchdogSettings.From(builder.Configuration, Environment.GetEnvironmentVariable("POD_NAMESPACE") ?? "default"));
+builder.Services.AddSingleton<WatchdogPublisher>();
+builder.Services.AddHostedService<WatchdogService>();
 
 await builder.Build().RunAsync();
 return 0;

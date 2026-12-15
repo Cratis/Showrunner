@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Cratis.Showrunner.Operations.Probe;
 
@@ -9,10 +10,8 @@ namespace Cratis.Showrunner.Operations.Probe;
 /// Reads the probe targets from JSON, in the shape the Cratis probe has always used: an array of targets, each with a name, a base
 /// address and its checks (<c>id</c>, <c>method</c>, <c>path</c>, <c>accept</c>, <c>expectStatus</c>, and optionally <c>body</c> and <c>timeoutMs</c>).
 /// </summary>
-public static class ProbeTargets
+public static partial class ProbeTargets
 {
-    static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
-
     /// <summary>
     /// Reads the targets.
     /// </summary>
@@ -24,7 +23,7 @@ public static class ProbeTargets
         List<TargetJson>? targets;
         try
         {
-            targets = JsonSerializer.Deserialize<List<TargetJson>>(json, _options);
+            targets = JsonSerializer.Deserialize(json, ProbeJson.Default.ListTargetJson);
         }
         catch (JsonException)
         {
@@ -51,7 +50,7 @@ public static class ProbeTargets
 
         try
         {
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(json, _options) ?? [];
+            return JsonSerializer.Deserialize(json, ProbeJson.Default.DictionaryStringString) ?? [];
         }
         catch (JsonException)
         {
@@ -78,6 +77,14 @@ public static class ProbeTargets
         string.IsNullOrWhiteSpace(check.Id) || string.IsNullOrWhiteSpace(check.Path) || !check.Path.StartsWith('/') || check.ExpectStatus is null
             ? throw new InvalidOperationException($"a check of the probe target {target} needs an id, a path beginning with a slash and an expected status")
             : new ProbeEndpoint(check.Id, check.Method ?? "GET", check.Path, check.Accept ?? "application/json", check.ExpectStatus.Value, check.Body, check.TimeoutMs);
+
+    /// <summary>
+    /// The JSON context of the targets. It is generated at compile time, so reading them needs no reflection and a natively compiled job can do it.
+    /// </summary>
+    [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+    [JsonSerializable(typeof(List<TargetJson>))]
+    [JsonSerializable(typeof(Dictionary<string, string>))]
+    private sealed partial class ProbeJson : JsonSerializerContext;
 
     sealed record TargetJson(string? Name, string? BaseUrl, List<CheckJson>? Checks, string? Note);
 

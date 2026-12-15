@@ -12,5 +12,7 @@
   href: production.md
 - name: Back up a Production with an Understudy
   href: understudy.md
+- name: Watch a cluster with the watchdog
+  href: watchdog.md
 - name: Declare resources with Pulumi
   href: pulumi.md

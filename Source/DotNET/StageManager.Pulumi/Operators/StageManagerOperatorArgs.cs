@@ -64,8 +64,19 @@ public sealed class StageManagerOperatorArgs
     public string? UnderstudyImageRepository { get; init; }
 
     /// <summary>
+    /// Gets the watchdog the operator schedules, or null for none. This is the whole of what a deployment says about it; the operator owns the rest.
+    /// </summary>
+    public StageManagerWatchdogArgs? Watchdog { get; init; }
+
+    /// <summary>
+    /// Gets the repository of the watchdog job image the operator schedules, or null for the published <c>cratis/showrunner-watchdog-job-image</c>.
+    /// </summary>
+    public string? WatchdogJobImageRepository { get; init; }
+
+    /// <summary>
     /// Gets the repository of the watchdog image, or null for the published <c>cratis/showrunner-watchdog-image</c>. The operator does
-    /// not run it; <see cref="StageManagerOperator.WatchdogImage"/> carries it with the tag of <see cref="Version"/> for a <c>Watchdog</c> component.
+    /// not run it; <see cref="StageManagerOperator.WatchdogImage"/> carries it with the tag of <see cref="Version"/> for a <c>Watchdog</c> component. This is the
+    /// watchdog that runs on the .NET runtime with the channels; the one the operator schedules is <see cref="Watchdog"/>.
     /// </summary>
     public string? WatchdogImageRepository { get; init; }
 

@@ -72,6 +72,41 @@ spec:
               value: "{{ .Values.understudy.image.repository }}:{{ .Values.understudy.image.tag | default .Chart.AppVersion }}"
             - name: Metrics__Port
               value: {{ .Values.metrics.port | quote }}
+            {{- with .Values.watchdog }}
+            {{- if .enabled }}
+            # The watchdog the operator schedules: Watchdog__Enabled turns it on, the rest says how it runs and where its facts go.
+            - name: Watchdog__Enabled
+              value: "true"
+            - name: Watchdog__Interval
+              value: {{ .interval | quote }}
+            - name: Watchdog__Image
+              value: "{{ .image.repository }}:{{ .image.tag | default $.Chart.AppVersion }}"
+            - name: Watchdog__ResourceName
+              value: {{ .resourceName | quote }}
+            - name: Watchdog__Name
+              value: {{ .name | default $.Release.Namespace | quote }}
+            {{- with .checks }}
+            - name: Watchdog__Checks
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- with .publicUrls }}
+            - name: Watchdog__PublicUrls
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- with .reporting }}
+            {{- if .production }}
+            - name: Watchdog__Production
+              value: {{ .production | quote }}
+            - name: Watchdog__EventStore
+              value: {{ .eventStore | quote }}
+            - name: Watchdog__Namespace
+              value: {{ .namespace | quote }}
+            - name: Watchdog__OperatorAudience
+              value: {{ .operatorAudience | quote }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

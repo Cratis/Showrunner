@@ -27,6 +27,11 @@ public static class StageManagerOperatorValues
             values["managedNamespaces"] = args.ManagedNamespaces.Cast<object>().ToList();
         }
 
+        if (args.Watchdog is { } watchdog)
+        {
+            values["watchdog"] = Watchdog(watchdog, args);
+        }
+
         return Merge(values, args.Values);
     }
 
@@ -68,6 +73,35 @@ public static class StageManagerOperatorValues
         }
 
         return merged;
+    }
+
+    static Dictionary<string, object> Watchdog(StageManagerWatchdogArgs watchdog, StageManagerOperatorArgs args)
+    {
+        var values = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["enabled"] = watchdog.Enabled,
+            ["interval"] = watchdog.Interval,
+            ["image"] = Image(args.WatchdogJobImageRepository, args.Version),
+            ["checks"] = watchdog.Checks.Cast<object>().ToList(),
+            ["publicUrls"] = watchdog.PublicUrls.Cast<object>().ToList()
+        };
+        if (!string.IsNullOrEmpty(watchdog.Name))
+        {
+            values["name"] = watchdog.Name;
+        }
+
+        if (watchdog.Reporting is { } reporting)
+        {
+            values["reporting"] = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["production"] = $"{reporting.ProductionNamespace}/{reporting.ProductionName}",
+                ["eventStore"] = reporting.EventStore,
+                ["namespace"] = reporting.Namespace,
+                ["operatorAudience"] = reporting.OperatorAudience
+            };
+        }
+
+        return values;
     }
 
     static Dictionary<string, object> Image(string? repository, string tag)

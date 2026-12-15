@@ -42,6 +42,16 @@ public sealed class OnboardingArgs
     public bool? RegistrationEnabled { get; init; }
 
     /// <summary>
+    /// Gets the audience the lobby answers to, or null for the name of the Performance followed by <c>.lobby</c>.
+    /// </summary>
+    public string? Audience { get; init; }
+
+    /// <summary>
+    /// Gets the audience the lobby addresses unasked events to, or null for the name of the Performance.
+    /// </summary>
+    public string? OperatorAudience { get; init; }
+
+    /// <summary>
     /// Gets whether a completed sign-up is held for review.
     /// </summary>
     public bool RegistrationReview { get; init; }
@@ -100,6 +110,8 @@ public sealed class OnboardingArgs
             .Put("namespace", Namespace)
             .PutEnum("signUp", SignUp)
             .Put("registrationEnabled", RegistrationEnabled)
+            .Put("audience", Audience)
+            .Put("operatorAudience", OperatorAudience)
             .PutWhenTrue("registrationReview", RegistrationReview)
             .PutList("invitationTypes", InvitationTypes)
             .PutList("personas", Personas)

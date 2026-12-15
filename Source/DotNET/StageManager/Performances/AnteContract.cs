@@ -46,6 +46,8 @@ public static class AnteContract
             ["Ante__Onboarding__Secrets__Path"] = SecretsDirectory,
             ["Ante__Invitations__Token__Issuer"] = identity.Issuer,
             ["Ante__Invitations__Token__Audience"] = identity.Audience,
+            ["Ante__Audience"] = OnboardingIdentity.LobbyAudienceOf(performance),
+            ["Ante__OperatorAudience"] = OnboardingIdentity.OperatorAudienceOf(performance),
             ["Cratis__MongoDB__Database"] = identity.EventStore,
             ["ASPNETCORE_ENVIRONMENT"] = "Production"
         };
@@ -68,6 +70,11 @@ public static class AnteContract
         if (onboarding.AttestedProviders.Count > 0)
         {
             AddAttestation(variables, performance, identity);
+        }
+        else
+        {
+            // Ante's exchange defaults to attested and refuses to start without the attestation trust, so the legacy exchange is asked for.
+            variables["Ante__Invitations__Exchange__Mode"] = "Legacy";
         }
 
         return variables;

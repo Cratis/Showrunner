@@ -87,6 +87,18 @@ public class OnboardingSpec
     public IList<AttestedProvider> AttestedProviders { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the audience the lobby answers to. Omit for <c>&lt;name&gt;.lobby</c>.
+    /// </summary>
+    [Description("The audience the lobby answers to (Ante's own audience). The application addresses its invitation requests to it. Omit for the name of the Performance followed by .lobby.")]
+    public string? Audience { get; set; }
+
+    /// <summary>
+    /// Gets or sets the audience the lobby addresses what nobody asked for to. Omit for the name of the Performance.
+    /// </summary>
+    [Description("The audience the lobby addresses to what nobody asked for, such as a self-service sign-up. The application receives under it. Omit for the name of the Performance.")]
+    public string? OperatorAudience { get; set; }
+
+    /// <summary>
     /// Gets or sets whether a completed sign-up is held for review.
     /// </summary>
     [Description("Whether a completed sign-up is held for the application's review instead of completing at once.")]

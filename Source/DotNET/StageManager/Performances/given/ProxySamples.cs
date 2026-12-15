@@ -67,6 +67,8 @@ public static class ProxySamples
         performance.Spec.AuthProxy.Tenancy = new() { TenantsEndpoint = "http://crm-app/api/internal/tenants/selectable" };
         performance.Spec.AuthProxy.Pages = new() { ConfigMapRef = new() { Name = "crm-pages" } };
         performance.Spec.AuthProxy.Providers[1].Scopes = ["read:user", "user:email"];
+        performance.Spec.Onboarding.Audience = "crm.front-door";
+        performance.Spec.Onboarding.OperatorAudience = "crm.team";
         performance.Spec.Onboarding.RegistrationReview = true;
         performance.Spec.Onboarding.ReservedOrganizationNames = ["admin", "api"];
         performance.Spec.Onboarding.Branding = new()

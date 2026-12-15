@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks></TargetFrameworks>
+        <TargetFramework>net11.0</TargetFramework>
+        <OutputType>Exe</OutputType>
+        <AssemblyName>Cratis.Showrunner.WatchdogJob</AssemblyName>
+        <RootNamespace>Cratis.Showrunner.WatchdogJob</RootNamespace>
+        <Description>The watchdog job the Stage Manager operator schedules: one natively compiled pass over the cluster that leaves its findings in a ConfigMap for the operator to publish.</Description>
+
+        <!-- The job ships as a container image run by a CronJob that the operator creates, not as a NuGet package. -->
+        <IsPackable>false</IsPackable>
+
+        <!-- It starts on every interval, so it is compiled natively: no runtime to start, and a few megabytes of memory. -->
+        <PublishAot>true</PublishAot>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <IlcOptimizationPreference>Size</IlcOptimizationPreference>
+        <TrimMode>full</TrimMode>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Logging.Console" VersionOverride="11.0.0" />
+    </ItemGroup>
+
+    <!-- Cratis.Fundamentals generates a type discovery provider that roots the constructor of every type in every referenced assembly, which keeps the
+         channels, the Kubernetes client reader and everything else the job never uses. The job discovers nothing, so its compilation leaves the generator out. -->
+    <Target Name="LeaveOutTypeDiscovery" AfterTargets="ResolveLockFileAnalyzers" BeforeTargets="CoreCompile">
+        <ItemGroup>
+            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Cratis.Fundamentals.TypeDiscovery.Generator'" />
+        </ItemGroup>
+    </Target>
+
+    <ItemGroup>
+        <!-- The library is not marked trimmable, so without this the native compiler keeps all of it, including the readers this job never uses. -->
+        <TrimmableAssembly Include="Cratis.Showrunner.Operations" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Operations\Operations.csproj" />
+        <ProjectReference Include="..\Watchdog.Report\Watchdog.Report.csproj" />
+    </ItemGroup>
+</Project>

@@ -18,6 +18,11 @@ namespace Cratis.Showrunner.Operations.Kubernetes.Rest;
 /// <param name="token">Gives the bearer token, read for every call because a service account token is rotated. <see langword="null"/> sends none.</param>
 public sealed class KubernetesRest(HttpClient http, Func<string?> token)
 {
+    /// <summary>
+    /// The name of the environment variable that points the client at another API than the cluster's own. It is for development and specifications.
+    /// </summary>
+    public const string ApiUrlVariable = "WATCHDOG_API_URL";
+
     const string ServiceAccount = "/var/run/secrets/kubernetes.io/serviceaccount";
 
     /// <summary>
@@ -26,8 +31,15 @@ public sealed class KubernetesRest(HttpClient http, Func<string?> token)
     /// </summary>
     /// <returns>The client.</returns>
     /// <exception cref="InvalidOperationException">The process is not running in a cluster.</exception>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client is the process's one connection to the API and lives as long as the process.")]
     public static KubernetesRest InCluster()
     {
+        // For development and for specifications of the job: an address of the API to use instead, over plain HTTP and with no token.
+        if (Environment.GetEnvironmentVariable(ApiUrlVariable) is { Length: > 0 } url)
+        {
+            return new KubernetesRest(new HttpClient { BaseAddress = new Uri(url), Timeout = TimeSpan.FromSeconds(20) }, () => null);
+        }
+
         var host = Environment.GetEnvironmentVariable("KUBERNETES_SERVICE_HOST");
         var port = Environment.GetEnvironmentVariable("KUBERNETES_SERVICE_PORT") ?? "443";
         if (string.IsNullOrWhiteSpace(host))

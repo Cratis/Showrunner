@@ -3,7 +3,6 @@
 
 global using Cratis.Chronicle;
 global using Cratis.Chronicle.Events;
-global using Cratis.Concepts;
 
 // The spec usings below are compiled into Debug builds only.
 #if DEBUG

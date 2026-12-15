@@ -2,9 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
-using Cratis.Showrunner.Watchdog.Contracts.Report;
+using Cratis.Showrunner.Watchdog.Report;
 
-namespace Cratis.Showrunner.Watchdog.Contracts.for_WatchdogReportJson.when_reading;
+namespace Cratis.Showrunner.Watchdog.Report.for_WatchdogReportJson.when_reading;
 
 public class something_that_is_not_a_report : Specification
 {

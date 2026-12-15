@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-namespace Cratis.Showrunner.Watchdog.Contracts.Report;
+namespace Cratis.Showrunner.Watchdog.Report;
 
 /// <summary>
 /// What the last run of the watchdog job left for the operator: when it ran, whether it completed, and the findings that are open. The job writes

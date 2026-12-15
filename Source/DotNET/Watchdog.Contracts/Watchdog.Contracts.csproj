@@ -5,7 +5,7 @@
         <AssemblyName>Cratis.Showrunner.Watchdog.Contracts</AssemblyName>
         <RootNamespace>Cratis.Showrunner.Watchdog.Contracts</RootNamespace>
         <PackageId>Cratis.Showrunner.Watchdog.Contracts</PackageId>
-        <Description>The public event contracts of the Showrunner watchdog: the facts published when a finding is raised or recovered and when the watchdog itself changes state, and the report the watchdog job leaves for the operator.</Description>
+        <Description>The public event contracts of the Showrunner watchdog: the facts published when a finding is raised or recovered and when the watchdog itself changes state.</Description>
         <PackageTags>cratis;showrunner;watchdog;operations;event-sourcing;chronicle</PackageTags>
     </PropertyGroup>
 

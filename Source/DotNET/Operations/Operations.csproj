@@ -4,8 +4,21 @@
         <RootNamespace>Cratis.Showrunner.Operations</RootNamespace>
         <PackageId>Cratis.Showrunner.Operations</PackageId>
         <Description>Operations for Showrunner — a reusable watchdog that checks a Kubernetes deployment, confirms what it finds, and delivers alerts to Discord, email, Healthchecks and Cratis Direct.</Description>
+        <!-- The natively compiled watchdog job trims this library: what it does not reach is left out. The older readers, channels and the Direct link
+             still serialize with reflection, which the trim analyzer reports (IL2026). The native job never reaches them, and its publish fails if it ever
+             does; anything else that trims this library must not use those parts. -->
+        <IsTrimmable>true</IsTrimmable>
+        <NoWarn>$(NoWarn);IL2026</NoWarn>
         <PackageTags>cratis;showrunner;operations;watchdog;alerting;kubernetes;direct</PackageTags>
     </PropertyGroup>
+
+    <!-- Cratis.Fundamentals' type discovery generator emits a provider that roots the constructor of every type in this assembly. Nothing here discovers
+         types, and the rooting keeps a natively compiled consumer from trimming the readers, channels and link it does not use. -->
+    <Target Name="LeaveOutTypeDiscovery" AfterTargets="ResolveLockFileAnalyzers" BeforeTargets="CoreCompile">
+        <ItemGroup>
+            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Cratis.Fundamentals.TypeDiscovery.Generator'" />
+        </ItemGroup>
+    </Target>
 
     <ItemGroup>
         <PackageReference Include="KubernetesClient" />

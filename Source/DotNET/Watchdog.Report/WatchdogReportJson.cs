@@ -4,7 +4,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace Cratis.Showrunner.Watchdog.Contracts.Report;
+namespace Cratis.Showrunner.Watchdog.Report;
 
 /// <summary>
 /// Reads and writes a <see cref="WatchdogReport"/> as JSON without reflection, so the native watchdog job can use it.

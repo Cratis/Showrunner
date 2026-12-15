@@ -1,0 +1,82 @@
+{
+  "WatchdogFindingRaised:1": {
+    "type": "object",
+    "properties": {
+      "watchdog": {
+        "type": "string"
+      },
+      "key": {
+        "type": "string"
+      },
+      "severity": {
+        "type": "string"
+      },
+      "summary": {
+        "type": "string"
+      },
+      "firstSeen": {
+        "type": "string",
+        "format": "date-time-offset"
+      }
+    },
+    "required": [
+      "watchdog",
+      "key",
+      "severity",
+      "summary",
+      "firstSeen"
+    ],
+    "title": "WatchdogFindingRaised"
+  },
+  "WatchdogFindingRecovered:1": {
+    "type": "object",
+    "properties": {
+      "watchdog": {
+        "type": "string"
+      },
+      "key": {
+        "type": "string"
+      },
+      "firstSeen": {
+        "type": "string",
+        "format": "date-time-offset"
+      },
+      "recoveredAt": {
+        "type": "string",
+        "format": "date-time-offset"
+      }
+    },
+    "required": [
+      "watchdog",
+      "key",
+      "firstSeen",
+      "recoveredAt"
+    ],
+    "title": "WatchdogFindingRecovered"
+  },
+  "WatchdogStatusChanged:1": {
+    "type": "object",
+    "properties": {
+      "watchdog": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "format": "date-time-offset"
+      }
+    },
+    "required": [
+      "watchdog",
+      "status",
+      "reason",
+      "at"
+    ],
+    "title": "WatchdogStatusChanged"
+  }
+}

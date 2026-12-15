@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <!-- Must match PackageId below, for the same reason as in Understudy.Contracts: Cratis.Types resolves a referenced
+             project by the library name in deps.json, which is the PackageId of a packable project. -->
+        <AssemblyName>Cratis.Showrunner.Watchdog.Contracts</AssemblyName>
+        <RootNamespace>Cratis.Showrunner.Watchdog.Contracts</RootNamespace>
+        <PackageId>Cratis.Showrunner.Watchdog.Contracts</PackageId>
+        <Description>The public event contracts of the Showrunner watchdog: the facts published when a finding is raised or recovered and when the watchdog itself changes state, and the report the watchdog job leaves for the operator.</Description>
+        <PackageTags>cratis;showrunner;watchdog;operations;event-sourcing;chronicle</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Cratis.Chronicle" />
+    </ItemGroup>
+</Project>

@@ -20,6 +20,9 @@ public static class AnteBrandingValidator
             problems.Add("onboarding.reservedOrganizationNames may not hold an empty name.");
         }
 
+        ValidateAudience("onboarding.audience", onboarding.Audience, problems);
+        ValidateAudience("onboarding.operatorAudience", onboarding.OperatorAudience, problems);
+
         if (onboarding.Branding is not { } branding)
         {
             return;
@@ -28,6 +31,14 @@ public static class AnteBrandingValidator
         ValidateAddress("onboarding.branding.logoUrl", branding.LogoUrl, problems);
         ValidateAddress("onboarding.branding.customCssUrl", branding.CustomCssUrl, problems);
         ValidateAssets(branding.Assets, problems);
+    }
+
+    static void ValidateAudience(string field, string? value, ICollection<string> problems)
+    {
+        if (value is not null && (string.IsNullOrWhiteSpace(value) || value != value.Trim()))
+        {
+            problems.Add($"{field} must be a nonempty name without surrounding whitespace, or omitted. Ante refuses to start otherwise.");
+        }
     }
 
     static void ValidateAddress(string field, string? value, ICollection<string> problems)

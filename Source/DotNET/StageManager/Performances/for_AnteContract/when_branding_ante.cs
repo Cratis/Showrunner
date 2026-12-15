@@ -18,6 +18,8 @@ public class when_branding_ante : Specification
     [Fact] void should_set_the_splash_message() => _variables["Ante__SplashMessage"].ShouldEqual("Loading Crm");
     [Fact] void should_reserve_the_first_name() => _variables["Ante__Organization__ReservedNames__0"].ShouldEqual("admin");
     [Fact] void should_reserve_the_second_name() => _variables["Ante__Organization__ReservedNames__1"].ShouldEqual("api");
+    [Fact] void should_answer_to_the_named_audience() => _variables["Ante__Audience"].ShouldEqual("crm.front-door");
+    [Fact] void should_address_what_nobody_asked_for_to_the_named_audience() => _variables["Ante__OperatorAudience"].ShouldEqual("crm.team");
     [Fact] void should_hold_sign_ups_for_review() => _variables["Ante__Onboarding__RegistrationReview"].ShouldEqual("true");
 }
 #endif

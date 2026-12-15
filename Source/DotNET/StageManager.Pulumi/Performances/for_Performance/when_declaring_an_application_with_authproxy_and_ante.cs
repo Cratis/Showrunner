@@ -56,6 +56,8 @@ public class when_declaring_an_application_with_authproxy_and_ante : Specificati
                     InvitationTypes = ["JoinTenant"],
                     Personas = ["Administrator", "Member"],
                     AllowedLocales = ["en", "nb"],
+                    Audience = "keldakraft.lobby",
+                    OperatorAudience = "keldakraft",
                     ReservedOrganizationNames = ["admin", "api"],
                     Legal = new LegalTermsArgs { TermsAndConditions = "# Terms", PrivacyPolicy = "# Privacy" },
                     AttestedProviders = [new AttestedProviderArgs { Key = "github", Issuer = "https://github.com", AcceptableAssurances = ["verified-email"] }],
@@ -98,6 +100,7 @@ public class when_declaring_an_application_with_authproxy_and_ante : Specificati
     [Fact] void should_run_no_gateway() => _spec.AuthProxy.Upstream.ShouldBeNull();
     [Fact] void should_turn_ante_on() => _spec.Onboarding.Enabled.ShouldBeTrue();
     [Fact] void should_close_registration_to_invitations() => _spec.Onboarding.SignUp.ToString().ShouldEqual("JoinTenant");
+    [Fact] void should_name_the_audiences_of_ante() => (_spec.Onboarding.Audience, _spec.Onboarding.OperatorAudience).ShouldEqual(("keldakraft.lobby", "keldakraft"));
     [Fact] void should_reserve_the_organization_names() => _spec.Onboarding.ReservedOrganizationNames.ShouldContainOnly("admin", "api");
     [Fact] void should_refer_to_the_legal_config_map() => _spec.Onboarding.Legal!.ConfigMapRef.Name.ShouldEqual("keldakraft-legal");
     [Fact] void should_accept_the_attested_provider() => _spec.Onboarding.AttestedProviders.Single().Key.ShouldEqual("github");

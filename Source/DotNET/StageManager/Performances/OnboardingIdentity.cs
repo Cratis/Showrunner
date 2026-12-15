@@ -27,4 +27,20 @@ public record OnboardingIdentity(string EventStore, string Namespace, string Iss
         var issuer = $"urn:cratis:ante:{Uri.EscapeDataString(eventStore)}:{Uri.EscapeDataString(onboarding.Namespace)}";
         return new(eventStore, onboarding.Namespace, issuer, $"{issuer}:lobby", $"urn:cratis:authproxy:{name}", name);
     }
+
+    /// <summary>
+    /// Gets the audience the lobby answers to: what the spec names, or the name of the Performance followed by <c>.lobby</c>.
+    /// </summary>
+    /// <param name="performance">The Performance.</param>
+    /// <returns>The audience.</returns>
+    public static string LobbyAudienceOf(Performance performance) =>
+        string.IsNullOrWhiteSpace(performance.Spec.Onboarding.Audience) ? $"{performance.Metadata.Name}.lobby" : performance.Spec.Onboarding.Audience;
+
+    /// <summary>
+    /// Gets the audience the lobby addresses unasked events to: what the spec names, or the name of the Performance.
+    /// </summary>
+    /// <param name="performance">The Performance.</param>
+    /// <returns>The audience.</returns>
+    public static string OperatorAudienceOf(Performance performance) =>
+        string.IsNullOrWhiteSpace(performance.Spec.Onboarding.OperatorAudience) ? performance.Metadata.Name : performance.Spec.Onboarding.OperatorAudience;
 }

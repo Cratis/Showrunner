@@ -175,6 +175,7 @@ Beyond the [contract the operator derives](#onboarding-values-the-operator-deriv
 | --- | --- |
 | `signUp`, `registrationEnabled`, `registrationReview` | `JoinTenant` closes self-service registration, so people get in by invitation only. `registrationReview` holds a completed sign-up for the application's review |
 | `allowedLocales`, `defaultLocale` | The locales Ante offers |
+| `audience`, `operatorAudience` | The names Ante is addressed by. Ante accepts only what a host addressed to `audience` (the name of the Performance followed by `.lobby` by default) and sends what nobody asked for, such as a self-service sign-up, to `operatorAudience` (the name of the Performance by default). The application tags the requests it appends with them. Ante 2 and later refuse to start without both |
 | `reservedOrganizationNames` | Organization names nobody can claim, compared ignoring case |
 | `branding.logoUrl`, `customCssUrl` | A path on Ante's host, such as `/brand/logo.svg`, or an https URL |
 | `branding.pageTitle`, `splashMessage` | The tab title, and the text announced while Ante loads |
@@ -383,7 +384,7 @@ With the signed hop, rotation restarts AuthProxy and the application together. U
 
 ## Onboarding values the operator derives
 
-The Performance spec carries the providers and the onboarding behavior; the values come from the environment. The operator derives the rest of both contracts so nobody writes them twice: the invitation issuer and audience (`urn:cratis:ante:<store>:<namespace>`), the AuthProxy attestation issuer and audience, the public URLs and the generated keys. With `onboarding.attestedProviders` set, Ante runs attested invitation exchange against AuthProxy's attestations; without it, Ante keeps the legacy exchange.
+The Performance spec carries the providers and the onboarding behavior; the values come from the environment. The operator derives the rest of both contracts so nobody writes them twice: the invitation issuer and audience (`urn:cratis:ante:<store>:<namespace>`), the AuthProxy attestation issuer and audience, the public URLs and the generated keys. With `onboarding.attestedProviders` set, Ante runs attested invitation exchange against AuthProxy's attestations; without it, the operator asks Ante for the legacy exchange (`Ante__Invitations__Exchange__Mode=Legacy`), because Ante 3 defaults to attested and refuses to start without the attestation trust.
 
 AuthProxy forwards every request it lets through to the application's Service, `<name>-app`: the operator sets `Cratis__AuthProxy__Services__application__Backend__BaseUrl` and `…Frontend__BaseUrl` to it, over HTTP on `application.port` (9090 for a published application), or over HTTPS on port 8443 when the Performance sets rehearsals (see [Signed forwarded identity](#signed-forwarded-identity)).
 

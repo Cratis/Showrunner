@@ -22,6 +22,8 @@ public class when_validating_the_branding_of_ante : Specification
     [Fact] void should_refuse_assets_without_a_config_map() => Validate(onboarding => onboarding.Branding!.Assets!.ConfigMapRef = new()).Count.ShouldEqual(1);
     [Fact] void should_refuse_a_file_that_is_a_path() => Validate(onboarding => onboarding.Branding!.Assets!.Files = ["../logo.svg"]).Count.ShouldEqual(1);
     [Fact] void should_refuse_a_file_named_twice() => Validate(onboarding => onboarding.Branding!.Assets!.Files = ["logo.svg", "logo.svg"]).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_blank_lobby_audience() => Validate(onboarding => onboarding.Audience = " ").Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_padded_operator_audience() => Validate(onboarding => onboarding.OperatorAudience = " crm").Count.ShouldEqual(1);
     [Fact] void should_refuse_an_empty_reserved_name() => Validate(onboarding => onboarding.ReservedOrganizationNames = ["admin", " "]).Count.ShouldEqual(1);
 }
 #endif

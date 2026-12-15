@@ -1,0 +1,39 @@
+{{- /*
+What the operator may do for the watchdog it schedules: create, update and delete the CronJob, and keep the ConfigMap of what it has published.
+
+It is rendered whether or not the watchdog is on, and that is deliberate. Turning the watchdog off is a change of the operator's configuration, and the
+operator removes the CronJob it created when it starts without it. If this Role went away in the same upgrade, the operator would no longer be allowed to
+remove it and the CronJob would stay. It is a Role in the release namespace only, so it widens nothing outside it.
+*/}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: watchdog-operator
+rules:
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    verbs: ["get", "create", "update", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "create", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: watchdog-operator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "showrunner-operator.fullname" . }}-watchdog-operator
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "showrunner-operator.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}

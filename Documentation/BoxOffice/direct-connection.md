@@ -59,7 +59,7 @@ The code is redeemed on the Chronicle kernel the product is connected to, not by
 **The application's Chronicle principal must be allowed to redeem.** Redeeming a code and reading the enrollment status are decided by the kernel capability `chronicle.federation.enroll`. Either:
 
 - the principal the product connects to Chronicle with is an administrator, or
-- its client id is listed in the kernel setting `Federation:Enrollment:Applications`, which grants it this one capability and nothing else (it cannot create or revoke enrollments). A change takes effect when the kernel restarts:
+- its client id is listed in the kernel setting `Federation:Enrollment:Applications`, which grants it this one capability and nothing else (it cannot create or revoke enrollments). A change takes effect when the kernel restarts. The Stage Manager lists the product's client for every production it runs, including one with no federation yet, because this page is how a production becomes federated:
 
 ```json
 {

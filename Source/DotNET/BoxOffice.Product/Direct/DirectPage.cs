@@ -34,8 +34,11 @@ public static class DirectPage
     static string CodeField =>
         "<label for=\"code\">Enrollment code</label><textarea id=\"code\" name=\"code\" required maxlength=\"" + DirectConnection.MaximumCodeLength + "\" spellcheck=\"false\" autocomplete=\"off\"></textarea>";
 
-    static string EndpointField =>
-        "<label for=\"endpoint\">Endpoint (optional)</label><input id=\"endpoint\" name=\"endpoint\" type=\"text\" spellcheck=\"false\" autocomplete=\"off\" />";
+    /// <summary>
+    /// The field is shown only when the deployment pins a host, and that host is the endpoint the code carries, so it is what the placeholder shows.
+    /// </summary>
+    static string EndpointField(string expectedHost) =>
+        "<label for=\"endpoint\">Endpoint (optional)</label><input id=\"endpoint\" name=\"endpoint\" type=\"text\" placeholder=\"https://" + WebUtility.HtmlEncode(expectedHost) + "\" spellcheck=\"false\" autocomplete=\"off\" />";
 
     /// <summary>
     /// Renders the page.
@@ -44,9 +47,9 @@ public static class DirectPage
     /// <param name="token">The forgery token the form carries.</param>
     /// <param name="stage">How far the link has come, which decides what the form asks for.</param>
     /// <param name="attempt">What the last attempt came to, or <see langword="null"/> for a fresh page.</param>
-    /// <param name="asksForEndpoint">Whether the deployment pins a host, so a person may type an endpoint.</param>
+    /// <param name="expectedHost">The host the deployment pins, or empty for none. When there is one a person may type an endpoint, and the field shows the host as its placeholder.</param>
     /// <returns>The HTML.</returns>
-    public static string Render(string action, string token, DirectLinkStage stage, DirectAttemptResult? attempt, bool asksForEndpoint)
+    public static string Render(string action, string token, DirectLinkStage stage, DirectAttemptResult? attempt, string expectedHost)
     {
         var done = attempt == DirectAttemptResult.Connected;
         var needsCode = stage == DirectLinkStage.NotConfigured && !done;
@@ -56,7 +59,7 @@ public static class DirectPage
             token,
             done,
             needsCode ? CodeField : string.Empty,
-            needsCode && asksForEndpoint ? EndpointField : string.Empty,
+            needsCode && expectedHost.Length > 0 ? EndpointField(expectedHost) : string.Empty,
             needsCode ? "Connect" : "Try again");
     }
 
@@ -66,9 +69,9 @@ public static class DirectPage
     /// <param name="action">The path the form posts to.</param>
     /// <param name="token">A fresh forgery token for the form.</param>
     /// <param name="stage">How far the link has come, which decides what the form asks for.</param>
-    /// <param name="asksForEndpoint">Whether the deployment pins a host, so a person may type an endpoint.</param>
+    /// <param name="expectedHost">The host the deployment pins, or empty for none.</param>
     /// <returns>The HTML.</returns>
-    public static string RenderExpired(string action, string token, DirectLinkStage stage, bool asksForEndpoint)
+    public static string RenderExpired(string action, string token, DirectLinkStage stage, string expectedHost)
     {
         var needsCode = stage == DirectLinkStage.NotConfigured;
         return Fill(
@@ -77,7 +80,7 @@ public static class DirectPage
             token,
             false,
             needsCode ? CodeField : string.Empty,
-            needsCode && asksForEndpoint ? EndpointField : string.Empty,
+            needsCode && expectedHost.Length > 0 ? EndpointField(expectedHost) : string.Empty,
             needsCode ? "Connect" : "Try again");
     }
 
@@ -102,15 +105,15 @@ public static class DirectPage
 
     static string Notice(DirectAttemptResult? attempt, DirectLinkStage stage) => attempt switch
     {
-        DirectAttemptResult.Connected => "<p class=\"notice success\">The product is connected to Chronicle. This page is now closed.</p>",
+        DirectAttemptResult.Connected => "<p class=\"notice success\">The product is connected to Cratis Direct. This page is now closed.</p>",
         DirectAttemptResult.NoCode => Error("Paste the enrollment code."),
-        DirectAttemptResult.CodeRefused => Error("The enrollment code was not accepted."),
+        DirectAttemptResult.CodeRefused => Error("The enrollment code was not accepted. It may have expired or been used, or this application may not be allowed to redeem it. The application's log says which."),
         DirectAttemptResult.EndpointRefused => Error("The endpoint is not allowed."),
         DirectAttemptResult.Unreachable => Error("Chronicle could not be reached. Try again."),
-        DirectAttemptResult.ConnectionFailed => Error("The code was accepted, but connecting to Chronicle failed. Try again; the code is not needed again."),
+        DirectAttemptResult.ConnectionFailed => Error("The code was accepted, but connecting to Cratis Direct failed. Try again; the code is not needed again."),
         DirectAttemptResult.TooManyAttempts => Error("Too many attempts. Wait a while and try again."),
-        _ when stage == DirectLinkStage.Redeemed => "<p class=\"notice info\">The code was accepted, but connecting to Chronicle has not succeeded yet. Try again; the code is not needed again.</p>",
-        _ => "<p class=\"info-text\">Paste the enrollment code you were given in Cratis Direct, then select Connect.</p>"
+        _ when stage == DirectLinkStage.Redeemed => "<p class=\"notice info\">The code was accepted, but connecting to Cratis Direct has not succeeded yet. Try again; the code is not needed again.</p>",
+        _ => "<p class=\"info-text\">Create the code in Cratis Direct, under the product's environment, paste it here and select Connect. The code works once.</p>"
     };
 
     static string Error(string message) => $"<p class=\"notice error\">{message}</p>";

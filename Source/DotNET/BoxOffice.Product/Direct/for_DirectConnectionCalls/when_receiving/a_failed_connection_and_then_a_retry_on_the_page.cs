@@ -20,9 +20,9 @@ public class a_failed_connection_and_then_a_retry_on_the_page : a_direct_page
         _retry = await Submit(string.Empty);
     }
 
-    [Fact] void should_show_why_it_failed() => _failed.Html.ShouldContain("connecting to Chronicle failed");
+    [Fact] void should_show_why_it_failed() => _failed.Html.ShouldContain("connecting to Cratis Direct failed");
     [Fact] void should_not_ask_for_the_code_again() => _failed.Html.ShouldNotContain("name=\"code\"");
-    [Fact] void should_connect_on_the_retry() => _retry.Html.ShouldContain("is connected to Chronicle");
+    [Fact] void should_connect_on_the_retry() => _retry.Html.ShouldContain("is connected to Cratis Direct");
     [Fact] void should_redeem_only_one_code() => _enrollment.Received(1).Redeem(Arg.Any<DirectEnrollmentRequest>(), Arg.Any<CancellationToken>());
 }
 #endif

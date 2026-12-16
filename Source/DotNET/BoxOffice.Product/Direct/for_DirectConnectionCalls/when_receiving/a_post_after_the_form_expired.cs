@@ -24,7 +24,7 @@ public class a_post_after_the_form_expired : a_direct_page
     [Fact] void should_refuse_it() => _expired.Status.ShouldEqual(StatusCodes.Status400BadRequest);
     [Fact] void should_say_the_form_had_expired() => _expired.Html.ShouldContain("This form had expired");
     [Fact] void should_ask_for_the_code_again() => _expired.Html.ShouldContain("name=\"code\"");
-    [Fact] void should_connect_with_the_fresh_form() => _retried.Html.ShouldContain("The product is connected to Chronicle");
+    [Fact] void should_connect_with_the_fresh_form() => _retried.Html.ShouldContain("The product is connected to Cratis Direct");
     [Fact] void should_redeem_only_once() => _enrollment.Received(1).Redeem(Arg.Any<DirectEnrollmentRequest>(), Arg.Any<CancellationToken>());
 }
 #endif

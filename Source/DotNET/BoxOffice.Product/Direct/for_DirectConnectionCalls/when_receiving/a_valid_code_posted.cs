@@ -17,7 +17,7 @@ public class a_valid_code_posted : a_direct_page
         _answer = await Submit(Code);
     }
 
-    [Fact] void should_answer_that_it_is_connected() => _answer.Html.ShouldContain("is connected to Chronicle");
+    [Fact] void should_answer_that_it_is_connected() => _answer.Html.ShouldContain("is connected to Cratis Direct");
     [Fact] void should_close_the_link() => _record.State.Stage.ShouldEqual(DirectLinkStage.Closed);
     [Fact] void should_not_echo_the_code() => _answer.Html.ShouldNotContain(Code);
     [Fact] void should_hide_the_form() => _answer.Html.ShouldContain("hidden");

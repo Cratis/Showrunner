@@ -102,7 +102,7 @@ public class DirectConnectionCalls(
             logger.PostRefused("its form token was missing, expired or made for someone else");
             var settings = options.Value.Direct;
             return Results.Content(
-                DirectPage.RenderExpired(settings.Path, forgery.TokenFor(person), stage, settings.ExpectedEndpointHost.Length > 0),
+                DirectPage.RenderExpired(settings.Path, forgery.TokenFor(person), stage, settings.ExpectedEndpointHost),
                 "text/html; charset=utf-8",
                 statusCode: StatusCodes.Status400BadRequest);
         }
@@ -117,7 +117,7 @@ public class DirectConnectionCalls(
     IResult Page(string person, DirectLinkStage stage, DirectAttemptResult? attempt)
     {
         var settings = options.Value.Direct;
-        var html = DirectPage.Render(settings.Path, forgery.TokenFor(person), stage, attempt, settings.ExpectedEndpointHost.Length > 0);
+        var html = DirectPage.Render(settings.Path, forgery.TokenFor(person), stage, attempt, settings.ExpectedEndpointHost);
         return Results.Content(html, "text/html; charset=utf-8", statusCode: attempt == DirectAttemptResult.TooManyAttempts ? StatusCodes.Status429TooManyRequests : null);
     }
 }

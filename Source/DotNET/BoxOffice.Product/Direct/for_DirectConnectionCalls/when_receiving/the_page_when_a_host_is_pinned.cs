@@ -17,5 +17,7 @@ public class the_page_when_a_host_is_pinned : a_direct_page
     }
 
     [Fact] void should_let_a_person_type_an_endpoint() => _answer.Html.ShouldContain("name=\"endpoint\"");
+    [Fact] void should_show_the_pinned_host_as_the_placeholder() => _answer.Html.ShouldContain("placeholder=\"https://chronicle.example.com\"");
+    [Fact] void should_say_it_connects_to_cratis_direct() => _answer.Html.ShouldContain("Connect to Cratis Direct");
 }
 #endif

@@ -73,7 +73,7 @@ The code is redeemed on the Chronicle kernel the product is connected to, not by
 }
 ```
 
-Without it the kernel refuses, and the page can only say that the code was not accepted. Look at the product's log, which then names the cause as a refused redemption.
+A Chronicle that the Stage Manager operator runs as a `Production` with federation turned on lists the client the application connects as, so nothing needs setting there. Without the listing the kernel refuses, and the page can only say that the code was not accepted. Look at the product's log, which then names the cause as a refused redemption.
 
 **Providing the code to the kernel instead.** The kernel can redeem a code without the product: put the code in a file and set `Federation:Enrollment:CodePath` to it. A kernel that is not enrolled redeems it at startup and deletes the file. When the product then asks, the kernel is already enrolled and the product reports the link as redeemed without using a code.
 

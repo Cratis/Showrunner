@@ -320,6 +320,16 @@ var keldakraft = new Performance(
                     ResourceMetadataUrl = "https://app.keldakraft.example.com/.well-known/oauth-protected-resource/mcp",
                 },
             ],
+            RoleAuthorities =
+            [
+                // The roles of the person who signed in come from the product's Cratis Identity (AuthProxy 2.78.0 or later).
+                new RoleAuthorityArgs
+                {
+                    Name = "identity",
+                    Url = "https://identity.keldakraft.example.com/.cratis/access/6b1c1a43-4a0e-4c8a-9d55-3a1d2b8e7f10/me",
+                    Timeout = "00:00:05",
+                },
+            ],
             Pages = new AuthProxyPagesArgs { Directory = "AuthProxyPages" },
             DataProtection = new AuthProxyDataProtectionArgs { Size = "1Gi" },
             Resources = new ApplicationResourcesArgs { Requests = { ["cpu"] = "100m", ["memory"] = "128Mi" } },

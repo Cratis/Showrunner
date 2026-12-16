@@ -75,6 +75,7 @@ public static class AuthProxyContract
         AddTenancy(variables, performance);
         AddRequiredClaims(variables, spec.AuthProxy.RequiredClaims);
         AddBearerRoutes(variables, spec.AuthProxy.BearerRoutes);
+        AddRoleAuthorities(variables, spec.AuthProxy.RoleAuthorities);
         if (spec.AuthProxy.Pages is not null)
         {
             variables[$"{Root}PagesPath"] = PagesDirectory;
@@ -252,6 +253,26 @@ public static class AuthProxyContract
             if (!string.IsNullOrWhiteSpace(route.OrganizationsEndpoint))
             {
                 variables[$"{prefix}Organizations__Endpoint"] = route.OrganizationsEndpoint;
+            }
+        }
+    }
+
+    static void AddRoleAuthorities(Dictionary<string, string> variables, IList<AuthProxyRoleAuthority> authorities)
+    {
+        for (var index = 0; index < authorities.Count; index++)
+        {
+            var authority = authorities[index];
+            var prefix = $"{ServicesPrefix}RoleAuthorities__{index}__";
+            variables[$"{prefix}Name"] = authority.Name;
+            variables[$"{prefix}Url"] = authority.Url;
+            if (!string.IsNullOrWhiteSpace(authority.IdentityVerification))
+            {
+                variables[$"{prefix}IdentityVerification"] = authority.IdentityVerification;
+            }
+
+            if (!string.IsNullOrWhiteSpace(authority.Timeout))
+            {
+                variables[$"{prefix}Timeout"] = authority.Timeout;
             }
         }
     }

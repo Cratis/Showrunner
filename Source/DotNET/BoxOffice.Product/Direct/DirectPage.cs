@@ -35,12 +35,6 @@ public static class DirectPage
         "<label for=\"code\">Enrollment code</label><textarea id=\"code\" name=\"code\" required maxlength=\"" + DirectConnection.MaximumCodeLength + "\" spellcheck=\"false\" autocomplete=\"off\"></textarea>";
 
     /// <summary>
-    /// The field is shown only when the deployment pins a host, and that host is the endpoint the code carries, so it is what the placeholder shows.
-    /// </summary>
-    static string EndpointField(string expectedHost) =>
-        "<label for=\"endpoint\">Endpoint (optional)</label><input id=\"endpoint\" name=\"endpoint\" type=\"text\" placeholder=\"https://" + WebUtility.HtmlEncode(expectedHost) + "\" spellcheck=\"false\" autocomplete=\"off\" />";
-
-    /// <summary>
     /// Renders the page.
     /// </summary>
     /// <param name="action">The path the form posts to.</param>
@@ -115,6 +109,14 @@ public static class DirectPage
         _ when stage == DirectLinkStage.Redeemed => "<p class=\"notice info\">The code was accepted, but connecting to Cratis Direct has not succeeded yet. Try again; the code is not needed again.</p>",
         _ => "<p class=\"info-text\">Create the code in Cratis Direct, under the product's environment, paste it here and select Connect. The code works once.</p>"
     };
+
+    /// <summary>
+    /// The field is shown only when the deployment pins a host, and that host is the endpoint the code carries, so it is what the placeholder shows.
+    /// </summary>
+    /// <param name="expectedHost">The host the deployment pins.</param>
+    /// <returns>The HTML of the field.</returns>
+    static string EndpointField(string expectedHost) =>
+        "<label for=\"endpoint\">Endpoint (optional)</label><input id=\"endpoint\" name=\"endpoint\" type=\"text\" placeholder=\"https://" + WebUtility.HtmlEncode(expectedHost) + "\" spellcheck=\"false\" autocomplete=\"off\" />";
 
     static string Error(string message) => $"<p class=\"notice error\">{message}</p>";
 

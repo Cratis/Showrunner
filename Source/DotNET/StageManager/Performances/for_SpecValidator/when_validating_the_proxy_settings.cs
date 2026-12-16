@@ -32,6 +32,10 @@ public class when_validating_the_proxy_settings : Specification
     [Fact] void should_refuse_a_scope_with_a_comma() => Validate(spec => spec.AuthProxy.Providers[0].Scopes = ["read:user,user:email"]).Count.ShouldEqual(1);
     [Fact] void should_refuse_credentials_without_a_secret_name() => Validate(spec => spec.AuthProxy.Providers[0].CredentialsSecretRef = new()).Count.ShouldEqual(1);
     [Fact] void should_refuse_an_empty_ingress_annotation_name() => Validate(spec => spec.Ingress.Annotations[" "] = "x").Count.ShouldEqual(1);
+    [Fact] void should_accept_a_role_authority() => Validate(spec => spec.AuthProxy.RoleAuthorities = [new() { Name = "identity", Url = "https://identity.example.com/.cratis/access/p/me", IdentityVerification = "BestEffort", Timeout = "00:00:05" }]).Count.ShouldEqual(0);
+    [Fact] void should_refuse_a_role_authority_without_a_name() => Validate(spec => spec.AuthProxy.RoleAuthorities = [new() { Url = "https://identity.example.com/me" }]).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_role_authority_without_an_address() => Validate(spec => spec.AuthProxy.RoleAuthorities = [new() { Name = "identity", Url = "me" }]).Count.ShouldEqual(1);
+    [Fact] void should_refuse_an_unknown_identity_verification() => Validate(spec => spec.AuthProxy.RoleAuthorities = [new() { Name = "identity", Url = "https://identity.example.com/me", IdentityVerification = "Sometimes" }]).Count.ShouldEqual(1);
     static AuthProxyBearerRoute Route() => new()
     {
         PathPrefix = "/mcp",

@@ -20,6 +20,7 @@ public static class AuthProxyValidator
         ValidateTenancy(proxy.Tenancy, problems);
         ValidateRequiredClaims(proxy.RequiredClaims, problems);
         ValidateBearerRoutes(proxy.BearerRoutes, problems);
+        ValidateRoleAuthorities(proxy.RoleAuthorities, problems);
         ValidateProviderDetails(proxy.Providers, problems);
         foreach (var peer in proxy.TrustedProxies.Where(peer => !IsAddressOrNetwork(peer)))
         {
@@ -155,6 +156,38 @@ public static class AuthProxyValidator
         foreach (var duplicate in routes.Where(route => !string.IsNullOrWhiteSpace(route.PathPrefix)).GroupBy(route => route.PathPrefix, StringComparer.Ordinal).Where(group => group.Count() > 1))
         {
             problems.Add($"authProxy.bearerRoutes names the pathPrefix '{duplicate.Key}' more than once.");
+        }
+    }
+
+    static void ValidateRoleAuthorities(IList<AuthProxyRoleAuthority> authorities, ICollection<string> problems)
+    {
+        foreach (var authority in authorities)
+        {
+            var name = string.IsNullOrWhiteSpace(authority.Name) ? "an entry without a name" : $"'{authority.Name}'";
+            if (string.IsNullOrWhiteSpace(authority.Name))
+            {
+                problems.Add("authProxy.roleAuthorities needs a name on every entry.");
+            }
+
+            if (!IsHttpUrl(authority.Url))
+            {
+                problems.Add($"authProxy.roleAuthorities {name} needs a url that is an absolute http or https address.");
+            }
+
+            if (authority.IdentityVerification is { } verification && verification is not ("BestEffort" or "Required"))
+            {
+                problems.Add($"authProxy.roleAuthorities {name} needs an identityVerification of BestEffort or Required.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(authority.Timeout) && !TimeSpan.TryParse(authority.Timeout, System.Globalization.CultureInfo.InvariantCulture, out _))
+            {
+                problems.Add($"authProxy.roleAuthorities {name} needs a timeout that is a time span such as 00:00:05.");
+            }
+        }
+
+        foreach (var duplicate in authorities.Where(authority => !string.IsNullOrWhiteSpace(authority.Name)).GroupBy(authority => authority.Name, StringComparer.Ordinal).Where(group => group.Count() > 1))
+        {
+            problems.Add($"authProxy.roleAuthorities names '{duplicate.Key}' more than once.");
         }
     }
 

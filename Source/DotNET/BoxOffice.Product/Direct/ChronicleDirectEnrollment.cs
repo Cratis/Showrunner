@@ -89,7 +89,7 @@ public class ChronicleDirectEnrollment(IChronicleClient client, ILogger<Chronicl
         catch (Exception exception)
         {
             // The kernel answered, and a failed command is thrown whatever the reason, so this is the uniform refusal.
-            logger.RedemptionRefused(exception.GetType().Name);
+            logger.RedemptionRefused(exception.GetType().Name, ReasonOf(exception, request.Code));
             return new(DirectRedemption.Refused);
         }
     }
@@ -138,6 +138,19 @@ public class ChronicleDirectEnrollment(IChronicleClient client, ILogger<Chronicl
         }
 
         return reason.Length > MaximumReasonLength ? reason[..MaximumReasonLength] : reason;
+    }
+
+    /// <summary>
+    /// Gets what the kernel said, so the log can tell an authorization refusal from a refusal by the authority. The code is a one-time secret,
+    /// so it is never part of what is logged, and the text is cut short.
+    /// </summary>
+    /// <param name="exception">The refusal.</param>
+    /// <param name="code">The code that was redeemed.</param>
+    /// <returns>The reason.</returns>
+    static string ReasonOf(Exception exception, string code)
+    {
+        var reason = code.Length == 0 ? exception.Message : exception.Message.Replace(code, "***", StringComparison.Ordinal);
+        return reason.Length <= 400 ? reason : reason[..400];
     }
 
     static bool KernelNotReached(Exception exception) =>

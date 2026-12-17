@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useCommand } from '@cratis/arc.react/commands';
 import { DialogButtons, DialogResult, useConfirmationDialog, useDialog } from '@cratis/arc.react/dialogs';
 import { Button } from '@cratis/components/Common';
 import { toastCommandResult } from '@cratis/components/Notifications';
@@ -31,7 +32,7 @@ export const AccessPanel = ({ issue }: AccessPanelProps) => {
     const headingId = useId();
     const [GrantDialog, showGrantDialog] = useDialog(GrantAccessDialog);
     const [confirm] = useConfirmationDialog();
-    const [revokeAccess] = RevokeAccess.use();
+    const [revokeAccess] = useCommand(RevokeAccess);
     const [requestDismissed, setRequestDismissed] = useState(false);
     const [status] = useAccessStatus(issue.access);
     const isWithdrawn = issue.state === IssueState.withdrawn;

@@ -1,7 +1,11 @@
 - name: Overview
   href: index.md
+- name: How Stage Manager works
+  href: how-stage-manager-works.md
 - name: Install the operator
   href: install.md
+- name: Helm values
+  href: helm-values.md
 - name: Environments and secrets
   href: environments-and-secrets.md
 - name: Run an application with a Performance
@@ -12,6 +16,14 @@
   href: production.md
 - name: Back up a Production with an Understudy
   href: understudy.md
+- name: What gets backed up
+  href: what-gets-backed-up.md
+- name: The backup catalog
+  href: backup-catalog.md
+- name: Keys and erasure
+  href: keys-and-erasure.md
+- name: Object storage providers
+  href: object-storage.md
 - name: Watch a cluster with the watchdog
   href: watchdog.md
 - name: Declare resources with Pulumi

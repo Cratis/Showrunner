@@ -70,8 +70,11 @@ export const PlaybillDialog = ({ release: Release = ReleaseNoteView, markdown, l
 
     const close = () => {
         setDismissed(key);
-        // Failing to remember it must not keep a person from reading on.
-        markSeen(shown[0]).catch(() => undefined);
+        // Only notes that were shown count as read; closing while they load or after they failed leaves them unread.
+        if (!isLoading && !error) {
+            // Failing to remember it must not keep a person from reading on.
+            markSeen(shown[0]).catch(() => undefined);
+        }
     };
 
     return (

@@ -261,6 +261,13 @@
     overflow-y: auto;
 }
 
+/* Narrow, the list and the note stack. Each gets half the height and scrolls on its own, so a long note cannot push the list out of reach. */
+@media (max-width: 48rem) {
+    .playbill-history .playbill {
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
 .playbill-dialog__earlier {
     margin: 0;
     color: var(--playbill-muted-resolved);

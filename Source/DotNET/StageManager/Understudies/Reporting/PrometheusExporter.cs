@@ -28,7 +28,7 @@ public sealed class PrometheusExporter : IDisposable
             if (instrument.Meter.Name == UnderstudyMetrics.MeterName)
             {
                 // Another meter of the same name publishes the same instruments again; keep what was already counted.
-                _instruments.GetOrAdd(instrument.Name, _ => (instrument is Counter<long>, instrument.Description ?? string.Empty, new(StringComparer.Ordinal)));
+                _instruments.GetOrAdd(instrument.Name, static (_, published) => (published is Counter<long>, published.Description ?? string.Empty, new(StringComparer.Ordinal)), instrument);
                 listener.EnableMeasurementEvents(instrument);
             }
         };

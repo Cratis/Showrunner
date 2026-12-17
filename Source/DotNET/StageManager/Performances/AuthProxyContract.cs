@@ -209,6 +209,10 @@ public static class AuthProxyContract
             variables[$"{TenantResolution}Options__TenantsEndpoint"] = TenantListIsOnApplication(performance)
                 ? new Uri(new Uri(ForwardedIdentityContract.ApplicationAddress(performance)), new Uri(tenancy.TenantsEndpoint).PathAndQuery).AbsoluteUri
                 : tenancy.TenantsEndpoint;
+            if (tenancy.ForwardedIdentity is { } signing && !TenantListIsOnApplication(performance))
+            {
+                Merge(variables, AuthProxySigning.Variables($"{TenantResolution}Options__ForwardedIdentity__", signing));
+            }
         }
         else if (!string.IsNullOrWhiteSpace(tenancy?.TenantId))
         {
@@ -274,6 +278,46 @@ public static class AuthProxyContract
             {
                 variables[$"{prefix}Timeout"] = authority.Timeout;
             }
+
+            if (authority.ForwardedIdentity is { } signing)
+            {
+                Merge(variables, AuthProxySigning.Variables($"{prefix}ForwardedIdentity__", signing));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets the Secret references of the keys AuthProxy signs its calls to the role authorities and the tenant endpoint with.
+    /// </summary>
+    /// <param name="performance">The Performance.</param>
+    /// <returns>The variables the keys reach AuthProxy in, with the Secret key each is read from.</returns>
+    public static IReadOnlyDictionary<string, ResolvedSecretRef> SigningSecretVariables(Performance performance)
+    {
+        Dictionary<string, ResolvedSecretRef> secrets = new(StringComparer.Ordinal);
+        var authorities = performance.Spec.AuthProxy.RoleAuthorities;
+        for (var index = 0; index < authorities.Count; index++)
+        {
+            if (authorities[index].ForwardedIdentity is { } signing)
+            {
+                var secret = AuthProxySigning.SecretOf($"{ServicesPrefix}RoleAuthorities__{index}__ForwardedIdentity__", signing);
+                secrets[secret.Key] = secret.Value;
+            }
+        }
+
+        if (performance.Spec.AuthProxy.Tenancy?.ForwardedIdentity is { } tenancy && !TenantListIsOnApplication(performance))
+        {
+            var secret = AuthProxySigning.SecretOf($"{TenantResolution}Options__ForwardedIdentity__", tenancy);
+            secrets[secret.Key] = secret.Value;
+        }
+
+        return secrets;
+    }
+
+    static void Merge(Dictionary<string, string> target, IReadOnlyDictionary<string, string> source)
+    {
+        foreach (var (name, value) in source)
+        {
+            target[name] = value;
         }
     }
 

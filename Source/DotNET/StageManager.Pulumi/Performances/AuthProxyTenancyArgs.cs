@@ -19,11 +19,17 @@ public sealed class AuthProxyTenancyArgs
     public string? TenantsEndpoint { get; init; }
 
     /// <summary>
+    /// Gets the key AuthProxy signs the call to <see cref="TenantsEndpoint"/> with, which the endpoint verifies, or null to send it unsigned.
+    /// </summary>
+    public AuthProxySigningArgs? ForwardedIdentity { get; init; }
+
+    /// <summary>
     /// Builds the spec of the tenancy.
     /// </summary>
     /// <returns>The spec.</returns>
     internal Dictionary<string, object> ToSpec() =>
         SpecExtensions.NewSpec()
             .Put("tenantId", TenantId)
-            .Put("tenantsEndpoint", TenantsEndpoint);
+            .Put("tenantsEndpoint", TenantsEndpoint)
+            .PutObject("forwardedIdentity", ForwardedIdentity?.ToSpec() ?? SpecExtensions.NewSpec());
 }

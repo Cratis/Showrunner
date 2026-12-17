@@ -100,6 +100,34 @@ public static class AuthProxyValidator
         {
             problems.Add("authProxy.tenancy.tenantsEndpoint must be an absolute http or https URL.");
         }
+
+        if (tenancy.ForwardedIdentity is { } signing)
+        {
+            if (!hasEndpoint)
+            {
+                problems.Add("authProxy.tenancy.forwardedIdentity signs the call to tenantsEndpoint, so it needs one.");
+            }
+
+            ValidateSigning(signing, "authProxy.tenancy.forwardedIdentity", problems);
+        }
+    }
+
+    static void ValidateSigning(AuthProxySigning signing, string path, ICollection<string> problems)
+    {
+        if (string.IsNullOrWhiteSpace(signing.KeyId) || signing.KeyId.Length > 64 || !signing.KeyId.All(character => char.IsAsciiLetterOrDigit(character) || character is '_' or '-'))
+        {
+            problems.Add($"{path} needs a keyId of 1 to 64 letters, digits, underscores or hyphens.");
+        }
+
+        if (string.IsNullOrWhiteSpace(signing.Audience))
+        {
+            problems.Add($"{path} needs an audience.");
+        }
+
+        if (string.IsNullOrWhiteSpace(signing.Secret.Name))
+        {
+            problems.Add($"{path} needs the Secret that holds the key.");
+        }
     }
 
     static void ValidateRequiredClaims(IList<AuthProxyRequiredClaim> claims, ICollection<string> problems)
@@ -182,6 +210,11 @@ public static class AuthProxyValidator
             if (!string.IsNullOrWhiteSpace(authority.Timeout) && !TimeSpan.TryParse(authority.Timeout, System.Globalization.CultureInfo.InvariantCulture, out _))
             {
                 problems.Add($"authProxy.roleAuthorities {name} needs a timeout that is a time span such as 00:00:05.");
+            }
+
+            if (authority.ForwardedIdentity is { } signing)
+            {
+                ValidateSigning(signing, $"authProxy.roleAuthorities {name} forwardedIdentity", problems);
             }
         }
 

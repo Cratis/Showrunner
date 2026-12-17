@@ -16,8 +16,8 @@ internal static partial class ChronicleDirectEnrollmentLogging
     [LoggerMessage(LogLevel.Warning, "The kernel enrolled with an endpoint that is not on the pinned host")]
     internal static partial void EndpointNotAllowedAfterRedeeming(this ILogger<ChronicleDirectEnrollment> logger);
 
-    [LoggerMessage(LogLevel.Warning, "Chronicle refused to redeem the enrollment code; the kernel does not say why, and the application's principal must be an administrator or listed in Federation:Enrollment:Applications: {ExceptionType}")]
-    internal static partial void RedemptionRefused(this ILogger<ChronicleDirectEnrollment> logger, string exceptionType);
+    [LoggerMessage(LogLevel.Warning, "Chronicle refused to redeem the enrollment code ({ExceptionType}). The kernel said: {Reason}. If that names authorization, the application's principal must be an administrator or listed in Federation:Enrollment:Applications")]
+    internal static partial void RedemptionRefused(this ILogger<ChronicleDirectEnrollment> logger, string exceptionType, string reason);
 
     [LoggerMessage(LogLevel.Warning, "Chronicle could not be reached to redeem the enrollment code: {ExceptionType}")]
     internal static partial void RedemptionNotReachable(this ILogger<ChronicleDirectEnrollment> logger, string exceptionType);

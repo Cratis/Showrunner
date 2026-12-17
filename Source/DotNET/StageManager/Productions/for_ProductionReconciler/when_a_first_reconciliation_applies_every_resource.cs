@@ -30,6 +30,7 @@ public class when_a_first_reconciliation_applies_every_resource : a_production_r
             ',',
             _cluster.Applied.Select(resource => $"{resource.GetType().Name}:{resource.Metadata.Name}")).ShouldEqual(
             "V1Secret:ledger-chronicle-keystore," +
+            "V1Secret:ledger-chronicle-federation-key," +
             "CertManagerIssuer:ledger-selfsigned," +
             "CertManagerCertificate:ledger-ca," +
             "CertManagerIssuer:ledger-ca," +

@@ -46,8 +46,19 @@ public static class ChronicleWorkload
     /// </summary>
     public const string FederationDirectory = "/run/secrets/chronicle-federation";
 
+    /// <summary>
+    /// Where the key-encryption key of the federation identity is mounted.
+    /// </summary>
+    public const string FederationKeyDirectory = "/run/secrets/chronicle-federation-key";
+
+    /// <summary>
+    /// The key of the Secret that holds the key-encryption key, and the name of the file it is mounted as.
+    /// </summary>
+    public const string FederationKeyKey = "key";
+
     const string Component = "chronicle";
     const string FederationVolume = "chronicle-federation";
+    const string FederationKeyVolume = "chronicle-federation-key";
     const string Prefix = "Cratis__Chronicle__";
     const string CertificateVolume = "chronicle-tls";
 
@@ -168,6 +179,16 @@ public static class ChronicleWorkload
             });
             mounts.Add(new() { Name = FederationVolume, MountPath = FederationDirectory, ReadOnlyProperty = true });
         }
+
+        // The key the kernel wraps a federation identity's private key with, for every production: the application's connection page can enroll
+        // one that has no federation configured.
+        volumes.Add(new()
+        {
+            Name = FederationKeyVolume,
+            Secret = new() { SecretName = names.FederationKey, DefaultMode = 0x120, Items = [new() { Key = FederationKeyKey, Path = FederationKeyKey }] }
+        });
+        mounts.Add(new() { Name = FederationKeyVolume, MountPath = FederationKeyDirectory, ReadOnlyProperty = true });
+        environment.Add(new() { Name = $"{Prefix}Federation__Hosted__KeyEncryptionKeyPath", Value = $"{FederationKeyDirectory}/{FederationKeyKey}" });
 
         if (kernel.Connections.Sources.Count > 0)
         {

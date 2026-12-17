@@ -189,6 +189,8 @@ Every text Box Office shows or announces comes from `labels`. Pass only the text
 
 The full set is the `BoxOfficeLabels` type, and `defaultBoxOfficeLabels` holds the English texts. Placeholders in braces, such as `{days}` and `{held}`, are filled in by the components.
 
+Type a translation catalog as `BoxOfficeLabelOverrides`, not `BoxOfficeLabels`, even when it has every text. `BoxOfficeLabels` is the set the components read, and it gains a text whenever Box Office adds one, without a new major version. A catalog typed as `BoxOfficeLabelOverrides` keeps compiling and shows the English default for a text it does not have yet. Version 3.6.1 added `plan.monthlyButton` and `plan.yearlyButton`. A complete catalog typed as `BoxOfficeLabels` before that version stops compiling: change its type to `BoxOfficeLabelOverrides`, or add both texts.
+
 ## Without the components
 
 The models behind the components are exported: `entitlementsOf`, `trialBannerModel`, `noLicenseModel`, `seatRows`, `meterUsageModel` and `moduleRows`. They are pure functions of what the backend said, so a product with its own design can use the decisions and bring its own markup.

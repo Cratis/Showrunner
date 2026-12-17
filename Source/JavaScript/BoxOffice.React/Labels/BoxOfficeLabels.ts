@@ -4,6 +4,10 @@
 /**
  * Every text the Box Office components show or announce. Placeholders in braces, such as `{days}`, are filled in by
  * the components.
+ *
+ * This is the full set the components read once the labels are resolved, and Box Office adds texts to it without a new
+ * major version. Type a translation catalog as {@link BoxOfficeLabelOverrides}, not as this type, so it keeps
+ * compiling when a text is added.
  */
 export interface BoxOfficeLabels {
     /** Texts shared by several components. */
@@ -242,5 +246,8 @@ export type DeepPartial<T> = {
 /**
  * The labels of the Box Office components that a solution replaces, for instance to localize them. Labels left out
  * keep their English defaults.
+ *
+ * This is the type for a translation catalog, complete or partial. A text the catalog does not have yet, such as one
+ * added in a later version, shows its English default.
  */
 export type BoxOfficeLabelOverrides = DeepPartial<BoxOfficeLabels>;

@@ -29,6 +29,11 @@ public sealed class RoleAuthorityArgs
     public string? Timeout { get; init; }
 
     /// <summary>
+    /// Gets the key AuthProxy signs the call with, which the authority verifies, or null to send it unsigned.
+    /// </summary>
+    public AuthProxySigningArgs? ForwardedIdentity { get; init; }
+
+    /// <summary>
     /// Builds the spec of the authority.
     /// </summary>
     /// <returns>The spec.</returns>
@@ -37,5 +42,6 @@ public sealed class RoleAuthorityArgs
             .Put("name", Name)
             .Put("url", Url)
             .Put("identityVerification", IdentityVerification)
-            .Put("timeout", Timeout);
+            .Put("timeout", Timeout)
+            .PutObject("forwardedIdentity", ForwardedIdentity?.ToSpec() ?? SpecExtensions.NewSpec());
 }

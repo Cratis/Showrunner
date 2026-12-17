@@ -19,4 +19,10 @@ public class AuthProxyTenancySpec
     /// </summary>
     [Description("The URL that lists the tenants the signed-in person belongs to: a person with one goes straight in, a person with several chooses, a person with none is refused. Give this or tenantId.")]
     public string? TenantsEndpoint { get; set; }
+
+    /// <summary>
+    /// Gets or sets the key AuthProxy signs the call to the tenant endpoint with.
+    /// </summary>
+    [Description("Signs the call to tenantsEndpoint, which then verifies who asks, such as Cratis Identity. Omit to send it unsigned. Not for an endpoint on the application, which the signed hop already covers.")]
+    public AuthProxySigning? ForwardedIdentity { get; set; }
 }

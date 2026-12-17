@@ -34,4 +34,10 @@ public class AuthProxyRoleAuthority
     /// </summary>
     [Description("How long AuthProxy waits for the authority, as a time span such as 00:00:05. Omit to keep AuthProxy's default of ten seconds.")]
     public string? Timeout { get; set; }
+
+    /// <summary>
+    /// Gets or sets the key AuthProxy signs the call with.
+    /// </summary>
+    [Description("Signs the call to the authority, which then verifies who asks. Omit to send it unsigned. Never the key of another audience.")]
+    public AuthProxySigning? ForwardedIdentity { get; set; }
 }

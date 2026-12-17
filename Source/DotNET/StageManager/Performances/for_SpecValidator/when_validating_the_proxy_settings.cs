@@ -19,6 +19,9 @@ public class when_validating_the_proxy_settings : Specification
     [Fact] void should_refuse_a_tenant_and_an_endpoint_together() => Validate(spec => spec.AuthProxy.Tenancy!.TenantId = "Default").Single().ShouldEqual("authProxy.tenancy takes tenantId or tenantsEndpoint, not both.");
     [Fact] void should_refuse_tenancy_that_names_neither() => Validate(spec => spec.AuthProxy.Tenancy = new()).Count.ShouldEqual(1);
     [Fact] void should_refuse_a_tenants_endpoint_that_is_not_a_url() => Validate(spec => spec.AuthProxy.Tenancy!.TenantsEndpoint = "tenants").Count.ShouldEqual(1);
+    [Fact] void should_refuse_signing_with_a_key_id_that_has_a_space() => Validate(spec => spec.AuthProxy.Tenancy!.ForwardedIdentity = new() { KeyId = "a b", Audience = "identity", Secret = new() { Name = "key" } }).Single().ShouldEqual("authProxy.tenancy.forwardedIdentity needs a keyId of 1 to 64 letters, digits, underscores or hyphens.");
+    [Fact] void should_refuse_signing_without_a_secret() => Validate(spec => spec.AuthProxy.Tenancy!.ForwardedIdentity = new() { KeyId = "roles", Audience = "identity" }).Single().ShouldEqual("authProxy.tenancy.forwardedIdentity needs the Secret that holds the key.");
+    [Fact] void should_accept_signing_that_is_complete() => Validate(spec => spec.AuthProxy.Tenancy!.ForwardedIdentity = new() { KeyId = "roles", Audience = "identity", Secret = new() { Name = "key" } }).Count.ShouldEqual(0);
     [Fact] void should_refuse_a_required_claim_without_a_name() => Validate(spec => spec.AuthProxy.RequiredClaims = [new() { AnyOf = ["acme"] }]).Count.ShouldEqual(1);
     [Fact] void should_refuse_an_empty_value_of_a_required_claim() => Validate(spec => spec.AuthProxy.RequiredClaims = [new() { Claim = "urn:github:team", AnyOf = [" "] }]).Count.ShouldEqual(1);
     [Fact] void should_accept_a_required_claim_that_only_has_to_be_present() => Validate(spec => spec.AuthProxy.RequiredClaims = [new() { Claim = "urn:github:team" }]).Count.ShouldEqual(0);

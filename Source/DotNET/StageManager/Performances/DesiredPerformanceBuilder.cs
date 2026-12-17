@@ -182,7 +182,7 @@ public static class DesiredPerformanceBuilder
     {
         var proxy = performance.Spec.AuthProxy;
         var variables = AuthProxyContract.EnvironmentVariables(performance).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-        var secretVariables = new Dictionary<string, ResolvedSecretRef>(StringComparer.Ordinal);
+        var secretVariables = new Dictionary<string, ResolvedSecretRef>(AuthProxyContract.SigningSecretVariables(performance), StringComparer.Ordinal);
         List<SecretMount> secretMounts = [new("environment", AuthProxyContract.SecretsDirectory, [new(names.AuthProxySecret)])];
         var revisionFiles = files;
         if (shared is not null)

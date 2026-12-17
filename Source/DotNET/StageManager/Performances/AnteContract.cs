@@ -139,6 +139,7 @@ public static class AnteContract
     {
         const string exchange = "Ante__Invitations__Exchange__";
         variables[$"{exchange}Mode"] = "Attested";
+        variables[$"{exchange}RequireRecipientEmailEvidence"] = "true";
         variables[$"{exchange}Attestation__Issuer"] = identity.AttestationIssuer;
         variables[$"{exchange}Attestation__Audience"] = identity.Issuer;
         variables[$"{exchange}Attestation__LobbyScope"] = identity.LobbyScope;

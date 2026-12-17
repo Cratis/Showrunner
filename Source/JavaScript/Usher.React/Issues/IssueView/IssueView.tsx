@@ -1,9 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useObservableQuery } from '@cratis/arc.react/queries';
 import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
-import { ForIssue } from '@cratis/showrunner.usher';
+import { ForIssue, ForIssueParameters, IssueConversation } from '@cratis/showrunner.usher';
 import { UsherBoundary } from '../../Provider/UsherBoundary.js';
 import { useUsherLabels } from '../../Provider/UsherContext.js';
 import { isOpenQuestion } from '../conversationMessages.js';
@@ -39,7 +40,7 @@ export const IssueView = (props: IssueViewProps) => (
 
 const IssueViewContent = ({ issueId, onBack }: IssueViewProps) => {
     const labels = useUsherLabels();
-    const [result] = ForIssue.use({ issueId });
+    const [result] = useObservableQuery<IssueConversation[], ForIssue, ForIssueParameters>(ForIssue, { issueId });
 
     // The query answers with the issue or with nothing: an issue the reporter did not report, or one support's session
     // is not for, is never sent.

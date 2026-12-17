@@ -35,6 +35,7 @@ public sealed class Vault : IAsyncLifetime
     /// <summary>
     /// Gets the collection fixture for the parameterless specifications.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The collection fixture has not been initialized.</exception>
     internal static Vault Current
     {
         get => field ?? throw new InvalidOperationException("The specification must belong to the Vault collection.");

@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -33,7 +32,10 @@ public sealed class Vault : IAsyncLifetime
     HttpClient? _client;
     string _chronicleToken = string.Empty;
 
-    // The shared specification runner uses a parameterless constructor.
+    /// <summary>
+    /// Gets the collection fixture for the parameterless specifications.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The collection fixture has not been initialized.</exception>
     internal static Vault Current
     {
         get => field ?? throw new InvalidOperationException("The specification must belong to the Vault collection.");
@@ -43,9 +45,10 @@ public sealed class Vault : IAsyncLifetime
     /// <inheritdoc/>
     public async Task InitializeAsync()
     {
-        var docker = TestcontainersSettings.OS.DockerEndpointAuthConfig;
+        var scheme = TestcontainersSettings.OS.DockerEndpointAuthConfig?.Endpoint.Scheme;
         Assert.True(
-            docker?.Endpoint.Scheme is "unix" or "npipe" && string.IsNullOrEmpty(TestcontainersSettings.DockerHostOverride),
+            (string.Equals(scheme, "unix", StringComparison.Ordinal) || string.Equals(scheme, "npipe", StringComparison.Ordinal)) &&
+            string.IsNullOrEmpty(TestcontainersSettings.DockerHostOverride),
             "The Vault specifications require a local Docker socket without a host override.");
 
         // Reuse the rendered bootstrap inputs without running its Kubernetes setup or maintaining a second policy.
@@ -67,6 +70,7 @@ public sealed class Vault : IAsyncLifetime
                     binding.HostIP = IPAddress.Loopback.ToString();
                 }
             })
+
             // Dev mode prints its root token on startup. Do not emit the banner or persist a CLI token.
             .WithEntrypoint("/bin/sh", "-c")
             .WithCommand("exec vault server -dev -dev-no-store-token -dev-listen-address=0.0.0.0:8200 >/dev/null 2>&1")
@@ -117,7 +121,7 @@ public sealed class Vault : IAsyncLifetime
     {
         try
         {
-            using var content = await response.Content.ReadAsStreamAsync();
+            await using var content = await response.Content.ReadAsStreamAsync();
             return await JsonDocument.ParseAsync(content);
         }
         catch (JsonException)

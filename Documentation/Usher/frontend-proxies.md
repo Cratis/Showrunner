@@ -13,6 +13,10 @@ yarn add @cratis/showrunner.usher @cratis/arc @cratis/arc.react @cratis/fundamen
 
 `@cratis/arc`, `@cratis/arc.react` and `@cratis/fundamentals` are peer dependencies, so the application decides their versions. The proxies need `@cratis/arc.react` because Arc generates a React hook, such as `ReportError.use()`, on every command and query proxy. Use the package version that matches the `Cratis.Showrunner.Usher` NuGet package: both are released together with the same version.
 
+:::warning
+Generated proxy hooks such as `ReportError.use()` are deprecated but still available. Use `useCommand(ReportError)` from `@cratis/arc.react/commands`. For queries, use `useQuery(Query, args)` or `useObservableQuery(Query, args)` from `@cratis/arc.react/queries`.
+:::
+
 ## Commands and queries
 
 Every command and query of the [backend](./backend.md) has a proxy, exported from the package root:

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useCommand } from '@cratis/arc.react/commands';
 import { DialogButtons, DialogResult, useConfirmationDialog, useDialog } from '@cratis/arc.react/dialogs';
 import { Button } from '@cratis/components/Common';
 import { toastCommandResult } from '@cratis/components/Notifications';
@@ -24,7 +25,7 @@ export const IssueActions = ({ issue }: IssueActionsProps) => {
     const labels = useUsherLabels();
     const [ReopenDialog, showReopenDialog] = useDialog(ReopenIssueDialog);
     const [confirm] = useConfirmationDialog();
-    const [withdrawIssue] = WithdrawIssue.use();
+    const [withdrawIssue] = useCommand(WithdrawIssue);
     const canReopen = issue.state === IssueState.resolved;
     const canWithdraw = !isClosed(issue.state);
 

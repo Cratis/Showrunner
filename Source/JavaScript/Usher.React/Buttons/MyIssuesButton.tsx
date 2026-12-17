@@ -1,9 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useObservableQuery } from '@cratis/arc.react/queries';
 import { Button, IconButton } from '@cratis/components/Common';
 import { Badge } from '@cratis/components/Display';
-import { MyIssues } from '@cratis/showrunner.usher';
+import { MyIssues, ReportedIssue } from '@cratis/showrunner.usher';
 import { InboxIcon } from '../Icons.js';
 import { waitingCount } from '../Issues/MyIssuesList.js';
 import { UsherBoundary } from '../Provider/UsherBoundary.js';
@@ -37,7 +38,7 @@ export const MyIssuesButton = (props: MyIssuesButtonProps) => {
 
 const MyIssuesButtonContent = ({ size = 'large', className, onOpen }: MyIssuesButtonProps & { onOpen: () => void }) => {
     const usher = useUsher();
-    const [result] = MyIssues.use();
+    const [result] = useObservableQuery<ReportedIssue[], MyIssues>(MyIssues);
 
     return <MyIssuesButtonView size={size} className={className} waiting={waitingCount(result.data ?? [])} labels={usher.labels} onOpen={onOpen} />;
 };

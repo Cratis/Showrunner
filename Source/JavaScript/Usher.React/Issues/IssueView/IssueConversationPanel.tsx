@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useCommand } from '@cratis/arc.react/commands';
 import { ChatConversation } from '@cratis/components/Chat';
 import { Message, Tag } from '@cratis/components/Display';
 import { toastCommandResult } from '@cratis/components/Notifications';
@@ -23,8 +24,8 @@ export interface IssueConversationPanelProps {
  */
 export const IssueConversationPanel = ({ issue }: IssueConversationPanelProps) => {
     const labels = useUsherLabels();
-    const [addDetails] = AddDetails.use();
-    const [answerQuestion] = AnswerQuestion.use();
+    const [addDetails] = useCommand(AddDetails);
+    const [answerQuestion] = useCommand(AnswerQuestion);
     const messages = useMemo(() => conversationMessages(issue.id, issue.entries ?? [], labels), [issue.id, issue.entries, labels]);
     const openQuestionId = issue.openQuestion?.questionId;
     const isWithdrawn = issue.state === IssueState.withdrawn;

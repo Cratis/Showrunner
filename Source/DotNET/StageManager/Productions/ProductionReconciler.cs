@@ -121,6 +121,15 @@ public class ProductionReconciler(IProductionCluster cluster, ProductionPreparat
             await cluster.ApplyAsync(ProductionMetadata.Secret(production, names.KeystorePassword, "certificates", new Dictionary<string, string> { [ProductionCertificates.KeystorePasswordKey] = GeneratedSecret.New() }), cancellationToken);
         }
 
+        // The kernel refuses to hold a federation identity without a key-encryption key outside its databases, and the connection page of an
+        // application redeems a code on a production that has no federation configured yet. The key is made once and never replaced: replacing it
+        // would make the identity the kernel holds unreadable.
+        var federationKey = await cluster.GetSecretValueAsync(names.Namespace, names.FederationKey, ChronicleWorkload.FederationKeyKey, cancellationToken);
+        if (federationKey is null)
+        {
+            await cluster.ApplyAsync(ProductionMetadata.Secret(production, names.FederationKey, "federation", new Dictionary<string, string> { [ChronicleWorkload.FederationKeyKey] = GeneratedSecret.NewKey() }), cancellationToken);
+        }
+
         foreach (var resource in ProductionCertificates.Create(production))
         {
             await (resource switch

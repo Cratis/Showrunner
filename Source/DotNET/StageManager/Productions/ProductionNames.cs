@@ -41,6 +41,11 @@ public readonly record struct ProductionNames(string Production, string Namespac
     public string KeystorePassword => $"{Production}-chronicle-keystore";
 
     /// <summary>
+    /// Gets the Secret holding the key-encryption key Chronicle wraps the private key of its federation identity with.
+    /// </summary>
+    public string FederationKey => $"{Production}-chronicle-federation-key";
+
+    /// <summary>
     /// Gets the Secret holding the credentials Chronicle bootstraps: the administrator and the client of the applications.
     /// </summary>
     public string Credentials => $"{Production}-chronicle-credentials";

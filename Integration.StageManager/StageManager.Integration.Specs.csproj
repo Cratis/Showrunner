@@ -2,7 +2,7 @@
     <!--
         Stage Manager specifications against an isolated Vault container. Needs local Docker. Run with:
 
-            dotnet test Integration.StageManager/StageManager.Integration.Specs.csproj --filter FullyQualifiedName~for_ManagedVault
+            dotnet test Integration.StageManager/StageManager.Integration.Specs.csproj
     -->
     <PropertyGroup>
         <IsPackable>false</IsPackable>

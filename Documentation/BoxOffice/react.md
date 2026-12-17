@@ -189,7 +189,9 @@ Every text Box Office shows or announces comes from `labels`. Pass only the text
 
 The full set is the `BoxOfficeLabels` type, and `defaultBoxOfficeLabels` holds the English texts. Placeholders in braces, such as `{days}` and `{held}`, are filled in by the components.
 
-Type a translation catalog as `BoxOfficeLabelOverrides`, not `BoxOfficeLabels`, even when it has every text. `BoxOfficeLabels` is the set the components read, and it gains a text whenever Box Office adds one, without a new major version. A catalog typed as `BoxOfficeLabelOverrides` keeps compiling and shows the English default for a text it does not have yet. Version 3.6.1 added `plan.monthlyButton` and `plan.yearlyButton`. A complete catalog typed as `BoxOfficeLabels` before that version stops compiling: change its type to `BoxOfficeLabelOverrides`, or add both texts.
+Type a translation catalog as `BoxOfficeLabelOverrides`, not `BoxOfficeLabels`, even when it has every text. `BoxOfficeLabels` is the resolved set the components read, and it gains a member whenever Box Office adds a text. A catalog typed as `BoxOfficeLabelOverrides` keeps compiling and shows the English default for a text it does not have yet.
+
+Version 3.6.1 added `plan.monthlyButton` and `plan.yearlyButton` to `BoxOfficeLabels` in a patch release. That broke the build of code that typed a complete catalog as `BoxOfficeLabels` before that version. To fix it, change the catalog's type to `BoxOfficeLabelOverrides`, or add both texts. When you pass a catalog to one of the models below, resolve it first with `resolveLabels(catalog)`, which fills in the missing texts with the English defaults.
 
 ## Without the components
 

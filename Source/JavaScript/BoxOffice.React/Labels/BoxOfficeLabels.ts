@@ -5,9 +5,9 @@
  * Every text the Box Office components show or announce. Placeholders in braces, such as `{days}`, are filled in by
  * the components.
  *
- * This is the full set the components read once the labels are resolved, and Box Office adds texts to it without a new
- * major version. Type a translation catalog as {@link BoxOfficeLabelOverrides}, not as this type, so it keeps
- * compiling when a text is added.
+ * This is the resolved set the components read, and it gains a member whenever Box Office adds a text. Type a
+ * translation catalog as {@link BoxOfficeLabelOverrides}, not as this type, so it keeps compiling when a text is
+ * added, and resolve it with `resolveLabels` before passing it to a model function.
  */
 export interface BoxOfficeLabels {
     /** Texts shared by several components. */

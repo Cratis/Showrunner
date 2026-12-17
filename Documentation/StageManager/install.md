@@ -17,7 +17,7 @@ helm install stage-manager oci://registry-1.docker.io/cratis/showrunner-operator
   --set 'managedNamespaces={apps}'
 ```
 
-List in `managedNamespaces` every namespace you create Performances or Productions in, and create those namespaces before installing. The operator can read and write Secrets, ConfigMaps and the workloads of a Performance only there; a Performance in any other namespace cannot be prepared. Leave the list empty to manage Performances in the release namespace only.
+List in `managedNamespaces` every namespace you create Performances, Productions or Understudies in, and create those namespaces before installing. The operator can read and write Secrets, ConfigMaps and the workloads of a Performance, a Production or an Understudy only there; a resource in any other namespace cannot be prepared. Leave the list empty to manage resources in the release namespace only.
 
 After installation, use your cluster's inspection tools to check that the CRDs are present and the operator Deployment is available. These are installation checks; they do not establish that an application is ready.
 
@@ -34,12 +34,16 @@ Next, prepare the [environment and secrets](./environments-and-secrets.md) the o
 
 ## Values
 
-Every value is documented in the chart's `values.yaml`. The ones most installs touch:
+Every value is documented in the chart's `values.yaml` and listed in [Helm values](./helm-values.md), with the Pulumi argument that sets it. The ones most installs touch:
 
 | Value | What it does |
 | --- | --- |
 | `image.tag` | The operator version. Defaults to the version of the chart |
-| `managedNamespaces` | The namespaces the operator manages Performances in, and so the only namespaces where it may read and write Secrets and workloads. Defaults to the release namespace |
+| `managedNamespaces` | The namespaces the operator manages Performances, Productions and Understudies in, and so the only namespaces where it may read and write Secrets and workloads. Defaults to the release namespace |
+| `understudy.image` | The image of the jobs an Understudy schedules. The tag defaults to the version of the chart |
+| `watchdog.enabled` | Turns on the operator's [watchdog](./watchdog.md). Off by default; its other settings are under `watchdog` |
+| `metrics.port` | The port of the Prometheus metrics at `/metrics`. Defaults to 9090; `0` turns them off |
+| `replicaCount` | The number of operator replicas. Defaults to 1. See [how Stage Manager works](./how-stage-manager-works.md#one-replica) |
 | `environments.azureKeyVault.workloadIdentity` | Gives the operator an Azure workload identity so it can read Azure Key Vault secrets |
 | `environments.hashiCorpVault.kubernetesRole` | The role the operator logs in to HashiCorp Vault's Kubernetes auth method with |
 | `environments.hashiCorpVault.tokenSecretName` | A Secret with a Vault token, for clusters without Kubernetes auth. Prefer Kubernetes auth |
@@ -49,18 +53,24 @@ Every value is documented in the chart's `values.yaml`. The ones most installs t
 
 The chart's ClusterRole lets the operator do only this across the cluster:
 
-- Performances and Productions: get, list, watch, update and patch, and their status.
+- Performances, Productions and Understudies: get, list, watch, update and patch; their status: get, update and patch; and their finalizers: update.
 - Custom resource definitions: get, only `certificates.cert-manager.io`, `issuers.cert-manager.io` and `perconaservermongodbs.psmdb.percona.com`, to tell whether cert-manager and the Percona operator are installed.
 - Events: create and patch.
 
 Everything else is granted by a Role in each namespace in `managedNamespaces`, and nowhere else:
 
-- ConfigMaps: get.
+- ConfigMaps, ServiceAccounts, Roles and RoleBindings: get, create and update.
 - Secrets: get, create, update and delete. It deletes only the Secret of the signed hop, `<name>-forwarded-identity`, when a Performance no longer sets rehearsals. It never lists or watches them.
 - Services and Deployments: get, create and update. Ingresses: also delete, only for a Performance whose lifetime ended.
 - StatefulSets: get, create and update, for Chronicle and the managed Neo4j of a Production.
 - cert-manager Issuers and Certificates, and Percona `PerconaServerMongoDB` resources: get, create and update, for Productions.
 - NetworkPolicies: get, create, update and delete, for published Stage applications and the egress rules of an application. A policy whose rules were removed is deleted.
+- CronJobs: get, create and update. Jobs: get, list and create. These are for Understudies.
 - Pod metrics (`metrics.k8s.io`): list, to report CPU and memory usage. Without metrics-server the usage is reported as not measured.
 
-The operator deletes nothing but the Ingress of an expired Performance, the Secret of a signed hop that is removed and a network policy that is no longer asked for. Everything a Performance or Production creates carries an owner reference to it, so deleting it removes them; the volumes of a Production's managed database and graph are kept.
+Two more Roles are in the release namespace only:
+
+- **Leases**: get, list, watch, create, update and patch. The operator's code does not turn leader election on, see [how Stage Manager works](./how-stage-manager-works.md#one-replica).
+- **The watchdog**: CronJobs get, create, update and delete, and ConfigMaps get, create and update. The Role is rendered whether or not the watchdog is on, so that the operator can remove the CronJob it created when the watchdog is turned off.
+
+The operator deletes nothing but the Ingress of an expired Performance, the Secret of a signed hop that is removed, a network policy that is no longer asked for and the watchdog's CronJob. Everything a Performance, Production or Understudy creates carries an owner reference to it, so deleting it removes them; the volumes of a Production's managed database and graph are kept, and so are the backups of an Understudy.

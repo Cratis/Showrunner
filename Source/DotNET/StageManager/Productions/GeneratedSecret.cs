@@ -16,4 +16,10 @@ public static class GeneratedSecret
     /// <returns>The value.</returns>
     public static string New() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    /// <summary>
+    /// Generates 32 random bytes, base64 encoded, the shape of the key-encryption key Chronicle wraps the private keys of its federation with.
+    /// </summary>
+    /// <returns>The value.</returns>
+    public static string NewKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 }

@@ -91,6 +91,14 @@ public static class AuthProxyContract
             // The contract only takes HTTPS for its lobby addresses, and Ante is in the cluster: its own Service is
             // where the invitation paths on the public host are routed to. The environment's key still wins.
             variables[$"{Root}Invite__Lobby__Backend__BaseUrl"] = $"http://{PerformanceNames.For(performance).Ante}:{spec.Onboarding.Port}/";
+
+            // Ante requires recipient email evidence for attested exchange (AnteContract), and AuthProxy only sends
+            // the verified email when it binds invitations to their recipient: both sides are on together, or Ante
+            // refuses every attested invitation. The email claim comes from the contract's onboarding.emailClaim.
+            if (spec.Onboarding.AttestedProviders.Count > 0)
+            {
+                variables[$"{Root}Invite__RequireVerifiedEmail"] = "true";
+            }
         }
 
         AddApplicationService(variables, performance);

@@ -26,11 +26,12 @@ public record InvitationDelivery(
 
 ## Herald's own events
 
-`Cratis.Showrunner.Herald` has two more events that carry the delivery:
+`Cratis.Showrunner.Herald` has three more events that carry the delivery:
 
 | Event | Recorded when |
 | --- | --- |
 | `EmailQueued` | `Send` accepted the email. Holds the kind, the language asked for, the recipient and the values. The recipient and the values are personal data. |
+| `EmailAttemptStarted` | An instance of the application took an attempt to deliver the email, before handing it to the mail server. Holds the attempt number. Only one instance can record a given attempt. |
 | `EmailAttemptFailed` | A delivery failed and Herald will try again. Holds the attempt number, the reason and when the next attempt is due. |
 
 ## Changing an event

@@ -140,19 +140,59 @@ public class EmailDelivery
             return;
         }
 
-        if (history.NextAttemptAt > _time.GetUtcNow())
+        var now = _time.GetUtcNow();
+        if (history.NextAttemptAt > now || history.IsBeingDeliveredAt(now, _options.Value.Retry.AttemptTimeout))
         {
             return;
         }
 
         var target = new DeliveryTarget(store, about, history.Queued);
-        var attempt = history.Failures + 1;
+        var attempt = history.NextAttempt;
+        if (!await TryTake(target, attempt, now))
+        {
+            return;
+        }
+
         if (await TryRender(target, history.Failures, cancellationToken) is not { } rendered || !await TrySend(target, rendered, attempt, cancellationToken))
         {
             return;
         }
 
         await RecordSent(target, rendered, attempt);
+    }
+
+    /// <summary>
+    /// Takes an attempt to deliver an email, so that only one instance of the application sends it.
+    /// </summary>
+    /// <param name="target">The email and where it is recorded.</param>
+    /// <param name="attempt">The attempt to take.</param>
+    /// <param name="now">When the attempt is taken.</param>
+    /// <returns>True when this instance took the attempt; false when another instance already had.</returns>
+    /// <exception cref="EmailNotQueued">The event log did not take the attempt.</exception>
+    /// <remarks>
+    /// Every instance polls the same queue. The attempt is recorded with a key made of the email and the attempt, and the
+    /// same content from every instance, so the event log takes it from one of them and tells the others it was already
+    /// appended. When it was taken is when the event occurred.
+    /// </remarks>
+    async Task<bool> TryTake(DeliveryTarget target, int attempt, DateTimeOffset now)
+    {
+        var queued = target.Queued;
+        var result = await target.Store.EventLog.AppendOnce(
+            target.About,
+            new EmailAttemptStarted(queued.EmailId, attempt),
+            new IdempotencyKey($"herald-attempt-{queued.EmailId.Value:N}-{attempt}"),
+            occurred: now);
+        if (result.WasAlreadyAppended)
+        {
+            return false;
+        }
+
+        if (!result.IsSuccess)
+        {
+            throw new EmailNotQueued(typeof(EmailAttemptStarted), target.About, result);
+        }
+
+        return true;
     }
 
     async Task<RenderedEmail?> TryRender(DeliveryTarget target, int failures, CancellationToken cancellationToken)

@@ -64,6 +64,6 @@ public class to_a_working_server : Specification
     [Fact] void should_deliver_a_plain_text_alternative() => Assert.Contains("Accept (https://ledger.example.com/join?token=abc&x=1)", _message.TextBody);
     [Fact] void should_encode_the_message_of_the_inviter() => Assert.DoesNotContain("<script>", _message.HtmlBody);
     [Fact] void should_have_taken_it_off_the_queue() => Assert.NotNull(_sent);
-    [Fact] void should_record_exactly_a_queued_and_a_sent_fact() => Assert.Equal([typeof(EmailQueued), typeof(EmailSent)], _facts.Select(fact => fact.GetType()));
+    [Fact] void should_record_the_queued_fact_the_attempt_and_the_sent_fact() => Assert.Equal([typeof(EmailQueued), typeof(EmailAttemptStarted), typeof(EmailSent)], _facts.Select(fact => fact.GetType()));
     [Fact] void should_never_keep_the_password_in_the_facts() => Assert.DoesNotContain(HeraldApplication.SmtpPassword, System.Text.Json.JsonSerializer.Serialize(_facts));
 }

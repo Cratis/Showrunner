@@ -23,7 +23,8 @@
     "cratis/language/typescript",
     "cratis/specifications",
     "cratis/specifications/dotnet",
-    "cratis/specifications/typescript"
+    "cratis/specifications/typescript",
+    "cratis/direct"
   ],
   "languages": [
     "csharp",

@@ -127,14 +127,15 @@ public static class WorkloadFactory
 
     /// <summary>
     /// Spreads the replicas over the nodes. Replicas that share a node are one failure, not several. The constraint is hard, so a replica waits
-    /// for a node of its own rather than doubling up; a maxSkew of 1 leaves room for the surge pod of a rolling update. Nodes the pod cannot tolerate are not counted as domains: a tainted node with no replica on it would otherwise hold the minimum at zero and keep the surge pod out.
+    /// for a node of its own rather than doubling up; a maxSkew of 1 leaves room for the surge pod of a rolling update. Nodes the pod cannot tolerate are not counted as domains: a tainted node with no replica on it would otherwise hold the minimum at zero and keep the surge pod out. Each revision is spread on its own (the pod template hash): counted together, the pods of the old revision
+    /// that a rollout is about to remove would let two new pods settle on one node.
     /// </summary>
     /// <param name="workload">The workload.</param>
     /// <param name="labels">The labels that select the pods of the workload.</param>
     /// <returns>The constraints, or null for a single replica.</returns>
     static List<V1TopologySpreadConstraint>? SpreadAcrossNodes(WorkloadDefinition workload, IDictionary<string, string> labels) =>
         workload.Replicas > 1
-            ? [new() { MaxSkew = 1, TopologyKey = "kubernetes.io/hostname", WhenUnsatisfiable = "DoNotSchedule", NodeTaintsPolicy = "Honor", LabelSelector = new() { MatchLabels = labels } }]
+            ? [new() { MaxSkew = 1, TopologyKey = "kubernetes.io/hostname", WhenUnsatisfiable = "DoNotSchedule", NodeTaintsPolicy = "Honor", MatchLabelKeys = ["pod-template-hash"], LabelSelector = new() { MatchLabels = labels } }]
             : null;
 
     static List<V1EnvVar> Environment(WorkloadDefinition workload) =>

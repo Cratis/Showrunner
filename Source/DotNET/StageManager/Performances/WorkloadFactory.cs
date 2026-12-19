@@ -125,8 +125,13 @@ public static class WorkloadFactory
     static V1ServicePort[] HttpsServicePort(WorkloadDefinition workload) =>
         workload.HttpsPort is { } port ? [new() { Name = "https", Port = port, TargetPort = "https" }] : [];
 
-    // Replicas that share a node are one failure, not several: a node drain or crash would take them all. A hard constraint, so a
-    // replica waits for a node of its own rather than doubling up. maxSkew 1 leaves room for the surge pod of a rolling update.
+    /// <summary>
+    /// Spreads the replicas over the nodes. Replicas that share a node are one failure, not several. The constraint is hard, so a replica waits
+    /// for a node of its own rather than doubling up; a maxSkew of 1 leaves room for the surge pod of a rolling update.
+    /// </summary>
+    /// <param name="workload">The workload.</param>
+    /// <param name="labels">The labels that select the pods of the workload.</param>
+    /// <returns>The constraints, or null for a single replica.</returns>
     static List<V1TopologySpreadConstraint>? SpreadAcrossNodes(WorkloadDefinition workload, IDictionary<string, string> labels) =>
         workload.Replicas > 1
             ? [new() { MaxSkew = 1, TopologyKey = "kubernetes.io/hostname", WhenUnsatisfiable = "DoNotSchedule", LabelSelector = new() { MatchLabels = labels } }]
@@ -134,6 +139,7 @@ public static class WorkloadFactory
 
     static List<V1EnvVar> Environment(WorkloadDefinition workload) =>
     [
+
         // The address of the pod itself, so that replicas of an application that clusters its own silos can reach one another.
         .. workload.Replicas > 1 ? [new V1EnvVar { Name = "POD_IP", ValueFrom = new() { FieldRef = new() { FieldPath = "status.podIP" } } }] : Array.Empty<V1EnvVar>(),
         .. workload.Environment.Select(pair => new V1EnvVar { Name = pair.Key, Value = pair.Value })

@@ -25,6 +25,7 @@ public class when_building_an_application_with_two_replicas : Specification
 
     [Fact] void should_place_each_replica_on_a_node_of_its_own() => _pod.TopologySpreadConstraints.Single().TopologyKey.ShouldEqual("kubernetes.io/hostname");
     [Fact] void should_refuse_to_share_a_node() => _pod.TopologySpreadConstraints.Single().WhenUnsatisfiable.ShouldEqual("DoNotSchedule");
+    [Fact] void should_not_count_nodes_it_cannot_run_on() => _pod.TopologySpreadConstraints.Single().NodeTaintsPolicy.ShouldEqual("Honor");
     [Fact] void should_hand_the_pod_address_over() => _container.Env.Single(variable => variable.Name == "POD_IP").ValueFrom.FieldRef.FieldPath.ShouldEqual("status.podIP");
 }
 #endif

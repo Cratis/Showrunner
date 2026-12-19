@@ -92,6 +92,12 @@ public sealed class OnboardingArgs
     public IList<AttestedProviderArgs> AttestedProviders { get; init; } = [];
 
     /// <summary>
+    /// Gets whether an invitation may only be accepted by an account whose provider verified the invited email address.
+    /// Off by default: whoever holds the link accepts it once, with any account.
+    /// </summary>
+    public bool RequireRecipientEmail { get; init; }
+
+    /// <summary>
     /// Gets how Ante looks, or null to keep Ante's own look.
     /// </summary>
     public AnteBrandingArgs? Branding { get; init; }
@@ -120,5 +126,6 @@ public sealed class OnboardingArgs
             .PutList("reservedOrganizationNames", ReservedOrganizationNames)
             .PutObject("legal", Legal?.ToSpec(context) ?? SpecExtensions.NewSpec())
             .PutList("attestedProviders", AttestedProviders.Select(provider => provider.ToSpec()))
+            .PutWhenTrue("requireRecipientEmail", RequireRecipientEmail)
             .PutObject("branding", Branding?.ToSpec(context) ?? SpecExtensions.NewSpec());
 }

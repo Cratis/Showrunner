@@ -35,7 +35,6 @@ public class when_building_the_contract : Specification
     [Fact] void should_read_secrets_from_the_mounted_folder() => _variables["Ante__Onboarding__Secrets__Path"].ShouldEqual("/run/secrets/ante");
     [Fact] void should_never_enable_development_mode() => _variables.Keys.Any(key => key.Contains("Development", StringComparison.Ordinal)).ShouldBeFalse();
     [Fact] void should_use_attested_exchange_when_providers_are_given() => _variables["Ante__Invitations__Exchange__Mode"].ShouldEqual("Attested");
-    [Fact] void should_require_email_evidence_from_the_recipient() => _variables["Ante__Invitations__Exchange__RequireRecipientEmailEvidence"].ShouldEqual("true");
     [Fact] void should_answer_to_the_name_of_the_performance_and_lobby() => _variables["Ante__Audience"].ShouldEqual("crm.lobby");
     [Fact] void should_address_what_nobody_asked_for_to_the_name_of_the_performance() => _variables["Ante__OperatorAudience"].ShouldEqual("crm");
     [Fact] void should_trust_the_attestation_issuer_of_authproxy() => _variables["Ante__Invitations__Exchange__Attestation__Issuer"].ShouldEqual("urn:cratis:authproxy:crm");

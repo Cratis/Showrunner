@@ -87,6 +87,16 @@ public class OnboardingSpec
     public IList<AttestedProvider> AttestedProviders { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets whether an invitation may only be accepted by an account whose provider verified the invited email address.
+    /// </summary>
+    /// <remarks>
+    /// Off by default: the invitation link is what admits the person, and they accept it with whichever account they
+    /// sign in with. Applies only with <see cref="AttestedProviders"/>.
+    /// </remarks>
+    [Description("Whether an invitation may only be accepted by an account whose provider verified the invited email address. Off by default: whoever holds the link accepts it once, with any account. Applies only with attestedProviders.")]
+    public bool RequireRecipientEmail { get; set; }
+
+    /// <summary>
     /// Gets or sets the audience the lobby answers to. Omit for <c>&lt;name&gt;.lobby</c>.
     /// </summary>
     [Description("The audience the lobby answers to (Ante's own audience). The application addresses its invitation requests to it. Omit for the name of the Performance followed by .lobby.")]

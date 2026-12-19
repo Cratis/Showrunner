@@ -2,7 +2,7 @@
 title: Capture release notes when you ship
 description: How the playbill-capture GitHub Action writes a release's notes from its pull request into the embedding project, with optional aggregation and commit.
 ---
-`playbill-capture` is a composite GitHub Action in this repository. It turns the description of the pull request that shipped a release into the folder `Cratis.Showrunner.Playbill` embeds. It has two modes, and everything beyond writing the files is opt-in.
+`playbill-capture` is a composite GitHub Action in this repository. It turns the description of the pull request that shipped a release into the folder `Cratis.Showrunner.Playbill` embeds. It has three modes, and everything beyond writing the files is opt-in.
 
 | Mode | When | What it does |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Run it after the step that releases, giving the version it produced:
 
 ```yaml
 - name: Capture release notes
-  uses: Cratis/Showrunner/.github/actions/playbill-capture@v2.19.0
+  uses: Cratis/Showrunner/.github/actions/playbill-capture@v5.0.0
   with:
     version: ${{ steps.release.outputs.version }}
     body: ${{ github.event.pull_request.body }}
@@ -56,7 +56,7 @@ A repository that does not want a commit per release keeps its notes in the GitH
 
 ```yaml
 - name: Materialize release notes
-  uses: Cratis/Showrunner/.github/actions/playbill-capture@v2.19.0
+  uses: Cratis/Showrunner/.github/actions/playbill-capture@v5.0.0
   with:
     mode: materialize
     version: ${{ needs.release.outputs.version }}
@@ -75,7 +75,7 @@ A repository whose releases are cancelled, batched or re-run can have several me
 ```yaml
 - name: Aggregate unreleased pull requests
   id: aggregate
-  uses: Cratis/Showrunner/.github/actions/playbill-capture@v2.19.0
+  uses: Cratis/Showrunner/.github/actions/playbill-capture@v5.0.0
   with:
     mode: aggregate
 
@@ -89,7 +89,7 @@ A repository whose releases are cancelled, batched or re-run can have several me
 
 - name: Capture release notes
   if: steps.release.outputs.should-publish == 'true'
-  uses: Cratis/Showrunner/.github/actions/playbill-capture@v2.19.0
+  uses: Cratis/Showrunner/.github/actions/playbill-capture@v5.0.0
   with:
     version: ${{ steps.release.outputs.version }}
     body: ${{ steps.aggregate.outputs.release-notes }}

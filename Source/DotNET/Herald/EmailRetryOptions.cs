@@ -24,6 +24,13 @@ public class EmailRetryOptions
     public TimeSpan MaxDelay { get; set; } = TimeSpan.FromHours(1);
 
     /// <summary>
+    /// Gets or sets how long an attempt one instance has taken is left to finish before another instance may take the next
+    /// one. An instance that stops in the middle of a delivery leaves its attempt without an outcome; after this time the
+    /// email is delivered again. Keep it longer than a delivery can take.
+    /// </summary>
+    public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>
     /// Gets the wait after a delivery failed.
     /// </summary>
     /// <param name="attempt">How many deliveries have failed, at least one.</param>

@@ -140,19 +140,49 @@ public class EmailDelivery
             return;
         }
 
-        if (history.NextAttemptAt > _time.GetUtcNow())
+        var now = _time.GetUtcNow();
+        if (history.NextAttemptAt > now || history.IsBeingDeliveredAt(now, _options.Value.Retry.AttemptTimeout))
         {
             return;
         }
 
         var target = new DeliveryTarget(store, about, history.Queued);
-        var attempt = history.Failures + 1;
+        var attempt = history.NextAttempt;
+        if (!await TryTake(target, attempt, now))
+        {
+            return;
+        }
+
         if (await TryRender(target, history.Failures, cancellationToken) is not { } rendered || !await TrySend(target, rendered, attempt, cancellationToken))
         {
             return;
         }
 
         await RecordSent(target, rendered, attempt);
+    }
+
+    // Every instance of the application polls the same queue. Recording the attempt with a key made of the email and the
+    // attempt lets exactly one of them take it; the others see it was already taken and leave the email alone. The
+    // content is the same from every instance, and when it was taken is when it occurred.
+    async Task<bool> TryTake(DeliveryTarget target, int attempt, DateTimeOffset now)
+    {
+        var queued = target.Queued;
+        var result = await target.Store.EventLog.AppendOnce(
+            target.About,
+            new EmailAttemptStarted(queued.EmailId, attempt),
+            new IdempotencyKey($"herald-attempt-{queued.EmailId.Value:N}-{attempt}"),
+            occurred: now);
+        if (result.WasAlreadyAppended)
+        {
+            return false;
+        }
+
+        if (!result.IsSuccess)
+        {
+            throw new EmailNotQueued(typeof(EmailAttemptStarted), target.About, result);
+        }
+
+        return true;
     }
 
     async Task<RenderedEmail?> TryRender(DeliveryTarget target, int failures, CancellationToken cancellationToken)

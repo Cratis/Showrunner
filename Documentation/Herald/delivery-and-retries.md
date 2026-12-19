@@ -5,6 +5,12 @@ description: How queued emails are delivered over SMTP or into a folder, what ha
 
 Herald delivers in the background. A worker looks, every `PollingInterval`, for emails that were queued and are not settled, reads the email from the event log and sends it through the transport.
 
+## More than one instance
+
+Every instance of the application runs the worker, and they all look at the same queue. Before an instance hands an email to the transport it records `EmailAttemptStarted` for the attempt, keyed by the email and the attempt number. Only one instance can record it; any other that reached the same email at the same moment finds the attempt already taken and leaves the email alone. So an email is sent once however many replicas run.
+
+If the instance that took an attempt stops before it records an outcome, the email waits `Retry.AttemptTimeout` (5 minutes by default) and is then delivered again as the next attempt. The mail server may have taken the first one, so in that rare case the recipient gets it twice; Herald prefers that to never sending it.
+
 ## SMTP
 
 The SMTP transport uses MailKit, one connection per email. `Smtp.Security` chooses how the connection is secured:

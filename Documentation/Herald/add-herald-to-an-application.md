@@ -54,6 +54,7 @@ Correct any option named by a startup validation error before trying the first s
 | `PickupFolder` | none | The folder the `Folder` transport writes to. |
 | `Retry.MaxAttempts` | `6` | How many deliveries are tried before the email fails for good. |
 | `Retry.InitialDelay`, `Retry.MaxDelay` | 30 seconds, 1 hour | The wait after the first failure, doubling after each next one up to the longest. |
+| `Retry.AttemptTimeout` | 5 minutes | How long an attempt one instance took is left to finish before another instance delivers the email again. Keep it longer than a delivery can take. |
 | `PollingInterval` | 5 seconds | How often Herald looks for queued emails that are due. |
 | `Namespace` | the default namespace | The event store namespace the facts are recorded in. |
 | `EventStore` | the application's own event store | The event store the facts are recorded in. Herald uses the event store of the application's `AddCratis` or `AddCratisChronicle` setup; set it only to record in another one. |

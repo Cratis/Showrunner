@@ -107,6 +107,8 @@ For a Performance named `crm`:
 
 AuthProxy is the only public entry point. The application and Ante are ClusterIP Services behind it.
 
+A workload with more than one replica is spread across nodes: a hard topology spread constraint (maximum skew 1 over `kubernetes.io/hostname`, nodes the pod cannot tolerate not counted, each revision spread on its own) means a replica waits for a node of its own rather than sharing one. Each pod also gets `POD_IP`, its own address, so replicas of an application that clusters its own silos can reach one another.
+
 Ante gets its own event store, `ante-<name>` by default, so two Performances on one Production never share one. Its MongoDB server comes from the environment key `ante.mongodb.server`.
 
 ## AuthProxy and Ante are optional

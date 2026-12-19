@@ -12,22 +12,27 @@ Reference the `Cratis.Showrunner.BoxOffice` package and call `AddBoxOffice` next
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
 builder.AddCratis();
-builder.AddBoxOffice(boxOffice => boxOffice.OperatorStores = ["Direct"]);
+builder.AddBoxOffice(boxOffice =>
+{
+    boxOffice.OperatorStores = ["Direct"];
+    boxOffice.ProductAudience = "studio";
+    boxOffice.OperatorAudience = "direct";
+});
 ```
 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `OperatorStores` | `["Direct"]` | The event stores of the operators whose decisions the product honors. |
 | `EventStore` | the application's own event store | The event store Box Office reads and records in. In an `AddCratis` or `AddCratisChronicle` host it is the application's own, without naming it; set it only to use another one. It also sets `OfferingOptions.EventStore`, which the [offering](./offering.md), its reporting and [metering](./metering.md) use. |
-| `ProductAudience` | unset | The audience that identifies this product; when set, the subscription to each operator store receives only what is addressed to it. See [Audience routing](./audience-routing.md). |
-| `OperatorAudience` | unset | The audience of the operator the product reports to; when set, every report is addressed to it. See [Audience routing](./audience-routing.md). |
+| `ProductAudience` | required | The audience that identifies this product; the subscription to each operator store receives only what is addressed to it. See [Audience routing](./audience-routing.md). |
+| `OperatorAudience` | required | The audience of the operator the product reports to; every report is addressed to it. See [Audience routing](./audience-routing.md). |
 | `PollingInterval` | one minute | How often Box Office looks for tenant namespaces it does not serve yet. |
 | `EnforceModules` | `true` | Whether commands, queries and reactors of a module the tenant does not have are refused; see [Module gating](./gating.md). |
 | `MaximumWorkDuration` | 12 hours | How long admitted work holds a concurrency slot when nobody ends it; see [Compute admission](./compute-admission.md). |
 | `CustomerPortalUrl`, `CustomerPortalSigningKey` | none | Where the operator's customer portal is and the key links to it are signed with; see [The customer portal](./portal.md). |
 | `CustomerPortalLinkLifetime` | 15 minutes | How long a link to the customer portal works. |
 
-The host fails to start when `OperatorStores` is empty, the interval is not more than zero or `MaximumWorkDuration` is not more than zero and at most seven days, or only one of `CustomerPortalUrl` and `CustomerPortalSigningKey` is set. Arc discovers the commands, queries and command filter, and Chronicle the events, read models and reactors, from the referenced assembly; there is nothing else to register.
+The host fails to start when `OperatorStores` is empty, `ProductAudience` or `OperatorAudience` is not set, the interval is not more than zero or `MaximumWorkDuration` is not more than zero and at most seven days, or only one of `CustomerPortalUrl` and `CustomerPortalSigningKey` is set. Arc discovers the commands, queries and command filter, and Chronicle the events, read models and reactors, from the referenced assembly; there is nothing else to register.
 
 ## How a decision reaches the tenant
 

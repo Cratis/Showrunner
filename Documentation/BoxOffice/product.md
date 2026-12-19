@@ -9,12 +9,17 @@ In a host already configured with Arc and Chronicle, call `AddBoxOfficeProduct` 
 
 ```csharp
 builder.AddBoxOfficeProduct(options => options
-    .ConfigureBoxOffice(boxOffice => boxOffice.OperatorStores = ["Direct"]));
+    .ConfigureBoxOffice(boxOffice =>
+    {
+        boxOffice.OperatorStores = ["Direct"];
+        boxOffice.ProductAudience = "studio";
+        boxOffice.OperatorAudience = "direct";
+    }));
 
 builder.Services.AddScoped<IProvisionTenants, ProvisionTenants>();
 ```
 
-`OperatorStores` names the operator's Chronicle event stores. `AddBoxOfficeProduct` adds Box Office itself, so use it instead of `AddBoxOffice` and pass Box Office's options through `ConfigureBoxOffice`. Your product still declares what it sells separately with `AddBoxOfficeOffering`; see [Offering](./offering.md).
+`OperatorStores` names the operator's Chronicle event stores, and `ProductAudience` and `OperatorAudience` are required: see [Audience routing](./audience-routing.md). `AddBoxOfficeProduct` adds Box Office itself, so use it instead of `AddBoxOffice` and pass Box Office's options through `ConfigureBoxOffice`. Your product still declares what it sells separately with `AddBoxOfficeOffering`; see [Offering](./offering.md).
 
 | The operator's need | What the product has |
 | --- | --- |

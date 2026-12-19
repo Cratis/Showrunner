@@ -72,6 +72,7 @@ public static class WorkloadFactory
                         AutomountServiceAccountToken = false,
                         SecurityContext = new() { RunAsNonRoot = true, RunAsUser = 10001, RunAsGroup = 10001, FsGroup = 10001, SeccompProfile = new() { Type = "RuntimeDefault" } },
                         Volumes = volumes,
+                        TopologySpreadConstraints = SpreadAcrossNodes(workload, labels),
                         NodeSelector = shape.NodeSelector?.Count > 0 ? shape.NodeSelector.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal) : null,
                         ImagePullSecrets = shape.ImagePullSecrets?.Count > 0 ? [.. shape.ImagePullSecrets.Select(name => new V1LocalObjectReference { Name = name })] : null,
                         InitContainers = shape.InitContainers?.Count > 0 ? [.. shape.InitContainers] : null,
@@ -124,8 +125,23 @@ public static class WorkloadFactory
     static V1ServicePort[] HttpsServicePort(WorkloadDefinition workload) =>
         workload.HttpsPort is { } port ? [new() { Name = "https", Port = port, TargetPort = "https" }] : [];
 
+    /// <summary>
+    /// Spreads the replicas over the nodes. Replicas that share a node are one failure, not several. The constraint is hard, so a replica waits
+    /// for a node of its own rather than doubling up; a maxSkew of 1 leaves room for the surge pod of a rolling update.
+    /// </summary>
+    /// <param name="workload">The workload.</param>
+    /// <param name="labels">The labels that select the pods of the workload.</param>
+    /// <returns>The constraints, or null for a single replica.</returns>
+    static List<V1TopologySpreadConstraint>? SpreadAcrossNodes(WorkloadDefinition workload, IDictionary<string, string> labels) =>
+        workload.Replicas > 1
+            ? [new() { MaxSkew = 1, TopologyKey = "kubernetes.io/hostname", WhenUnsatisfiable = "DoNotSchedule", LabelSelector = new() { MatchLabels = labels } }]
+            : null;
+
     static List<V1EnvVar> Environment(WorkloadDefinition workload) =>
     [
+
+        // The address of the pod itself, so that replicas of an application that clusters its own silos can reach one another.
+        .. workload.Replicas > 1 ? [new V1EnvVar { Name = "POD_IP", ValueFrom = new() { FieldRef = new() { FieldPath = "status.podIP" } } }] : Array.Empty<V1EnvVar>(),
         .. workload.Environment.Select(pair => new V1EnvVar { Name = pair.Key, Value = pair.Value })
             .Concat((workload.SecretEnvironment ?? new Dictionary<string, ResolvedSecretRef>()).Select(pair => new V1EnvVar
             {

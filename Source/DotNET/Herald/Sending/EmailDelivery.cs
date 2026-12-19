@@ -161,9 +161,19 @@ public class EmailDelivery
         await RecordSent(target, rendered, attempt);
     }
 
-    // Every instance of the application polls the same queue. Recording the attempt with a key made of the email and the
-    // attempt lets exactly one of them take it; the others see it was already taken and leave the email alone. The
-    // content is the same from every instance, and when it was taken is when it occurred.
+    /// <summary>
+    /// Takes an attempt to deliver an email, so that only one instance of the application sends it.
+    /// </summary>
+    /// <param name="target">The email and where it is recorded.</param>
+    /// <param name="attempt">The attempt to take.</param>
+    /// <param name="now">When the attempt is taken.</param>
+    /// <returns>True when this instance took the attempt; false when another instance already had.</returns>
+    /// <exception cref="EmailNotQueued">The event log did not take the attempt.</exception>
+    /// <remarks>
+    /// Every instance polls the same queue. The attempt is recorded with a key made of the email and the attempt, and the
+    /// same content from every instance, so the event log takes it from one of them and tells the others it was already
+    /// appended. When it was taken is when the event occurred.
+    /// </remarks>
     async Task<bool> TryTake(DeliveryTarget target, int attempt, DateTimeOffset now)
     {
         var queued = target.Queued;

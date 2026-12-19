@@ -106,6 +106,7 @@ public sealed class FakeChronicleReader : IChronicleReader
     /// <inheritdoc/>
     public Task<IReadOnlyList<ChronicleObserver>> Observers(string eventStore, string @namespace, TimeSpan timeout, CancellationToken cancellationToken)
     {
+        OnRequest?.Invoke();
         Timeouts.Enqueue(timeout);
         return Task.FromResult<IReadOnlyList<ChronicleObserver>>(ObserversOf.TryGetValue((eventStore, @namespace), out var observers) ? observers : []);
     }

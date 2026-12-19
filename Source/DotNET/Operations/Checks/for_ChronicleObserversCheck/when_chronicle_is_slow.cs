@@ -17,7 +17,7 @@ public class when_chronicle_is_slow : a_chronicle_observers_check
         _chronicle.Stores["studio"] = Enumerable.Range(0, 30).ToDictionary(index => $"tenant{index}", _ => new List<ChronicleFailedPartition>());
         _chronicle.OnRequest = () =>
         {
-            _requests++;
+            Interlocked.Increment(ref _requests);
             _time.Advance(TimeSpan.FromSeconds(10));
         };
     }

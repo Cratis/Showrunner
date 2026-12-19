@@ -92,10 +92,9 @@ public static class AuthProxyContract
             // where the invitation paths on the public host are routed to. The environment's key still wins.
             variables[$"{Root}Invite__Lobby__Backend__BaseUrl"] = $"http://{PerformanceNames.For(performance).Ante}:{spec.Onboarding.Port}/";
 
-            // Ante requires recipient email evidence for attested exchange (AnteContract), and AuthProxy only sends
-            // the verified email when it binds invitations to their recipient: both sides are on together, or Ante
-            // refuses every attested invitation. The email claim comes from the contract's onboarding.emailClaim.
-            if (spec.Onboarding.AttestedProviders.Count > 0)
+            // Binding an invitation to the invited address is opt-in. AuthProxy only sends the verified email when it
+            // binds, and Ante then requires it (AnteContract): both sides are on together or both off.
+            if (spec.Onboarding.AttestedProviders.Count > 0 && spec.Onboarding.RequireRecipientEmail)
             {
                 variables[$"{Root}Invite__RequireVerifiedEmail"] = "true";
             }

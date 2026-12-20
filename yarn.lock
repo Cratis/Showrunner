@@ -457,7 +457,7 @@ __metadata:
   peerDependencies:
     "@cratis/arc": ^24.8.0 || ^25.0.0
     "@cratis/arc.react": ^24.8.0 || ^25.0.0
-    "@cratis/components": ^4.63.2
+    "@cratis/components": ">=4.63.2 <5.0.0"
     "@cratis/fundamentals": ^7.34.4
     react: ^19.0.0
   languageName: unknown

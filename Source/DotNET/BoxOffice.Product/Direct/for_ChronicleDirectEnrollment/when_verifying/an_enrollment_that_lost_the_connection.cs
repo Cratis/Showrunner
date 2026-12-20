@@ -12,7 +12,7 @@ public class an_enrollment_that_lost_the_connection : a_chronicle_direct_enrollm
 
     async Task Because()
     {
-        _enrollment = new(_client, _logger) { ConnectionPatience = TimeSpan.FromMinutes(5) };
+        _enrollment = Enrollment(TimeSpan.FromMinutes(5));
         Status(Enrolled(connected: false, exchanged: true, lastError: "the session was lost"));
         _result = await _enrollment.Verify(CancellationToken.None);
     }

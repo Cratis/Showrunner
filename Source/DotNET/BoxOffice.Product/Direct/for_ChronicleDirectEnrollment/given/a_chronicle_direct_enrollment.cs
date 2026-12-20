@@ -7,6 +7,7 @@ using System.Text;
 using Cratis.Chronicle;
 using Cratis.Chronicle.Federation;
 using Cratis.Showrunner.BoxOffice.Offering;
+using Cratis.Showrunner.BoxOffice.Offering.Declaration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -62,6 +63,14 @@ public class a_chronicle_direct_enrollment : Specification
             .Where(call => call.GetMethodInfo().Name == nameof(ILogger.Log))
             .SelectMany(call => call.GetArguments().Select(argument => argument?.ToString() ?? string.Empty));
 
+    protected ChronicleDirectEnrollment Enrollment(TimeSpan patience)
+    {
+        var eventStore = BoxOfficeEventStore.ForClientOptions(
+            Options.Create(new ChronicleClientOptions()),
+            Options.Create(new OfferingOptions { OperatorAudience = "operator", EventStore = LocalEventStore }));
+        return new(_client, eventStore, Options.Create(new BoxOfficeOptions()), _logger) { ConnectionPatience = patience };
+    }
+
     void Establish()
     {
         _federation = Substitute.For<IFederationEnrollments>();
@@ -71,10 +80,7 @@ public class a_chronicle_direct_enrollment : Specification
         _logger = Substitute.For<ILogger<ChronicleDirectEnrollment>>();
         _logger.IsEnabled(Arg.Any<LogLevel>()).Returns(true);
         _client = client;
-        var eventStore = BoxOfficeEventStore.ForClientOptions(
-            Options.Create(new ChronicleClientOptions()),
-            Options.Create(new OfferingOptions { OperatorAudience = "operator", EventStore = LocalEventStore }));
-        _enrollment = new(client, eventStore, Options.Create(new BoxOfficeOptions()), _logger) { ConnectionPatience = TimeSpan.Zero };
+        _enrollment = Enrollment(TimeSpan.Zero);
     }
 }
 #endif

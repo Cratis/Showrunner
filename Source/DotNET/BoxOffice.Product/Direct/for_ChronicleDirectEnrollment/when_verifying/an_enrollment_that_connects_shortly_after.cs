@@ -12,7 +12,7 @@ public class an_enrollment_that_connects_shortly_after : a_chronicle_direct_enro
 
     async Task Because()
     {
-        _enrollment = new(_client, _logger) { ConnectionPatience = TimeSpan.FromSeconds(30) };
+        _enrollment = Enrollment(TimeSpan.FromSeconds(30));
         _federation.GetStatus(Arg.Any<CancellationToken>())
             .Returns(Enrolled(connected: false, exchanged: false), Enrolled(connected: false, exchanged: false), Enrolled(connected: true, exchanged: true));
         _result = await _enrollment.Verify(CancellationToken.None);

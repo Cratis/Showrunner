@@ -23,6 +23,7 @@ public sealed class UnderstudyKeysArgs
 
     /// <summary>
     /// Gets how long key backups are kept, in days, or null for the operator's default (35).
+    /// The value is capped by the Production's <see cref="Productions.ProductionArgs.BackupMaxAgeDays"/>.
     /// </summary>
     public int? MaxAgeDays { get; init; }
 

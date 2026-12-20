@@ -34,7 +34,7 @@ The file is JSON with camelCase names, and these fields:
 | `namespace` | The namespace the run belongs to, or `null` for a run of an event store or of the whole Production |
 | `takenAt` | When the run started |
 | `chronicleVersion` | The Chronicle version from the backup configuration, not a measurement of the running instance. Imported archives use `legacy-import` |
-| `retention` | The configured data-backup tiers and maximum age: `hourly`, `daily`, `weekly`, `monthly`, `yearly` and `maxAgeDays`. Key manifests also record those data-backup settings; key pruning uses `keys.maxAgeDays` instead |
+| `retention` | The data-backup tiers and effective maximum age: `hourly`, `daily`, `weekly`, `monthly`, `yearly` and `maxAgeDays`. Key manifests also record those data-backup settings; key pruning uses `keys.maxAgeDays`, capped by the Production's `backupMaxAgeDays` |
 | `entries` | The files of the run |
 
 Each entry in `entries` has these fields:
@@ -96,7 +96,7 @@ An example of the shape. The values are made up:
 
 After each backup run the pruner decides, per scope, which runs to keep. A scope is one event store and namespace, so the runs of the event store `Shop` and its namespace `Default` are weighed against each other, not against those of another namespace.
 
-A run is kept when it is the latest run of one of the most recent hours, days, weeks, months or years **that have a backup**, as many of each as the tier says, and it is younger than `maxAgeDays`. Nothing older than `maxAgeDays` is kept, whatever the tiers say.
+A run is kept when it is the latest run of one of the most recent hours, days, weeks, months or years **that have a backup**, as many of each as the tier says, and it is younger than the maximum age. Nothing older than the Understudy's `maxAgeDays`, capped by the Production's `backupMaxAgeDays`, is kept, whatever the tiers say.
 
 | Tier | Default | Counts |
 | --- | --- | --- |
@@ -105,13 +105,13 @@ A run is kept when it is the latest run of one of the most recent hours, days, w
 | `weekly` | 4 | Weeks, which start on Monday (UTC) |
 | `monthly` | 0 (off) | Months (UTC) |
 | `yearly` | 0 (off) | Years (UTC) |
-| `maxAgeDays` | 35 | The longest a backup is kept, in days |
+| `maxAgeDays` | 35 | The longest a backup is kept, in days, capped by the Production's `backupMaxAgeDays` |
 
 Because only hours with a backup count, a gap in the backups does not shorten what the tiers keep. A tier set to `0` keeps nothing for that tier.
 
 A run that is not kept is removed: its manifest first, then every file in its folder.
 
-`maxAgeDays` is also applied as an expiry rule on the bucket, when the provider can take one, so that the bucket removes old objects even when no backup job runs. The `LifecycleEnforced` condition on the Understudy says whether the bucket reports that rule back. Where it does not, retention depends on the backup job running. See [object storage](./object-storage.md#lifecycleenforced).
+The effective maximum age is also applied as an expiry rule on the bucket, when the provider can take one, so that the bucket removes old objects even when no backup job runs. The `LifecycleEnforced` condition on the Understudy says whether the bucket reports that rule back. Where it does not, retention depends on the backup job running. See [object storage](./object-storage.md#lifecycleenforced).
 
 ### Orphans
 

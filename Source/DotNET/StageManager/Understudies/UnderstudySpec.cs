@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
 using Cratis.Showrunner.StageManager.Understudies.Reporting;
 
@@ -37,7 +38,7 @@ public class UnderstudySpec
     /// <summary>
     /// Gets or sets the longest a backup is kept, in days. A hard maximum, so a retention promise can hold.
     /// </summary>
-    [Description("The longest a backup is kept, in days, whatever the retention tiers say. Defaults to 35. It is also applied as an expiry rule on the bucket.")]
+    [Description("The longest a backup is kept, in days, whatever the retention tiers say. Defaults to 35. The Production's backupMaxAgeDays caps it when lower. The capped value is also applied as an expiry rule on the bucket.")]
     public int MaxAgeDays { get; set; } = RetentionPolicy.DefaultMaxAgeDays;
 
     /// <summary>
@@ -111,4 +112,11 @@ public class UnderstudySpec
     /// </summary>
     /// <returns>The policy.</returns>
     public RetentionPolicy ToRetentionPolicy() => new(Retention.Hourly, Retention.Daily, Retention.Weekly, Retention.Monthly, Retention.Yearly, MaxAgeDays);
+
+    /// <summary>
+    /// Gets the retention policy with the Production's maximum backup age applied.
+    /// </summary>
+    /// <param name="production">The spec of the Production being backed up.</param>
+    /// <returns>The effective policy.</returns>
+    public RetentionPolicy ToRetentionPolicy(ProductionSpec production) => ToRetentionPolicy() with { MaxAgeDays = production.CapBackupAge(MaxAgeDays) };
 }

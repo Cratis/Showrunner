@@ -37,7 +37,7 @@ spec:
 | `target` | Instead of `productionRef`: a Chronicle that Stage Manager does not run, named by the Secrets that hold its connection string and its MongoDB connection string, and optionally its Vault address. The Understudy reads what that Chronicle uses and creates or changes nothing of it. Backups are filed under `target.name`, which a Production of the same name later keeps |
 | `schedule` | A cron expression. Defaults to hourly (`0 * * * *`) |
 | `retention` | How many hourly, daily, weekly, monthly and yearly backups to keep. Defaults to 24 hourly, 7 daily and 4 weekly; monthly and yearly are off. See [retention](#retention) |
-| `maxAgeDays` | The age after which a backup is removed whatever the tiers say. Defaults to 35 |
+| `maxAgeDays` | The age after which a backup is removed whatever the tiers say. Defaults to 35, capped by the Production's `backupMaxAgeDays` |
 | `databasePrefix`, `databases` | Which databases belong to the Production, and what the names look like: see [what gets backed up](./what-gets-backed-up.md). The operator discovers the Chronicle event stores, namespaces and read-model databases and reports databases it cannot attribute as unclaimed |
 | `storage` | Where the backups go |
 | `keys` | Optional: back up the Production's encryption keys, see [key backups](#key-backups). By default they run daily at 02:00 and the configured expiry age is 35 days |
@@ -86,11 +86,11 @@ The manifest records the schema version, the Production, the event store and nam
 
 ## Retention
 
-After each run the pruner (see [the backup catalog](./backup-catalog.md#retention)) keeps every backup that qualifies for a tier (hourly, daily, weekly, monthly, yearly) and removes the rest, together with anything older than `maxAgeDays`. Files without a manifest, left by an interrupted run, are counted as orphans and removed.
+After each run the pruner (see [the backup catalog](./backup-catalog.md#retention)) keeps every backup that qualifies for a tier (hourly, daily, weekly, monthly, yearly) and removes the rest, together with anything older than `maxAgeDays`, capped by the Production's `backupMaxAgeDays`. Files without a manifest, left by an interrupted run, are counted as orphans and removed.
 
 ## Key backups
 
-When `keys` is set, a second CronJob reads the Production's encryption keys from the Vault, encrypts them for the certificate in `certificateSecret` as CMS, and stores only the encrypted result, with its own schedule (daily at 02:00 by default), `maxAgeDays` (35 by default) and `storage`. [Keys, erasure and backups](./keys-and-erasure.md) explains why. The Vault token is read from `vaultTokenSecret`. The key bucket must not be the same as the data bucket: the operator refuses a spec that would put keys beside the data they protect (`KeysBucketShared`), and refuses key backups to a bucket that cannot prove it expires keys (`KeyBackupsReady`).
+When `keys` is set, a second CronJob reads the Production's encryption keys from the Vault, encrypts them for the certificate in `certificateSecret` as CMS, and stores only the encrypted result, with its own schedule (daily at 02:00 by default), `maxAgeDays` (35 by default, capped by the Production's `backupMaxAgeDays`) and `storage`. [Keys, erasure and backups](./keys-and-erasure.md) explains why. The Vault token is read from `vaultTokenSecret`. The key bucket must not be the same as the data bucket: the operator refuses a spec that would put keys beside the data they protect (`KeysBucketShared`), and refuses key backups to a bucket that cannot prove it expires keys (`KeyBackupsReady`).
 
 An Understudy that reports to the operator through a Chronicle can set `keys.certificateFromOperator: true` instead of bringing a certificate. The operator publishes the public recovery certificate it holds for the environment as a `RecoveryCertificatePublished` fact to the inbox of that Chronicle, and the Stage Manager keeps the newest one in the certificate Secret, which it creates under the name `<understudy>-recovery-certificate` when `certificateSecret` names none. Only the public certificate crosses the link; the operator keeps the private key in escrow. If no certificate has arrived or the Chronicle cannot be reached, the Secret stays as it was and the keys keep being encrypted to the certificate they were.
 

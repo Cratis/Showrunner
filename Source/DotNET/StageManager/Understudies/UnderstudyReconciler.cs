@@ -162,7 +162,7 @@ public class UnderstudyReconciler(
 
         var catalogs = new List<CatalogEntry>();
         var keyCatalogs = new List<CatalogEntry>();
-        var (storageOk, unclaimed) = await InspectDataAsync(understudy, data.Settings!, status, catalogs, cancellationToken);
+        var (storageOk, unclaimed) = await InspectDataAsync(understudy, production, data.Settings!, status, catalogs, cancellationToken);
 
         var keysReady = await PrepareKeysAsync(understudy, production, status, keyCatalogs, cancellationToken);
 
@@ -227,6 +227,7 @@ public class UnderstudyReconciler(
 
     async Task<(bool Reachable, IReadOnlyList<string> Unclaimed)> InspectDataAsync(
         Understudy understudy,
+        Production production,
         ObjectStorageSettings settings,
         UnderstudyStatusBuilder status,
         List<CatalogEntry> catalog,
@@ -243,7 +244,7 @@ public class UnderstudyReconciler(
         var storage = storages.Create(settings);
         try
         {
-            var days = understudy.Spec.MaxAgeDays;
+            var days = production.Spec.CapBackupAge(understudy.Spec.MaxAgeDays);
             var applied = false;
             BucketState? state = null;
             try
@@ -266,9 +267,9 @@ public class UnderstudyReconciler(
                 status.Set(UnderstudyConditions.LifecycleEnforced, false, applied ? "NotReadBack" : "NotSupported", $"The {storage.Provider} provider does not show an expiry rule of {days} days. Retention then depends on the backup job running.");
             }
 
-            var production = understudy.Spec.NameOfProduction();
-            catalog.AddRange(await new BackupCatalog(storage).ListAsync(production, understudy.Spec.ToRetentionPolicy(), time.GetUtcNow(), cancellationToken));
-            await using var plan = await storage.OpenReadAsync(PlanReport.KeyOf(production), cancellationToken);
+            var name = understudy.Spec.NameOfProduction();
+            catalog.AddRange(await new BackupCatalog(storage).ListAsync(name, understudy.Spec.ToRetentionPolicy(production.Spec), time.GetUtcNow(), cancellationToken));
+            await using var plan = await storage.OpenReadAsync(PlanReport.KeyOf(name), cancellationToken);
             return (true, plan is null ? [] : PlanReport.FromJson(plan).Unclaimed);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -336,11 +337,12 @@ public class UnderstudyReconciler(
         var storage = storages.Create(settings.Settings!);
         try
         {
-            var check = await KeyBucketGuard.EnsureAsync(storage, keys.MaxAgeDays, cancellationToken);
+            var keysDays = production.Spec.CapBackupAge(keys.MaxAgeDays);
+            var check = await KeyBucketGuard.EnsureAsync(storage, keysDays, cancellationToken);
             status.Set(UnderstudyConditions.KeyBackupsReady, check.Holds, check.Reason, check.Message);
             if (check.Holds)
             {
-                catalog.AddRange(await new BackupCatalog(storage).ListAsync(understudy.Spec.NameOfProduction(), understudy.Spec.ToRetentionPolicy() with { MaxAgeDays = keys.MaxAgeDays }, time.GetUtcNow(), cancellationToken));
+                catalog.AddRange(await new BackupCatalog(storage).ListAsync(understudy.Spec.NameOfProduction(), understudy.Spec.ToRetentionPolicy(production.Spec) with { MaxAgeDays = keysDays }, time.GetUtcNow(), cancellationToken));
             }
 
             return check.Holds;

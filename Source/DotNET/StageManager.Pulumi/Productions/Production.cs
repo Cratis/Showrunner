@@ -92,6 +92,7 @@ public sealed class Production : ComponentResource
         var spec = SpecExtensions.NewSpec()
             .Put("version", args.Version)
             .Put("replicas", args.Replicas)
+            .Put("backupMaxAgeDays", args.BackupMaxAgeDays)
             .Put("database", database.ToSpec(connectionSecretName, backupCredentialsSecretName))
             .Put("vault", vault?.ToSpec(tokenSecret))
             .Put("federation", args.Federation?.ToSpec(enrollmentSecret))

@@ -104,7 +104,7 @@ public class BackupDownloads(
 
         var @namespace = understudy.Metadata.NamespaceProperty;
         var production = understudy.Spec.Target?.ToProduction(@namespace) ?? await cluster.GetProductionAsync(@namespace, understudy.Spec.ProductionRef, cancellationToken);
-        if (production?.Status?.ConnectionSecretName is not { Length: > 0 } secret ||
+        if (OperatorConnection.SecretNameOf(understudy, production) is not { } secret ||
             await cluster.GetSecretValueAsync(@namespace, secret, ProductionSecretReference.DefaultKey, cancellationToken) is not { Length: > 0 } connection)
         {
             return 0;

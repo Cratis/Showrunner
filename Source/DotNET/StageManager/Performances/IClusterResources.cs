@@ -40,6 +40,15 @@ public interface IClusterResources
     Task<string?> GetProductionConnectionSecretNameAsync(string @namespace, string name, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Gets the Secret Stage Manager connects to the Production's Chronicle with, or null until its client is registered.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="name">The name of the Production.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The Secret name, or null until the client is registered.</returns>
+    Task<string?> GetProductionOperatorConnectionSecretNameAsync(string @namespace, string name, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Reads the spec of a Production.
     /// </summary>
     /// <param name="namespace">The namespace.</param>

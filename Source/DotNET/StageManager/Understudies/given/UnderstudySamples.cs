@@ -4,6 +4,7 @@
 #if DEBUG
 using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Productions.given;
+using Cratis.Showrunner.StageManager.Resources;
 using Cratis.Showrunner.StageManager.Understudies.Storage;
 
 namespace Cratis.Showrunner.StageManager.Understudies.given;
@@ -79,7 +80,11 @@ public static class UnderstudySamples
     public static Production Production(bool vault = false)
     {
         var production = ProductionSamples.Production(ProductionSamples.External());
-        production.Status = new() { ConnectionSecretName = ProductionSamples.Names.Connection };
+        production.Status = new()
+        {
+            ConnectionSecretName = ProductionSamples.Names.Connection,
+            Conditions = [new ResourceCondition { Type = ProductionConditions.OperatorClientReady, Status = "True" }]
+        };
         if (vault)
         {
             production.Spec.Vault = new() { Mode = "External", Address = "https://vault.example:8200" };

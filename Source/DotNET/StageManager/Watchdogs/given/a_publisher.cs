@@ -37,8 +37,8 @@ public class a_publisher : Specification
         _resources = Substitute.For<IClusterResources>();
         _resources.GetConfigMapValueAsync("showrunner", _settings.StateConfigMap, WatchdogReport.Key, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(_report));
         _resources.GetConfigMapValueAsync("showrunner", _settings.PublishedConfigMap, WatchdogPublished.Key, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(_published));
-        _resources.GetProductionConnectionSecretNameAsync("keldakraft", "chronicle", Arg.Any<CancellationToken>()).Returns("chronicle-connection");
-        _resources.GetSecretValueAsync("keldakraft", "chronicle-connection", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns("chronicle://connection");
+        _resources.GetProductionOperatorConnectionSecretNameAsync("keldakraft", "chronicle", Arg.Any<CancellationToken>()).Returns("chronicle-operator");
+        _resources.GetSecretValueAsync("keldakraft", "chronicle-operator", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns("chronicle://operator");
         _resources.When(resources => resources.ApplyAsync(Arg.Any<V1ConfigMap>(), Arg.Any<CancellationToken>())).Do(call => _applied.Add(call.Arg<V1ConfigMap>()));
 
         _outboxes = new RecordingOutboxes();

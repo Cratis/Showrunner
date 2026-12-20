@@ -6,7 +6,9 @@ using System.Reflection;
 using System.Text;
 using Cratis.Chronicle;
 using Cratis.Chronicle.Federation;
+using Cratis.Showrunner.BoxOffice.Offering;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.BoxOffice.Product.Direct.for_ChronicleDirectEnrollment.given;
 
@@ -26,6 +28,7 @@ public class a_chronicle_direct_enrollment : Specification
                 : throw new NotSupportedException($"{targetMethod.Name} is not part of what the enrollment uses.");
     }
 
+    protected const string LocalEventStore = "Ledger";
     protected const string Secret = "the-secret-of-the-code";
     protected const string Host = "chronicle.example.com";
     protected const string Endpoint = "https://" + Host + ":35000";
@@ -68,7 +71,10 @@ public class a_chronicle_direct_enrollment : Specification
         _logger = Substitute.For<ILogger<ChronicleDirectEnrollment>>();
         _logger.IsEnabled(Arg.Any<LogLevel>()).Returns(true);
         _client = client;
-        _enrollment = new(client, _logger) { ConnectionPatience = TimeSpan.Zero };
+        var eventStore = BoxOfficeEventStore.ForClientOptions(
+            Options.Create(new ChronicleClientOptions()),
+            Options.Create(new OfferingOptions { OperatorAudience = "operator", EventStore = LocalEventStore }));
+        _enrollment = new(client, eventStore, Options.Create(new BoxOfficeOptions()), _logger) { ConnectionPatience = TimeSpan.Zero };
     }
 }
 #endif

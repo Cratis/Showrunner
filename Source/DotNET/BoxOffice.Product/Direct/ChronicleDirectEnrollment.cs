@@ -5,8 +5,10 @@ using System.Text;
 using System.Text.Json;
 using Cratis.Chronicle;
 using Cratis.Chronicle.Federation;
+using Cratis.Showrunner.BoxOffice.Offering;
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.BoxOffice.Product.Direct;
 
@@ -27,6 +29,12 @@ namespace Cratis.Showrunner.BoxOffice.Product.Direct;
 /// kernel itself could not be reached (a transport failure, not an answer). The code is never logged and is never part of an exception message this class makes.
 /// </para>
 /// <para>
+/// An enrolled kernel connects to Direct only when it has been told which event store the link feeds, so the kernel is told
+/// as soon as it is enrolled, which includes the attempts that find it enrolled already, with the product's own event store and
+/// the first operator store as the source. It is idempotent on the kernel, and it never fails the redemption: a kernel that
+/// cannot be told (an older one, or one that is configured with <c>Federation:Dial</c> itself) is logged and left as it is.
+/// </para>
+/// <para>
 /// <see cref="Verify"/> reads the kernel's enrollment status and reports the link as healthy only when the kernel says it is
 /// <see cref="FederationEnrollmentStatus.Connected"/> and has a <see cref="FederationEnrollmentStatus.LastExchange"/>, which
 /// is proof of a successful exchange over the link. A kernel that has not exchanged anything yet is given
@@ -35,8 +43,14 @@ namespace Cratis.Showrunner.BoxOffice.Product.Direct;
 /// </para>
 /// </remarks>
 /// <param name="client">The <see cref="IChronicleClient"/> of the product.</param>
+/// <param name="eventStore">The <see cref="BoxOfficeEventStore"/> that names the product's event store.</param>
+/// <param name="boxOffice">The <see cref="BoxOfficeOptions"/>, whose first operator store names the source Direct's events arrive as.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
-public class ChronicleDirectEnrollment(IChronicleClient client, ILogger<ChronicleDirectEnrollment> logger) : IDirectEnrollment
+public class ChronicleDirectEnrollment(
+    IChronicleClient client,
+    BoxOfficeEventStore eventStore,
+    IOptions<BoxOfficeOptions> boxOffice,
+    ILogger<ChronicleDirectEnrollment> logger) : IDirectEnrollment
 {
     const string CodePrefix = "cfe1.";
     const int MaximumReasonLength = 200;
@@ -56,7 +70,13 @@ public class ChronicleDirectEnrollment(IChronicleClient client, ILogger<Chronicl
             // The kernel is enrolled already, perhaps from a code file or an earlier attempt: report it as redeemed so
             // the link can go on to connect, and leave the code unspent.
             logger.AlreadyEnrolled();
-            return OnAllowedHost(request, status.Endpoint) ? new(DirectRedemption.Redeemed, status.Endpoint) : new(DirectRedemption.EndpointNotAllowed);
+            if (!OnAllowedHost(request, status.Endpoint))
+            {
+                return new(DirectRedemption.EndpointNotAllowed);
+            }
+
+            await TellTheKernelToDial(cancellationToken);
+            return new(DirectRedemption.Redeemed, status.Endpoint);
         }
 
         if (!EndpointAllowedBeforeRedeeming(request))
@@ -75,6 +95,7 @@ public class ChronicleDirectEnrollment(IChronicleClient client, ILogger<Chronicl
                 return new(DirectRedemption.EndpointNotAllowed);
             }
 
+            await TellTheKernelToDial(cancellationToken);
             return new(DirectRedemption.Redeemed, redemption.Endpoint);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -98,6 +119,7 @@ public class ChronicleDirectEnrollment(IChronicleClient client, ILogger<Chronicl
     public async Task<DirectLinkHealth> Verify(CancellationToken cancellationToken)
     {
         var deadline = DateTimeOffset.UtcNow + ConnectionPatience;
+        var told = false;
         while (true)
         {
             var status = await TryGetStatus(cancellationToken);
@@ -110,6 +132,13 @@ public class ChronicleDirectEnrollment(IChronicleClient client, ILogger<Chronicl
             {
                 logger.EnrollmentLost(status.Enrolled, status.Expired);
                 return DirectLinkHealth.Unrecoverable;
+            }
+
+            if (!told)
+            {
+                // A kernel enrolled before the page could tell it to dial, or that lost what it was told, connects again from this.
+                told = true;
+                await TellTheKernelToDial(cancellationToken);
             }
 
             if (status.Connected && status.LastExchange is not null)
@@ -126,6 +155,25 @@ public class ChronicleDirectEnrollment(IChronicleClient client, ILogger<Chronicl
             }
 
             await Task.Delay(_pollInterval, cancellationToken);
+        }
+    }
+
+    async Task TellTheKernelToDial(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await client.Federation.ConfigureDial(
+                eventStore.Name.Value,
+                boxOffice.Value.OperatorStores.First().Value,
+                cancellationToken: cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.KernelCouldNotBeToldToDial(exception.GetType().Name);
         }
     }
 

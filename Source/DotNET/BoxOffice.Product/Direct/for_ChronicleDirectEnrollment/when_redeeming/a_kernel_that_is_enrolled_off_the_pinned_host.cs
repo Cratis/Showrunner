@@ -17,6 +17,7 @@ public class a_kernel_that_is_enrolled_off_the_pinned_host : a_chronicle_direct_
     }
 
     [Fact] void should_not_allow_the_endpoint() => _result.Outcome.ShouldEqual(DirectRedemption.EndpointNotAllowed);
+    [Fact] void should_not_tell_the_kernel_to_dial() => _federation.DidNotReceive().ConfigureDial(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<IEnumerable<string>?>(), Arg.Any<CancellationToken>());
     [Fact] void should_report_no_endpoint() => _result.Endpoint.ShouldEqual(string.Empty);
 }
 #endif

@@ -7,6 +7,9 @@ namespace Cratis.Showrunner.BoxOffice.Product.Direct;
 
 internal static partial class ChronicleDirectEnrollmentLogging
 {
+    [LoggerMessage(LogLevel.Warning, "The Chronicle kernel could not be told to dial Cratis Direct ({ExceptionType}); it connects only when it is configured with Federation:Dial")]
+    internal static partial void KernelCouldNotBeToldToDial(this ILogger<ChronicleDirectEnrollment> logger, string exceptionType);
+
     [LoggerMessage(LogLevel.Information, "The Chronicle kernel is enrolled already; the enrollment code was not used")]
     internal static partial void AlreadyEnrolled(this ILogger<ChronicleDirectEnrollment> logger);
 

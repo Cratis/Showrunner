@@ -77,6 +77,8 @@ A Chronicle that the Stage Manager operator runs as a `Production` with federati
 
 **Providing the code to the kernel instead.** The kernel can redeem a code without the product: put the code in a file and set `Federation:Enrollment:CodePath` to it. A kernel that is not enrolled redeems it at startup and deletes the file. When the product then asks, the kernel is already enrolled and the product reports the link as redeemed without using a code.
 
+**Connecting after the code is accepted.** The page tells the kernel which event store the link feeds right after it redeems the code, with the product's own event store and the first of Box Office's operator stores (`Direct` unless you changed it) as the source Direct's events arrive as. It does the same when a later attempt finds the kernel enrolled already, so a kernel enrolled before this existed connects on the next attempt. The kernel starts dialing without a restart and keeps the setting across restarts. Nothing has to be configured on the kernel for this, and a kernel that is configured with `Federation:Dial` keeps its own settings. A kernel that cannot be told, such as an older one, is logged and left as it is; configure it as below.
+
 **Dial-only mode.** To make the product's kernel the dialing side of the link, so that it opens no listener and needs no open port, leave `Federation:Enabled` off and set `Federation:Dial`:
 
 ```json

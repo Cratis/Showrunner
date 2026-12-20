@@ -50,7 +50,15 @@ public class WatchdogPublisher(IClusterResources resources, IUnderstudyOutboxes 
         var connection = await resources.GetSecretValueAsync(reporting.ProductionNamespace, secret, ProductionSecretReference.DefaultKey, cancellationToken)
             ?? throw new InvalidOperationException("the connection Secret of the Production has no connection string");
 
-        await using (var outbox = await outboxes.OpenAsync(connection, reporting.EventStore, reporting.Namespace, cancellationToken))
+        var names = new ProductionNames(reporting.ProductionName, reporting.ProductionNamespace);
+        var authority = await resources.GetSecretValueAsync(names.Namespace, names.ChronicleTls, ProductionCertificates.CertificateAuthorityKey, cancellationToken);
+        if (string.IsNullOrWhiteSpace(authority))
+        {
+            throw new InvalidOperationException("the Production the watchdog reports through has no Chronicle certificate authority");
+        }
+
+        using var validatedConnection = ChronicleConnectionLease.ForProduction(connection, authority);
+        await using (var outbox = await outboxes.OpenAsync(validatedConnection.ConnectionString, reporting.EventStore, reporting.Namespace, cancellationToken))
         {
             foreach (var fact in facts)
             {

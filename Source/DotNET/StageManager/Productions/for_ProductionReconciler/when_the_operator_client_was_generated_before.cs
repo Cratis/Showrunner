@@ -15,7 +15,7 @@ public class when_the_operator_client_was_generated_before : a_production_reconc
         _cluster.SecretValues["apps/ledger-chronicle-credentials/adminPassword"] = "kept-admin-password";
         _cluster.SecretValues["apps/ledger-chronicle-operator/clientId"] = "showrunner-operator";
         _cluster.SecretValues["apps/ledger-chronicle-operator/clientSecret"] = "kept-operator-secret";
-        _cluster.SecretValues["apps/ledger-chronicle-operator/connectionString"] = "chronicle://operator";
+        _cluster.SecretValues["apps/ledger-chronicle-operator/connectionString"] = "chronicle+srv://showrunner-operator:kept-operator-secret@ledger-chronicle.apps.svc.cluster.local?skipTlsValidation=false";
     }
 
     Task Because() => Reconcile();

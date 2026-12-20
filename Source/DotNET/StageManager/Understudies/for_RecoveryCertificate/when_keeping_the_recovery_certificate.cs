@@ -40,6 +40,7 @@ public class when_keeping_the_recovery_certificate : Specification
         production.Metadata.NamespaceProperty = "ns";
         _cluster.GetProductionAsync("ns", Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(production);
         _cluster.GetSecretValueAsync("ns", ProductionSamples.Names.OperatorClient, ProductionSecretReference.DefaultKey, Arg.Any<CancellationToken>()).Returns("chronicle://operator");
+        _cluster.GetSecretValueAsync("ns", ProductionSamples.Names.ChronicleTls, ProductionCertificates.CertificateAuthorityKey, Arg.Any<CancellationToken>()).Returns("fixture-ca");
         _inbox.ReadRecoveryCertificateAsync(Arg.Any<string>(), "customers", "Default", "inbox-direct", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Certificate);
     }
 

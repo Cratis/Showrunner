@@ -75,7 +75,9 @@ The connection Secret holds everything an application needs, and an application 
 
 A Performance uses it through `productionRef`; see [Run an application with a Performance](./performance.md). Any other application mounts the Secret and reads `connectionString`. To validate Chronicle's certificate, mount `ca.crt` as well, set `Cratis__Chronicle__Tls__CaCertificatePath` to its path and add `skipTlsValidation=false` to the connection string.
 
-Stage Manager does not use the applications' connection Secret: it reads backup-download requests and the recovery certificate, and publishes Understudy and watchdog facts, through its own client and only once `OperatorClientReady` is `True`.
+Stage Manager does not use the applications' connection Secret: it reads backup-download requests and the recovery certificate, and publishes Understudy and watchdog facts, through its own client and only once `OperatorClientReady` is `True`. The operator Chronicle client validates the Production certificate authority from `ca.crt` in `<name>-chronicle-tls`. An Understudy that targets an external Chronicle continues to use its configured connection Secret.
+
+`OperatorClientReady` is `True` only after the replicas are ready and the operator credential authenticates. If the operator Secret is deleted, Chronicle's bootstrap does not replace the registered credential with the newly generated one. Restore the registered `clientSecret` in `<name>-chronicle-operator` to recover; Stage Manager reports `AuthenticationUnverified` until it can verify the credential. This condition does not change application credentials or the Production's phase.
 
 `status.chronicleAddress` is the same address without credentials.
 

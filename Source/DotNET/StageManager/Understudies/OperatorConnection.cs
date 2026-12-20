@@ -26,4 +26,31 @@ public static class OperatorConnection
 
         return production is null ? null : ChronicleOperatorClient.ConnectionSecretNameOf(production);
     }
+
+    /// <summary>
+    /// Reads the selected connection and attaches the Production CA to operator connections.
+    /// </summary>
+    /// <param name="understudy">The Understudy.</param>
+    /// <param name="production">The Production, if found.</param>
+    /// <param name="cluster">The cluster that holds the Secrets.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The connection, or null if it cannot be configured.</returns>
+    internal static async Task<ChronicleConnectionLease?> ReadAsync(Understudy understudy, Production? production, IUnderstudyCluster cluster, CancellationToken cancellationToken)
+    {
+        var @namespace = understudy.Metadata.NamespaceProperty;
+        if (SecretNameOf(understudy, production) is not { } secret ||
+            await cluster.GetSecretValueAsync(@namespace, secret, ProductionSecretReference.DefaultKey, cancellationToken) is not { Length: > 0 } connection)
+        {
+            return null;
+        }
+
+        if (understudy.Spec.Target is not null)
+        {
+            return new(connection);
+        }
+
+        var names = ProductionNames.For(production!);
+        var authority = await cluster.GetSecretValueAsync(names.Namespace, names.ChronicleTls, ProductionCertificates.CertificateAuthorityKey, cancellationToken);
+        return string.IsNullOrWhiteSpace(authority) ? null : ChronicleConnectionLease.ForProduction(connection, authority);
+    }
 }

@@ -3,6 +3,7 @@
 
 #if DEBUG
 using Cratis.Showrunner.StageManager.Performances;
+using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Understudies.Reporting;
 using Cratis.Showrunner.Watchdog.Report;
 using Microsoft.Extensions.Configuration;
@@ -39,6 +40,7 @@ public class a_publisher : Specification
         _resources.GetConfigMapValueAsync("showrunner", _settings.PublishedConfigMap, WatchdogPublished.Key, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(_published));
         _resources.GetProductionOperatorConnectionSecretNameAsync("keldakraft", "chronicle", Arg.Any<CancellationToken>()).Returns("chronicle-operator");
         _resources.GetSecretValueAsync("keldakraft", "chronicle-operator", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns("chronicle://operator");
+        _resources.GetSecretValueAsync("keldakraft", "chronicle-chronicle-tls", ProductionCertificates.CertificateAuthorityKey, Arg.Any<CancellationToken>()).Returns("fixture-ca");
         _resources.When(resources => resources.ApplyAsync(Arg.Any<V1ConfigMap>(), Arg.Any<CancellationToken>())).Do(call => _applied.Add(call.Arg<V1ConfigMap>()));
 
         _outboxes = new RecordingOutboxes();

@@ -26,12 +26,12 @@ public static class ChronicleOperatorClient
         {
             [ChronicleCredentials.ClientIdKey] = ClientId,
             [ChronicleCredentials.ClientSecretKey] = clientSecret,
-            [ChronicleConnectionSecret.ConnectionStringKey] = ChronicleConnectionSecret.ConnectionStringOf(names, ClientId, clientSecret)
+            [ChronicleConnectionSecret.ConnectionStringKey] = ConnectionStringOf(names, clientSecret)
         });
     }
 
     /// <summary>
-    /// Gets the name of the operator's connection Secret once Chronicle runs with its client.
+    /// Gets the name of the operator's connection Secret once its credential authenticates.
     /// </summary>
     /// <param name="production">The Production.</param>
     /// <returns>The Secret name, or null until the client is registered.</returns>
@@ -39,4 +39,13 @@ public static class ChronicleOperatorClient
         production.Status?.Conditions?.Any(condition => condition.Type == ProductionConditions.OperatorClientReady && condition.Status == "True") == true
             ? ProductionNames.For(production).OperatorClient
             : null;
+
+    /// <summary>
+    /// Composes the connection string for the operator credential and requires server certificate validation.
+    /// </summary>
+    /// <param name="names">The names of the Production.</param>
+    /// <param name="clientSecret">The operator client secret.</param>
+    /// <returns>The connection string.</returns>
+    internal static string ConnectionStringOf(ProductionNames names, string clientSecret) =>
+        $"{ChronicleConnectionSecret.ConnectionStringOf(names, ClientId, clientSecret)}?skipTlsValidation=false";
 }

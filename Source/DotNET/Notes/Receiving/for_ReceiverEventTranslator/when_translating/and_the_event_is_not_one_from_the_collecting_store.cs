@@ -10,7 +10,7 @@ public class and_the_event_is_not_one_from_the_collecting_store : a_receiver_eve
 {
     async Task Because()
     {
-        await Given();
+        await AppendTheNote();
         await _translator.Translate(new NoteWithdrawn(Tenant.Value), InboxContext(), Collecting);
         await ReadRecorded();
     }

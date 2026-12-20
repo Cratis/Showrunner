@@ -13,7 +13,7 @@ public class and_an_addressed_answer_names_no_version : a_response_applier
 
     async Task Because()
     {
-        await Given();
+        await AppendTheNote();
         _collector.Answers.Add(Answer(1, NoteResponseKind.Addressed));
         await _applier.Apply();
         _recorded = await Recorded();

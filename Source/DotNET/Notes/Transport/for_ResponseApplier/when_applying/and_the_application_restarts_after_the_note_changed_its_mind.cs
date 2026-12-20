@@ -18,7 +18,7 @@ public class and_the_application_restarts_after_the_note_changed_its_mind : a_re
 
     async Task Because()
     {
-        await Given();
+        await AppendTheNote();
         _collector.Answers.Add(Answer(1, NoteResponseKind.Addressed, version: "2.0.0"));
         _collector.Answers.Add(Answer(2, NoteResponseKind.Declined, reason: "Not now."));
         _collector.Answers.Add(Answer(3, NoteResponseKind.Addressed, version: "2.0.0"));

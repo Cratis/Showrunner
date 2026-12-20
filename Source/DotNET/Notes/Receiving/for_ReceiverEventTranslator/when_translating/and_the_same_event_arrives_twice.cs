@@ -13,7 +13,7 @@ public class and_the_same_event_arrives_twice : a_receiver_event_translator
 {
     async Task Because()
     {
-        await Given();
+        await AppendTheNote();
         await _translator.Translate(new NoteAddressed(Tenant.Value, "2.0.0"), InboxContext(7), Collecting);
         await _translator.Translate(new NoteAddressed(Tenant.Value, "2.0.0"), InboxContext(8), Collecting);
         await ReadRecorded();

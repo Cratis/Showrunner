@@ -60,8 +60,7 @@
     </PropertyGroup>
 
     <ItemGroup Condition="'$(Configuration)' == 'Debug'">
-        <!-- One Establish/Because per spec class instead of per [Fact] — see the file's own comment. -->
-        <Compile Include="$(MSBuildThisFileDirectory)SharedSpecificationInstance.cs" Link="SharedSpecificationInstance.cs" />
+        <!-- Cratis.Specifications.XUnit registers the shared-instance runner (one Establish/Because per spec class) itself. -->
         <PackageReference Include="xunit" />
         <PackageReference Include="xunit.runner.visualstudio">
             <PrivateAssets>all</PrivateAssets>

@@ -52,7 +52,7 @@ public static class AnteBrandingValidator
         var isHttps = Uri.TryCreate(value, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps;
         if (!isPath && !isHttps)
         {
-            problems.Add($"{field} must be a path on the host of Ante, such as /brand/logo.svg, or an https URL.");
+            problems.Add($"{field} must be a path within the lobby, which is served under /lobby, such as /brand/logo.svg, or an https URL.");
         }
     }
 

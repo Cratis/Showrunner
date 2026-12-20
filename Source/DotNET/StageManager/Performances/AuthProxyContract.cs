@@ -33,9 +33,15 @@ public static class AuthProxyContract
     /// </summary>
     public const string ApplicationService = "application";
 
+    /// <summary>
+    /// The name of the service in AuthProxy that serves Ante's pages under <see cref="LobbyPath"/>.
+    /// </summary>
+    public const string LobbyService = "lobby";
+
     const string Prefix = "Cratis__AuthProxy__Application__";
     const string Root = "Cratis__AuthProxy__";
     const string ServicesPrefix = $"Cratis__AuthProxy__Services__{ApplicationService}__";
+    const string LobbyServicePrefix = $"Cratis__AuthProxy__Services__{LobbyService}__";
     const string Selection = $"{Root}Rehearsals__Selection__";
 
     /// <summary>
@@ -90,7 +96,16 @@ public static class AuthProxyContract
         {
             // The contract only takes HTTPS for its lobby addresses, and Ante is in the cluster: its own Service is
             // where the invitation paths on the public host are routed to. The environment's key still wins.
-            variables[$"{Root}Invite__Lobby__Backend__BaseUrl"] = $"http://{PerformanceNames.For(performance).Ante}:{spec.Onboarding.Port}/";
+            var ante = $"http://{PerformanceNames.For(performance).Ante}:{spec.Onboarding.Port}/";
+            variables[$"{Root}Invite__Lobby__Backend__BaseUrl"] = ante;
+
+            // Ante's pages, under the lobby's path: an invited person sets up their account there before they belong to an
+            // organization, so the service is tenantless. The application keeps every other path.
+            variables[$"{LobbyServicePrefix}Backend__BaseUrl"] = ante;
+            variables[$"{LobbyServicePrefix}Frontend__BaseUrl"] = ante;
+            variables[$"{LobbyServicePrefix}PathPrefix"] = LobbyPath.Value;
+            variables[$"{LobbyServicePrefix}Tenantless"] = "true";
+            variables[$"{ServicesPrefix}Default"] = "true";
 
             // Binding an invitation to the invited address is opt-in. AuthProxy only sends the verified email when it
             // binds, and Ante then requires it (AnteContract): both sides are on together or both off.
@@ -175,7 +190,7 @@ public static class AuthProxyContract
         files["onboarding.tokenMetadataUrl"] = $"{publicUrl}/.well-known/ante/invitation-token";
         files["onboarding.issuer"] = identity.Issuer;
         files["onboarding.audience"] = identity.Audience;
-        files["onboarding.lobbyFrontendBaseUrl"] = $"{publicUrl}/";
+        files["onboarding.lobbyFrontendBaseUrl"] = $"{publicUrl}{LobbyPath.Value}/";
         files["onboarding.attestation.issuer"] = identity.AttestationIssuer;
         files["onboarding.attestation.audience"] = identity.Issuer;
         files["onboarding.attestation.keyId"] = keys.Attestation.Current.KeyId;

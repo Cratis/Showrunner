@@ -11,13 +11,13 @@ public class AnteBrandingSpec
     /// <summary>
     /// Gets or sets the logo address.
     /// </summary>
-    [Description("The logo: a path on the host of Ante, such as /brand/logo.svg, or an https URL. Maps to Ante:LogoUrl.")]
+    [Description("The logo: a path within the lobby, which is served under /lobby, such as /brand/logo.svg, or an https URL. Maps to Ante:LogoUrl.")]
     public string? LogoUrl { get; set; }
 
     /// <summary>
     /// Gets or sets the stylesheet address.
     /// </summary>
-    [Description("The stylesheet: a path on the host of Ante, such as /brand/lobby.css, or an https URL. Maps to Ante:CustomCssUrl.")]
+    [Description("The stylesheet: a path within the lobby, which is served under /lobby, such as /brand/lobby.css, or an https URL. Maps to Ante:CustomCssUrl.")]
     public string? CustomCssUrl { get; set; }
 
     /// <summary>

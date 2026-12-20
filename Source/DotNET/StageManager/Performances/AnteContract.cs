@@ -49,6 +49,12 @@ public static class AnteContract
             ["Ante__Audience"] = OnboardingIdentity.LobbyAudienceOf(performance),
             ["Ante__OperatorAudience"] = OnboardingIdentity.OperatorAudienceOf(performance),
             ["Cratis__MongoDB__Database"] = identity.EventStore,
+
+            // The pages are served under the lobby's path on the public host, through AuthProxy, which forwards who signed
+            // in. Ante removes forwarded identity from anything that does not come under the path, such as the invitation
+            // endpoints the ingress routes to it directly, so trusting the headers is safe.
+            ["Ante__PathBase"] = LobbyPath.Value,
+            ["Cratis__Arc__TrustForwardedIdentityHeaders"] = "true",
             ["ASPNETCORE_ENVIRONMENT"] = "Production"
         };
 
@@ -121,11 +127,13 @@ public static class AnteContract
             return;
         }
 
-        AddWhenGiven(variables, "Ante__LogoUrl", branding.LogoUrl);
-        AddWhenGiven(variables, "Ante__CustomCssUrl", branding.CustomCssUrl);
+        AddWhenGiven(variables, "Ante__LogoUrl", InLobby(branding.LogoUrl));
+        AddWhenGiven(variables, "Ante__CustomCssUrl", InLobby(branding.CustomCssUrl));
         AddWhenGiven(variables, "Ante__PageTitle", branding.PageTitle);
         AddWhenGiven(variables, "Ante__SplashMessage", branding.SplashMessage);
     }
+
+    static string? InLobby(string? address) => string.IsNullOrWhiteSpace(address) ? address : LobbyPath.Of(address);
 
     static void AddWhenGiven(Dictionary<string, string> variables, string name, string? value)
     {

@@ -21,7 +21,6 @@
 
     <ItemGroup>
         <!-- One Establish/Because per spec class, as in the inline specs. -->
-        <Compile Include="../Source/DotNET/SharedSpecificationInstance.cs" Link="SharedSpecificationInstance.cs" />
 
         <!-- The kernel container and the polling helper are the Usher integration specifications' own; one copy of each. -->
         <Compile Include="../Integration/given/ChronicleInfrastructure.cs" Link="given/ChronicleInfrastructure.cs" />

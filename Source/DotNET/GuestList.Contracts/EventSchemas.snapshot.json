@@ -51,6 +51,7 @@
       },
       "rehearsal": {
         "type": "string",
+        "format": "?",
         "default": null
       }
     },
@@ -117,6 +118,7 @@
       },
       "rehearsal": {
         "type": "string",
+        "format": "?",
         "default": null
       }
     },
@@ -214,6 +216,7 @@
       },
       "rehearsal": {
         "type": "string",
+        "format": "?",
         "default": null
       }
     },
@@ -1512,6 +1515,7 @@
       },
       "rehearsal": {
         "type": "string",
+        "format": "?",
         "default": null
       }
     },
@@ -1556,6 +1560,7 @@
       },
       "rehearsal": {
         "type": "string",
+        "format": "?",
         "default": null
       }
     },

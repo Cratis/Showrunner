@@ -9,12 +9,12 @@ namespace Cratis.Showrunner.StageManager.Pulumi.Performances;
 public sealed class AnteBrandingArgs
 {
     /// <summary>
-    /// Gets the logo: a path on the host of Ante, such as <c>/brand/logo.svg</c>, or an https URL.
+    /// Gets the logo: a path within the lobby, which is served under /lobby, such as <c>/brand/logo.svg</c>, or an https URL.
     /// </summary>
     public string? LogoUrl { get; init; }
 
     /// <summary>
-    /// Gets the stylesheet: a path on the host of Ante, such as <c>/brand/lobby.css</c>, or an https URL.
+    /// Gets the stylesheet: a path within the lobby, which is served under /lobby, such as <c>/brand/lobby.css</c>, or an https URL.
     /// </summary>
     public string? CustomCssUrl { get; init; }
 

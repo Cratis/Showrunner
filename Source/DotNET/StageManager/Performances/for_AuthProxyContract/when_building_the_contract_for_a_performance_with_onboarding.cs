@@ -41,6 +41,11 @@ public class when_building_the_contract_for_a_performance_with_onboarding : Spec
     [Fact] void should_derive_the_token_issuer_from_antes_own_store() => _files["onboarding.issuer"].ShouldEqual("urn:cratis:ante:ante-crm:Default");
     [Fact] void should_use_the_generated_attestation_key_id() => _files["onboarding.attestation.keyId"].ShouldEqual(_keys.Attestation.Current.KeyId);
     [Fact] void should_use_the_generated_attestation_private_key() => _files["onboarding.attestation.privateKeyPem"].ShouldEqual(_keys.Attestation.Current.PrivateKeyPem);
+    [Fact] void should_send_the_invitee_to_the_lobby_under_its_path() => _files["onboarding.lobbyFrontendBaseUrl"].ShouldEqual("https://crm.example.com/lobby/");
+    [Fact] void should_route_the_lobby_path_to_ante() => _variables["Cratis__AuthProxy__Services__lobby__PathPrefix"].ShouldEqual("/lobby");
+    [Fact] void should_send_the_lobby_to_antes_service() => _variables["Cratis__AuthProxy__Services__lobby__Frontend__BaseUrl"].ShouldEqual(_variables["Cratis__AuthProxy__Invite__Lobby__Backend__BaseUrl"]);
+    [Fact] void should_serve_the_lobby_without_an_organization() => _variables["Cratis__AuthProxy__Services__lobby__Tenantless"].ShouldEqual("true");
+    [Fact] void should_keep_every_other_path_on_the_application() => _variables["Cratis__AuthProxy__Services__application__Default"].ShouldEqual("true");
     [Fact] void should_not_hand_authproxy_antes_signing_key() => _files.Values.Contains(_keys.Invitation.Current.PrivateKeyPem).ShouldBeFalse();
 }
 #endif

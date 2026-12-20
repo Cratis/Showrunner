@@ -17,5 +17,6 @@ public class an_enrollment_that_holds_a_certificate : a_chronicle_direct_enrollm
     }
 
     [Fact] void should_be_healthy() => _result.ShouldEqual(DirectLinkHealth.Healthy);
+    [Fact] void should_tell_the_kernel_which_event_store_the_link_feeds() => _federation.Received(1).ConfigureDial(LocalEventStore, "Direct", "Default", true, null, Arg.Any<CancellationToken>());
 }
 #endif

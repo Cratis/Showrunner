@@ -14,7 +14,7 @@
     <ItemGroup>
         <!-- The executable is .NET 11 only, and the Arc testing package it builds against in Debug resolves the .NET 11 logging
              packages; the central version is the .NET 10 one the library builds against. -->
-        <PackageReference Include="Microsoft.Extensions.Logging.Console" VersionOverride="11.0.0" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Console" VersionOverride="11.0.1" />
     </ItemGroup>
 
     <ItemGroup>

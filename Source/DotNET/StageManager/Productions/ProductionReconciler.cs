@@ -180,12 +180,13 @@ public class ProductionReconciler(IProductionCluster cluster, ProductionPreparat
         var clientId = await cluster.GetSecretValueAsync(names.Namespace, names.OperatorClient, ChronicleCredentials.ClientIdKey, cancellationToken);
         var clientSecret = await cluster.GetSecretValueAsync(names.Namespace, names.OperatorClient, ChronicleCredentials.ClientSecretKey, cancellationToken);
         var connection = await cluster.GetSecretValueAsync(names.Namespace, names.OperatorClient, ChronicleConnectionSecret.ConnectionStringKey, cancellationToken);
-        if (clientSecret is not null && clientId == ChronicleOperatorClient.ClientId && !string.IsNullOrEmpty(connection))
+        if (clientSecret is { Length: > 0 } && clientId == ChronicleOperatorClient.ClientId && !string.IsNullOrEmpty(connection))
         {
             return;
         }
 
-        await cluster.ApplyAsync(ChronicleOperatorClient.Create(production, clientSecret ?? GeneratedSecret.New()), cancellationToken);
+        var secret = clientSecret is { Length: > 0 } ? clientSecret : GeneratedSecret.New();
+        await cluster.ApplyAsync(ChronicleOperatorClient.Create(production, secret), cancellationToken);
     }
 
     async Task<bool> ApplyDatabaseAsync(Production production, ProductionNames names, ProductionStatusBuilder status, CancellationToken cancellationToken)

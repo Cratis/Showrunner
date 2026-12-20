@@ -8,5 +8,9 @@ on:
 jobs:
   update:
     uses: Cratis/Workflows/.github/workflows/update-packages.yml@main
+    with:
+      # MailKit 5 replaces the SendAsync(MimeMessage) overloads this code calls and makes its clients async-disposable, and a
+      # Roslyn package newer than the SDK compiler cannot be loaded by the analyzers (CS9057). Each is moved by hand, deliberately.
+      nuget-package-exclusions: StyleCop.Analyzers,MailKit,Microsoft.CodeAnalysis.CSharp
     secrets:
       PAT_WORKFLOWS: ${{ secrets.PAT_WORKFLOWS }}

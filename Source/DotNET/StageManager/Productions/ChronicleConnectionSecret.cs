@@ -27,7 +27,17 @@ public static class ChronicleConnectionSecret
     /// <param name="credentials">The credentials.</param>
     /// <returns>The connection string.</returns>
     public static string ConnectionStringOf(ProductionNames names, ChronicleCredentials credentials) =>
-        $"chronicle+srv://{Uri.EscapeDataString(credentials.ClientId)}:{Uri.EscapeDataString(credentials.ClientSecret)}@{names.ChronicleHost}";
+        ConnectionStringOf(names, credentials.ClientId, credentials.ClientSecret);
+
+    /// <summary>
+    /// Gets the connection string for a client of the Production's Chronicle.
+    /// </summary>
+    /// <param name="names">The names of the Production.</param>
+    /// <param name="clientId">The id of the client.</param>
+    /// <param name="clientSecret">The secret of the client.</param>
+    /// <returns>The connection string.</returns>
+    public static string ConnectionStringOf(ProductionNames names, string clientId, string clientSecret) =>
+        $"chronicle+srv://{Uri.EscapeDataString(clientId)}:{Uri.EscapeDataString(clientSecret)}@{names.ChronicleHost}";
 
     /// <summary>
     /// Creates the connection Secret.

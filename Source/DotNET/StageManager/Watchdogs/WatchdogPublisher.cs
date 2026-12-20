@@ -45,8 +45,8 @@ public class WatchdogPublisher(IClusterResources resources, IUnderstudyOutboxes 
             return 0;
         }
 
-        var secret = await resources.GetProductionConnectionSecretNameAsync(reporting.ProductionNamespace, reporting.ProductionName, cancellationToken)
-            ?? throw new InvalidOperationException("the Production the watchdog reports through has no connection Secret yet");
+        var secret = await resources.GetProductionOperatorConnectionSecretNameAsync(reporting.ProductionNamespace, reporting.ProductionName, cancellationToken)
+            ?? throw new InvalidOperationException("the Production the watchdog reports through has not registered the operator's Chronicle client yet");
         var connection = await resources.GetSecretValueAsync(reporting.ProductionNamespace, secret, ProductionSecretReference.DefaultKey, cancellationToken)
             ?? throw new InvalidOperationException("the connection Secret of the Production has no connection string");
 

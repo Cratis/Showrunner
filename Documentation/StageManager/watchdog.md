@@ -72,7 +72,7 @@ The job runs as its own service account.
 
 ## How the facts reach Direct
 
-The facts are public events appended to the outbox of an event store. The link that the environment's one enrollment sets up between its Chronicle and the operator carries them: the Chronicle dials out, and nothing connects in. The policy of that connection must list the watchdog's event types, or they stay in the outbox.
+The facts are public events appended to the outbox of an event store through the Production's operator client. The link that the environment's one enrollment sets up between its Chronicle and the operator carries them: the Chronicle dials out, and nothing connects in. The policy of that connection must list the watchdog's event types, or they stay in the outbox.
 
 ## Not part of this
 

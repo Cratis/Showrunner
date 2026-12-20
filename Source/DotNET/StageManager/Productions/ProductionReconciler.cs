@@ -71,6 +71,7 @@ public class ProductionReconciler(IProductionCluster cluster, ProductionPreparat
 
         var certificateAuthority = await ApplyCertificatesAsync(production, names, status, cancellationToken);
         var credentials = await EnsureCredentialsAsync(production, names, cancellationToken);
+        await EnsureOperatorClientAsync(production, names, cancellationToken);
         var databaseReady = await ApplyDatabaseAsync(production, names, status, cancellationToken);
         var graphReady = await ApplyGraphAsync(production, names, status, cancellationToken);
         var vaultReady = await ApplyVaultAsync(production, names, status, cancellationToken);
@@ -88,6 +89,11 @@ public class ProductionReconciler(IProductionCluster cluster, ProductionPreparat
         var chronicleReady = certificateAuthority is not null && databaseReady && vaultReady
             ? await ApplyChronicleAsync(production, prepared, status, cancellationToken)
             : WaitForChronicleDependencies(status);
+
+        var operatorClientMessage = chronicleReady
+            ? $"Stage Manager connects to Chronicle as its own client, from the Secret '{names.OperatorClient}'."
+            : "Stage Manager connects to Chronicle once every replica runs with its client.";
+        status.Set(ProductionConditions.OperatorClientReady, chronicleReady, chronicleReady ? "Registered" : "WaitingForChronicle", operatorClientMessage);
 
         status.Applied(chronicleReady && databaseReady && graphReady && vaultReady);
     }
@@ -164,6 +170,20 @@ public class ProductionReconciler(IProductionCluster cluster, ProductionPreparat
         var credentials = ChronicleCredentials.Generate();
         await cluster.ApplyAsync(ProductionMetadata.Secret(production, names.Credentials, "chronicle", credentials.ToSecretValues()), cancellationToken);
         return credentials;
+    }
+
+    async Task EnsureOperatorClientAsync(Production production, ProductionNames names, CancellationToken cancellationToken)
+    {
+        var clientId = await cluster.GetSecretValueAsync(names.Namespace, names.OperatorClient, ChronicleCredentials.ClientIdKey, cancellationToken);
+        var clientSecret = await cluster.GetSecretValueAsync(names.Namespace, names.OperatorClient, ChronicleCredentials.ClientSecretKey, cancellationToken);
+        var connection = await cluster.GetSecretValueAsync(names.Namespace, names.OperatorClient, ChronicleConnectionSecret.ConnectionStringKey, cancellationToken);
+        if (clientSecret is { Length: > 0 } && clientId == ChronicleOperatorClient.ClientId && !string.IsNullOrEmpty(connection))
+        {
+            return;
+        }
+
+        var secret = clientSecret is { Length: > 0 } ? clientSecret : GeneratedSecret.New();
+        await cluster.ApplyAsync(ChronicleOperatorClient.Create(production, secret), cancellationToken);
     }
 
     async Task<bool> ApplyDatabaseAsync(Production production, ProductionNames names, ProductionStatusBuilder status, CancellationToken cancellationToken)

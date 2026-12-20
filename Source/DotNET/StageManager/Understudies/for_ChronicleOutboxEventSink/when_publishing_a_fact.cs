@@ -2,14 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
+using Cratis.Showrunner.StageManager.Productions.given;
 using Cratis.Showrunner.StageManager.Understudies.for_ChronicleOutboxEventSink.given;
-using Cratis.Showrunner.StageManager.Understudies.given;
 
 namespace Cratis.Showrunner.StageManager.Understudies.for_ChronicleOutboxEventSink;
 
 public class when_publishing_a_fact : a_sink
 {
-    void Establish() => _cluster.AddSecret(UnderstudySamples.Production(false).Status.ConnectionSecretName, "connectionString", "chronicle://secret");
+    void Establish() => _cluster.AddSecret(ProductionSamples.Names.OperatorClient, "connectionString", "chronicle://operator");
 
     async Task Because() => await _sink.PublishAsync(_understudy, _fact, CancellationToken.None);
 

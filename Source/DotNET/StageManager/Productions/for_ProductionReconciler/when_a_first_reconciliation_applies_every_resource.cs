@@ -36,6 +36,7 @@ public class when_a_first_reconciliation_applies_every_resource : a_production_r
             "CertManagerIssuer:ledger-ca," +
             "CertManagerCertificate:ledger-chronicle-tls," +
             "V1Secret:ledger-chronicle-credentials," +
+            "V1Secret:ledger-chronicle-operator," +
             "PerconaServerMongoDB:ledger-mongodb," +
             "V1Secret:ledger-mongodb-connection," +
             "V1Secret:ledger-neo4j," +

@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
+using Cratis.Showrunner.StageManager.Productions.given;
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
 using Cratis.Showrunner.StageManager.Understudies.Downloads;
 using Cratis.Showrunner.StageManager.Understudies.for_UnderstudyReconciler.given;
@@ -49,7 +50,7 @@ public abstract class a_download_service : an_understudy_reconciliation
         _inbox = new();
         _uploader = new();
         _content = [1, 2, 3, 4];
-        _cluster.AddSecret(UnderstudySamples.Production(false).Status.ConnectionSecretName, "connectionString", "chronicle://secret");
+        _cluster.AddSecret(ProductionSamples.Names.OperatorClient, "connectionString", "chronicle://operator");
 
         var takenAt = _now.AddHours(-1);
         var prefix = BackupLayout.RunPrefix(_understudy.Spec.ProductionRef, "Studio", "acme", takenAt);
@@ -76,8 +77,13 @@ public abstract class a_download_service : an_understudy_reconciliation
         public Task<string?> ReadRecoveryCertificateAsync(string connectionString, string eventStore, string @namespace, string inboxSequence, string production, CancellationToken cancellationToken) =>
             Task.FromResult(Certificate);
 
-        public Task<IReadOnlyList<PendingDownload>> ReadAsync(string connectionString, string eventStore, string @namespace, string inboxSequence, long after, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<PendingDownload>>([.. Pending.Where(pending => pending.Sequence > after)]);
+        public List<string> Connections { get; } = [];
+
+        public Task<IReadOnlyList<PendingDownload>> ReadAsync(string connectionString, string eventStore, string @namespace, string inboxSequence, long after, CancellationToken cancellationToken)
+        {
+            Connections.Add(connectionString);
+            return Task.FromResult<IReadOnlyList<PendingDownload>>([.. Pending.Where(pending => pending.Sequence > after)]);
+        }
     }
 
     public class RecordingUploader : IBackupUploader

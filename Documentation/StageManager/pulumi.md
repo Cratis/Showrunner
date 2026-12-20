@@ -137,6 +137,7 @@ Name them yourself with `Database.ConnectionSecretName`, `Vault.TokenSecretName`
 | --- | --- | --- |
 | `Namespace`, `Version` | `Input<string>` | Required. `Version` is the tag of the `cratis/chronicle` image |
 | `Replicas` | `int` | Defaults to 1 |
+| `BackupMaxAgeDays` | `int?` | Optional cap in days on data and key backups for every Understudy of this Production. It never lengthens retention |
 | `Database` | `ProductionDatabaseArgs` | Required. `Kind` (`MongoDB`, `PostgreSql`, `SqlServer`) and `Mode` (`External` by default, or `Managed`) are always written |
 | `Vault` | `ProductionVaultArgs` | `Mode` is `None`, `Managed` or `External`. A managed Vault takes `ManagedVaultArgs`, with a `VaultTier`, storage and `VaultUnsealArgs` for the Kubernetes Secret, cloud key service or transit Vault |
 | `Federation` | `ProductionFederationArgs` | The listener (`Enabled`, `Port`), the hosted authority (`Hosted`) and dialing out (`Dial`). `Dial.Enabled` and `Hosted.Enabled` default to true, because naming them means wanting them |

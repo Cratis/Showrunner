@@ -136,6 +136,19 @@ Stage Manager waits for the Percona operator to report the database `ready`, the
 
 A storage needs a Managed database with `backup.enabled`. The Production stays `Blocked` until the credentials Secret has both keys.
 
+## Maximum backup age
+
+Set `backupMaxAgeDays` to cap data and key retention for every [Understudy](./understudy.md) of this Production:
+
+```yaml
+spec:
+  backupMaxAgeDays: 35
+```
+
+The Understudy uses the smaller of its own maximum age and this cap for pruning and for the bucket expiry rule where supported. The cap must be at least 1 day. It never lengthens retention: a cap above 35 does not change an Understudy left at its default of 35. Omit the cap to leave each Understudy's maximum age unchanged. This setting does not apply to physical backups under `spec.database.backup`.
+
+**Lowering the cap can permanently delete older backups.** The Understudy applies the shorter expiry rule on its next reconcile (within about five minutes), and the pruner uses the shorter age on the next backup run. The storage provider may take time to process expiry. Raising the cap later does not bring deleted backups back.
+
 ## Vault
 
 `vault.mode` says where Chronicle keeps the keys of the personal data it encrypts:

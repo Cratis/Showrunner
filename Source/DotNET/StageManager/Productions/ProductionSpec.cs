@@ -22,6 +22,13 @@ public class ProductionSpec
     public int Replicas { get; set; } = 1;
 
     /// <summary>
+    /// Gets or sets the maximum age in days of data and key backups taken by any Understudy of this Production.
+    /// </summary>
+    [Description("The longest any backup an Understudy takes of this Production is kept, in days, for data and keys. It caps each Understudy's maxAgeDays and the expiry rule on its buckets, and never lengthens them. Unset leaves each Understudy's own maxAgeDays.")]
+    [RangeMinimum(1)]
+    public int? BackupMaxAgeDays { get; set; }
+
+    /// <summary>
     /// Gets or sets how Chronicle's database is provided.
     /// </summary>
     [Description("How Chronicle's database is provided.")]
@@ -62,4 +69,11 @@ public class ProductionSpec
     /// </summary>
     [Description("The named sinks applications store read models and graphs in, and the defaults for those that name none.")]
     public ProductionSinks Sinks { get; set; } = new();
+
+    /// <summary>
+    /// Caps the Understudy's backup age when the Production sets a positive maximum.
+    /// </summary>
+    /// <param name="days">The maximum age set by the Understudy, in days.</param>
+    /// <returns>The effective maximum age, unchanged if the Production maximum is unset or invalid.</returns>
+    public int CapBackupAge(int days) => BackupMaxAgeDays is int cap && cap > 0 ? Math.Min(cap, days) : days;
 }

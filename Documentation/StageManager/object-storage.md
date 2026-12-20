@@ -83,7 +83,7 @@ Create the S3 bucket before applying the Understudy. Its credentials need `s3:Li
 
 ## LifecycleEnforced
 
-Besides pruning, the Understudy puts an expiry rule on the bucket for `maxAgeDays`, so that old objects go even when no backup job runs. The `LifecycleEnforced` condition of the Understudy is true when the bucket reports back an expiry rule of exactly that many days.
+Besides pruning, the Understudy puts an expiry rule on the bucket for `maxAgeDays`, capped by the Production's `backupMaxAgeDays`, so that old objects go even when no backup job runs. The `LifecycleEnforced` condition of the Understudy is true when the bucket reports back an expiry rule of exactly that many days.
 
 | Provider | What happens |
 | --- | --- |
@@ -91,6 +91,6 @@ Besides pruning, the Understudy puts an expiry rule on the bucket for `maxAgeDay
 | `AzureBlob` | The Understudy cannot apply or read an expiry rule. `LifecycleEnforced` is false |
 | `Volume` | A volume has no expiry rule. `LifecycleEnforced` is false |
 
-When it is false, retention depends on the backup job running: the pruner still removes what is past `maxAgeDays` after each run. See [retention](./backup-catalog.md#retention).
+When it is false, retention depends on the backup job running: the pruner still removes what is past the effective maximum age after each run. See [retention](./backup-catalog.md#retention).
 
 The bucket of the key backups is held to a stricter rule. It is refused unless the provider can show that versioning and object lock are off and can apply and read back an expiry rule. Of the three providers, only `S3` can, so key backups need an S3-compatible bucket. See [keys and erasure](./keys-and-erasure.md).

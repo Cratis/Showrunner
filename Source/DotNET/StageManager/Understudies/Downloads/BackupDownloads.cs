@@ -137,7 +137,7 @@ public class BackupDownloads(
                     }
                     else
                     {
-                        catalog ??= await new BackupCatalog(storage).ListAsync(name, understudy.Spec.ToRetentionPolicy(), now, cancellationToken);
+                        catalog ??= await new BackupCatalog(storage).ListAsync(name, understudy.Spec.ToRetentionPolicy(production.Spec), now, cancellationToken);
                         if (await SendAsync(storage, catalog, download.Request, reporting, destination, address, cancellationToken))
                         {
                             sent++;

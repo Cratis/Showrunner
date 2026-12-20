@@ -52,6 +52,11 @@ public static class ProductionValidator
         {
             problems.Add(new($"replicas must be at least 1, not {spec.Replicas}."));
         }
+
+        if (spec.BackupMaxAgeDays is int days && days < 1)
+        {
+            problems.Add(new($"backupMaxAgeDays must be at least 1, not {days}."));
+        }
     }
 
     static bool Unknown(IEnumerable<string> known, string value) => !known.Contains(value, StringComparer.Ordinal);

@@ -39,6 +39,12 @@ public sealed class ProductionArgs
     public int Replicas { get; init; } = 1;
 
     /// <summary>
+    /// Gets the maximum backup age in days, or null for no cap. It caps data and key retention for every Understudy
+    /// of this Production and never lengthens it.
+    /// </summary>
+    public int? BackupMaxAgeDays { get; init; }
+
+    /// <summary>
     /// Gets the database of the Production.
     /// </summary>
     public required ProductionDatabaseArgs Database { get; init; }

@@ -83,10 +83,10 @@ public static class UnderstudyWorkload
         understudy.Spec.DatabasePrefix,
         [.. understudy.Spec.Databases],
         HasVault(production),
-        understudy.Spec.ToRetentionPolicy(),
+        understudy.Spec.ToRetentionPolicy(production.Spec),
         understudy.Spec.Storage,
         understudy.Spec.Keys?.Storage,
-        understudy.Spec.Keys?.MaxAgeDays ?? Catalog.RetentionPolicy.DefaultMaxAgeDays,
+        production.Spec.CapBackupAge(understudy.Spec.Keys?.MaxAgeDays ?? Catalog.RetentionPolicy.DefaultMaxAgeDays),
         VaultAddress(production),
         production.Spec.Database.SystemDatabaseName,
         understudy.Spec.LegacyImport?.Storage);

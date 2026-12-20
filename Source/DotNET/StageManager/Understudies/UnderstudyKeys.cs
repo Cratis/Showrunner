@@ -31,7 +31,7 @@ public class UnderstudyKeys
     /// <summary>
     /// Gets or sets how long key backups are kept, in days.
     /// </summary>
-    [Description("How long key backups are kept, in days. Defaults to 35. It is applied as an expiry rule on the keys bucket, so an erased key does not survive in a backup.")]
+    [Description("How long key backups are kept, in days. Defaults to 35. It is applied as an expiry rule on the keys bucket, so an erased key does not survive in a backup. The Production's backupMaxAgeDays caps it when lower.")]
     public int MaxAgeDays { get; set; } = RetentionPolicy.DefaultMaxAgeDays;
 
     /// <summary>

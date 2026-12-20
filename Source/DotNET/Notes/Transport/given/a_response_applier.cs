@@ -70,7 +70,7 @@ public class a_response_applier : Specification
     /// Lets the giver give the note in the tenant namespace.
     /// </summary>
     /// <returns>An awaitable task.</returns>
-    protected Task Given() => _tenantStore.EventLog.Append(_noteId, NoteEvents.Given());
+    protected Task AppendTheNote() => _tenantStore.EventLog.Append(_noteId, NoteEvents.Given());
 
     /// <summary>
     /// Creates an answer.

@@ -13,7 +13,7 @@ public class and_two_namespaces_have_the_tenants_name : a_receiver_event_transla
 
     async Task Because()
     {
-        await Given();
+        await AppendTheNote();
         await _translator.Translate(new NoteAcknowledged(Tenant.Value), InboxContext(), Collecting);
         await ReadRecorded();
     }

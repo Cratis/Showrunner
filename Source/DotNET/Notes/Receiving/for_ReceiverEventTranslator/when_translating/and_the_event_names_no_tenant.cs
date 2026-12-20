@@ -10,7 +10,7 @@ public class and_the_event_names_no_tenant : a_receiver_event_translator
 {
     async Task Because()
     {
-        await Given();
+        await AppendTheNote();
         await _translator.Translate(new NoteAcknowledged(TenantId.NotSet), InboxContext(), Collecting);
         await ReadRecorded();
     }

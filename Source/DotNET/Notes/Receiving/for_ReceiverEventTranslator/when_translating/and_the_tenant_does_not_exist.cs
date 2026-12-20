@@ -10,7 +10,7 @@ public class and_the_tenant_does_not_exist : a_receiver_event_translator
 {
     async Task Because()
     {
-        await Given();
+        await AppendTheNote();
         await _translator.Translate(new NoteAcknowledged("another-tenant"), InboxContext(), Collecting);
         await ReadRecorded();
     }

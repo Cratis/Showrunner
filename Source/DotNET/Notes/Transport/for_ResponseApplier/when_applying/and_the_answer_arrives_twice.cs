@@ -14,7 +14,7 @@ public class and_the_answer_arrives_twice : a_response_applier
 
     async Task Because()
     {
-        await Given();
+        await AppendTheNote();
         _collector.Answers.Add(Answer(1, NoteResponseKind.Acknowledged));
         await _applier.Apply();
 

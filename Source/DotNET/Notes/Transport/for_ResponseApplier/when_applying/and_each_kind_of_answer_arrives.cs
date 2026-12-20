@@ -18,7 +18,7 @@ public class and_each_kind_of_answer_arrives : a_response_applier
 
     async Task Because()
     {
-        await Given();
+        await AppendTheNote();
         _collector.Answers.Add(Answer(1, NoteResponseKind.Acknowledged));
         _collector.Answers.Add(Answer(2, NoteResponseKind.Addressed, version: "2.0.0"));
         _collector.Answers.Add(Answer(3, NoteResponseKind.Declined, reason: "Out of scope."));

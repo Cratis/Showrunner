@@ -17,7 +17,7 @@
     <!-- Cratis.Chronicle.Testing does not declare Cratis.Orleans or Cratis.Orleans.Storage.MongoDB, which the inline specifications (Debug only) load at run time. -->
     <GlobalPackageReference Include="Cratis.Orleans" Version="1.27.2" Condition="'$(Configuration)' == 'Debug'" />
     <GlobalPackageReference Include="Cratis.Orleans.Storage.MongoDB" Version="1.27.2" Condition="'$(Configuration)' == 'Debug'" />
-    <PackageVersion Include="MongoDB.Driver" Version="3.13.0" />
+    <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
     <PackageVersion Include="Cratis.Arc.Availability" Version="24.8.0" />
     <PackageVersion Include="Cratis.Choreography" Version="2.11.0" />
     <PackageVersion Include="Cratis.Chronicle" Version="19.184.3" />

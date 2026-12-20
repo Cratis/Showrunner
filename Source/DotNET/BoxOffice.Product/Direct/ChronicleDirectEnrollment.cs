@@ -158,25 +158,6 @@ public class ChronicleDirectEnrollment(
         }
     }
 
-    async Task TellTheKernelToDial(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await client.Federation.ConfigureDial(
-                eventStore.Name.Value,
-                boxOffice.Value.OperatorStores.First().Value,
-                cancellationToken: cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            logger.KernelCouldNotBeToldToDial(exception.GetType().Name);
-        }
-    }
-
     static string Reason(string lastError)
     {
         var reason = lastError.ReplaceLineEndings(" ").Trim();
@@ -274,6 +255,25 @@ public class ChronicleDirectEnrollment(
         {
             logger.StatusNotAvailable(exception.GetType().Name);
             return null;
+        }
+    }
+
+    async Task TellTheKernelToDial(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await client.Federation.ConfigureDial(
+                eventStore.Name.Value,
+                boxOffice.Value.OperatorStores.First().Value,
+                cancellationToken: cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.KernelCouldNotBeToldToDial(exception.GetType().Name);
         }
     }
 }

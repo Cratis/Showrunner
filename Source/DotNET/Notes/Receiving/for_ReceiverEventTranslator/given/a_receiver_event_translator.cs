@@ -70,7 +70,7 @@ public class a_receiver_event_translator : Specification
     /// Lets the giver give the note in the tenant namespace.
     /// </summary>
     /// <returns>An awaitable task.</returns>
-    protected Task Given() => _tenantStore.EventLog.Append(_noteId, NoteEvents.Given());
+    protected Task AppendTheNote() => _tenantStore.EventLog.Append(_noteId, NoteEvents.Given());
 
     /// <summary>
     /// Creates the context of an event from the collecting store in the inbox.

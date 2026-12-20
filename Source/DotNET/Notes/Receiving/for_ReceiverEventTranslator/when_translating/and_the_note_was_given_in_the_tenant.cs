@@ -10,7 +10,7 @@ public class and_the_note_was_given_in_the_tenant : a_receiver_event_translator
 {
     async Task Because()
     {
-        await Given();
+        await AppendTheNote();
         await _translator.Translate(new NoteAcknowledged(Tenant.Value), InboxContext(), Collecting);
         await _translator.Translate(new NoteAddressed(Tenant.Value, "2.0.0"), InboxContext(1), Collecting);
         await _translator.Translate(new NoteDeclined(Tenant.Value, "Out of scope."), InboxContext(2), Collecting);

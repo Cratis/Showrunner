@@ -13,7 +13,7 @@ public class and_the_tenant_differs_only_in_case : a_receiver_event_translator
 {
     async Task Because()
     {
-        await Given();
+        await AppendTheNote();
         await _translator.Translate(new NoteAcknowledged(Tenant.Value.ToUpperInvariant()), InboxContext(), Collecting);
         await ReadRecorded();
     }

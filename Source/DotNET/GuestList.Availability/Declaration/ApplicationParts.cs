@@ -68,6 +68,6 @@ public static class ApplicationParts
             return DeclaredPartKind.Query;
         }
 
-        return Enum.GetValues<DeclaredPartKind>().Select(kind => (DeclaredPartKind?)kind).FirstOrDefault(kind => string.Equals(kind.ToString(), entry.Kind, StringComparison.OrdinalIgnoreCase));
+        return Enum.GetValues<DeclaredPartKind>().Cast<DeclaredPartKind?>().FirstOrDefault(kind => string.Equals(kind.ToString(), entry.Kind, StringComparison.OrdinalIgnoreCase));
     }
 }

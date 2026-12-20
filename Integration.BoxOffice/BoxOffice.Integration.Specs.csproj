@@ -18,7 +18,6 @@
 
     <ItemGroup>
         <!-- One Establish/Because per spec class, as in the inline specs. -->
-        <Compile Include="../Source/DotNET/SharedSpecificationInstance.cs" Link="SharedSpecificationInstance.cs" />
     </ItemGroup>
 
     <ItemGroup>

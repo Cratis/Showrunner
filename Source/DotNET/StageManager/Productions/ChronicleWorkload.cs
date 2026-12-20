@@ -135,6 +135,10 @@ public static class ChronicleWorkload
         environment.Add(FromSecret($"{Prefix}Clients__0__ClientId", names.Credentials, ChronicleCredentials.ClientIdKey));
         environment.Add(FromSecret($"{Prefix}Clients__0__ClientSecret", names.Credentials, ChronicleCredentials.ClientSecretKey));
 
+        // Stage Manager connects as a client of its own, so the applications' secret is not what the operator holds, and it is never listed for enrollment.
+        environment.Add(FromSecret($"{Prefix}Clients__1__ClientId", names.OperatorClient, ChronicleCredentials.ClientIdKey));
+        environment.Add(FromSecret($"{Prefix}Clients__1__ClientSecret", names.OperatorClient, ChronicleCredentials.ClientSecretKey));
+
         // The application connects as that client, and its connection page redeems the enrollment code of Cratis Direct through it. The kernel refuses
         // that to anyone but an administrator or a client listed here, and the listing grants the one capability and nothing else. It is listed for every
         // production, because that page is how a production that has no federation yet becomes federated.

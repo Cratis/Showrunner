@@ -69,6 +69,11 @@ public static class ProductionConditions
     public const string ChronicleReady = "ChronicleReady";
 
     /// <summary>
+    /// Every Chronicle replica runs with the client Stage Manager connects as.
+    /// </summary>
+    public const string OperatorClientReady = "OperatorClientReady";
+
+    /// <summary>
     /// The connection Secret applications use is written.
     /// </summary>
     public const string ConnectionAvailable = "ConnectionAvailable";

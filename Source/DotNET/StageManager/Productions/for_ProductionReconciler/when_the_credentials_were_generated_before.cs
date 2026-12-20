@@ -17,6 +17,7 @@ public class when_the_credentials_were_generated_before : a_production_reconcili
 
     Task Because() => Reconcile();
 
+    [Fact] void should_register_a_client_for_the_operator() => _cluster.AppliedNamed<V1Secret>("ledger-chronicle-operator").ShouldNotBeNull();
     [Fact] void should_not_generate_new_credentials() => _cluster.AppliedNamed<V1Secret>("ledger-chronicle-credentials").ShouldBeNull();
     [Fact] void should_connect_with_the_kept_secret() => _cluster.AppliedSecretValue("ledger-chronicle-connection", "connectionString")!.ShouldContain(":kept-client-secret@");
 }

@@ -55,10 +55,11 @@ Every resource is named after the Production and owned by it, so deleting the Pr
 | Secret | `<name>-chronicle-keystore` | The generated keystore password |
 | Secret | `<name>-chronicle-credentials` | The generated administrator password and the client applications connect as |
 | Secret | `<name>-chronicle-connection` | The connection Secret, reported in `status.connectionSecretName` |
+| Secret | `<name>-chronicle-operator` | The client Stage Manager itself connects to Chronicle as, and its connection string. Applications never use it |
 | PerconaServerMongoDB, Secret | `<name>-mongodb`, `<name>-mongodb-connection` | A managed database and the connection Chronicle reads from it |
 | StatefulSet, Service, Secret | `<name>-neo4j` | A managed graph, its address and its generated password |
 
-Secrets that hold a generated value are written once and kept: the administrator, the client and the graph keep their credentials across reconciliations and restarts of the operator.
+Secrets that hold a generated value are written once and kept: the administrator, the applications' client, the operator client and the graph keep their credentials across reconciliations and restarts of the operator.
 
 Chronicle is applied only once its certificate is issued and its database is ready, so it never starts without them.
 
@@ -74,11 +75,15 @@ The connection Secret holds everything an application needs, and an application 
 
 A Performance uses it through `productionRef`; see [Run an application with a Performance](./performance.md). Any other application mounts the Secret and reads `connectionString`. To validate Chronicle's certificate, mount `ca.crt` as well, set `Cratis__Chronicle__Tls__CaCertificatePath` to its path and add `skipTlsValidation=false` to the connection string.
 
+Stage Manager does not use the applications' connection Secret: it reads backup-download requests and the recovery certificate, and publishes Understudy and watchdog facts, through its own client and only once `OperatorClientReady` is `True`.
+
 `status.chronicleAddress` is the same address without credentials.
 
 ## Replicas and versions
 
 One replica runs with Chronicle's default single-node clustering. Above one, the replicas form one Orleans cluster through the database: `MongoDB` clustering on MongoDB storage and `Sql` clustering on PostgreSQL or SQL Server, with the Production's name as the cluster and service id and each pod advertising its own address. Scaling from 1 to 3 restarts the replica it has and starts two more in the same cluster.
+
+The first reconcile after upgrading Stage Manager adds the operator client and restarts Chronicle once, one replica at a time. Until the rollout finishes, the operator features that use this client wait and retry. Application credentials and configuration are unchanged, but a single-replica Production has a short Chronicle outage during the restart.
 
 ## Database
 
@@ -311,7 +316,7 @@ Connections are never written into the spec, the status or an environment value.
 
 The Neo4j `ServerFile` settings, and `PasswordFile` on the top-level `neo4j` section, need the Chronicle release that contains [Cratis/Chronicle#5771](https://github.com/Cratis/Chronicle/issues/5771). An older kernel ignores them and finds no graph.
 
-The keystore password, the administrator password and the client secret reach Chronicle as environment variables that reference their Secrets, so their values never stand in the StatefulSet.
+The keystore password, the administrator password and the client secrets reach Chronicle as environment variables that reference their Secrets, so their values never stand in the StatefulSet.
 
 ## Status
 
@@ -321,7 +326,7 @@ The keystore password, the administrator password and the client secret reach Ch
 | `chronicleAddress` | The `chronicle+srv://` address of Chronicle |
 | `connectionSecretName` | The connection Secret, once the certificate authority is issued |
 | `database`, `graph`, `vault` | The database kind and mode, the graph mode and edition, and the vault mode and tier, the Production runs with |
-| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `ConnectionAvailable` and `ChronicleReady` |
+| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `ConnectionAvailable`, `ChronicleReady` and `OperatorClientReady` |
 
 A Production is never half configured. An invalid spec, a missing Secret, a missing operator or a refused change makes it `Blocked`, and nothing is applied until it is resolved.
 

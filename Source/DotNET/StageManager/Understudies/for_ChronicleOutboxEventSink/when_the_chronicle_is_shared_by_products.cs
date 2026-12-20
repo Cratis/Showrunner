@@ -2,8 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
+using Cratis.Showrunner.StageManager.Productions.given;
 using Cratis.Showrunner.StageManager.Understudies.for_ChronicleOutboxEventSink.given;
-using Cratis.Showrunner.StageManager.Understudies.given;
 using Cratis.Showrunner.StageManager.Understudies.Reporting;
 using Cratis.Showrunner.Understudy.Contracts.Backups;
 
@@ -23,7 +23,7 @@ public class when_the_chronicle_is_shared_by_products : a_sink
         new UnderstudyBackupTaken("shared", $"shared/{eventStore}/Default/20260315T110000Z", eventStore, "Default", DateTimeOffset.UnixEpoch, ["Events"], 1),
         false);
 
-    void Establish() => _cluster.AddSecret(UnderstudySamples.Production(false).Status.ConnectionSecretName, "connectionString", "chronicle://secret");
+    void Establish() => _cluster.AddSecret(ProductionSamples.Names.OperatorClient, "connectionString", "chronicle://operator");
 
     async Task Because()
     {

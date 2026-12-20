@@ -35,6 +35,13 @@ public class ClusterResources(IKubernetesClient client) : IClusterResources
     }
 
     /// <inheritdoc/>
+    public async Task<string?> GetProductionOperatorConnectionSecretNameAsync(string @namespace, string name, CancellationToken cancellationToken)
+    {
+        var production = await client.GetAsync<Production>(name, @namespace, cancellationToken);
+        return production is null ? null : ChronicleOperatorClient.ConnectionSecretNameOf(production);
+    }
+
+    /// <inheritdoc/>
     public async Task<ProductionSpec?> GetProductionSpecAsync(string @namespace, string name, CancellationToken cancellationToken) =>
         (await client.GetAsync<Production>(name, @namespace, cancellationToken))?.Spec;
 

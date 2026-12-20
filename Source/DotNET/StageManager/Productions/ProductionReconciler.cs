@@ -90,13 +90,10 @@ public class ProductionReconciler(IProductionCluster cluster, ProductionPreparat
             ? await ApplyChronicleAsync(production, prepared, status, cancellationToken)
             : WaitForChronicleDependencies(status);
 
-        status.Set(
-            ProductionConditions.OperatorClientReady,
-            chronicleReady,
-            chronicleReady ? "Registered" : "WaitingForChronicle",
-            chronicleReady
-                ? $"Stage Manager connects to Chronicle as its own client, from the Secret '{names.OperatorClient}'."
-                : "Stage Manager connects to Chronicle once every replica runs with its client.");
+        var operatorClientMessage = chronicleReady
+            ? $"Stage Manager connects to Chronicle as its own client, from the Secret '{names.OperatorClient}'."
+            : "Stage Manager connects to Chronicle once every replica runs with its client.";
+        status.Set(ProductionConditions.OperatorClientReady, chronicleReady, chronicleReady ? "Registered" : "WaitingForChronicle", operatorClientMessage);
 
         status.Applied(chronicleReady && databaseReady && graphReady && vaultReady);
     }

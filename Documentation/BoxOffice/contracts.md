@@ -10,7 +10,7 @@ description: The public events Box Office exchanges between an operator such as 
 - **The organization is the event source.** Every tenant-scoped event, in both directions, is appended under the organization's `OrganizationId`: a GUID in its lowercase, hyphenated `D` form. It is the operator's own identity for the organization, and it is event context, not a field in the payload. The product answers under the same id it received.
 - **Product-wide events have their own event source.** `OfferingDeclared` and `DefaultOfferingDeclared` are appended under the product's `ProductId`. `OfferPublished` and `OfferWithdrawn` are appended under the offer's `OfferId`. Neither id is in a payload.
 - **Every tenant-scoped payload carries `TenantId`.** It is the name of the tenant's Chronicle namespace in the product. In Direct it is the lobby's tenant name. The operator serves many tenants, and the product appends each event in the namespace `TenantId` names. The product-wide events have no tenant.
-- **Nothing is nullable.** An optional collection is empty, and an unknown value is the concept's `NotSet`. An entitlement without an end date uses `EntitlementEnd.Never`.
+- **Nothing is nullable unless added to an existing event.** A property added after release is a nullable concept, so events published before it read as having none (`Origin` on `TenantRegistered` and `TenantClosing`). An optional collection is empty, and an unknown value is the concept's `NotSet`. An entitlement without an end date uses `EntitlementEnd.Never`.
 - **No timestamps that repeat the event's own time.** When something happened is the event's `Occurred`. The only dates in payloads are business dates: a trial's last day, an entitlement's last day, and the metered or summarized day.
 - **Every event is `[Public]`, and none names an origin store.** No contract shares a name with a private event. Direct's private events keep their `Customer…` names. Both sides subscribe explicitly to the store they read from.
 - **The schemas are guarded.** `EventSchemas.snapshot.json` holds every event's schema, and `ReleasedEventSchemas.json` lists the generations that are released and so can never change. Changing a released event takes a new generation and a migration.
@@ -21,7 +21,7 @@ Namespaces are relative to `Cratis.Showrunner.BoxOffice.Contracts`. Concepts are
 
 | Event | Namespace | Payload |
 | --- | --- | --- |
-| `TenantRegistered` | `Tenants` | `TenantId`; `Name: TenantName`; `Creator: Person`; `CreatorRole: TenantRole` |
+| `TenantRegistered` | `Tenants` | `TenantId`; `Name: TenantName`; `Creator: Person`; `CreatorRole: TenantRole`; `Origin: OriginReference?` |
 | `TrialOpened` | `Trials` | `TenantId`; `Ends: TrialEnd`; `Seats: SeatCount` |
 | `TrialEndMoved` | `Trials` | `TenantId`; `Ends: TrialEnd` |
 | `TrialClosed` | `Trials` | `TenantId`; `Closure: TrialClosure` (`Expired`, `EndedEarly`, `Converted`) |
@@ -33,14 +33,16 @@ Namespaces are relative to `Cratis.Showrunner.BoxOffice.Contracts`. Concepts are
 | `AllowanceSet` | `Compute` | `TenantId`; `Meter: MeterId`; `Quantity: MeterQuantity`; `Period: AllowancePeriod` (`Day`, `Month`); `Overage: OverageBehavior` (`Block`, `Park`) |
 | `TenantSuspended` | `Tenants` | `TenantId`; `Cause: SuspensionCause` (`TrialEndedWithoutSeats`, `PaymentOverdue`, `AdministratorDecision`) |
 | `TenantReinstated` | `Tenants` | `TenantId` |
-| `TenantClosing` | `Tenants` | `TenantId` |
+| `TenantClosing` | `Tenants` | `TenantId`; `Origin: OriginReference?` |
 | `CheckoutOpened` | `Checkout` | `TenantId`; `Checkout: CheckoutId`; `Url: CheckoutUrl` |
 | `CheckoutRefused` | `Checkout` | `TenantId`; `Checkout: CheckoutId`; `Reason: CheckoutRefusal` |
 
 - `TenantRegistered` asks the product to create the tenant. The creator is a `Person`: identity provider, subject, name and email. The product answers with `TenantProvisioned`, and the operator starts the trial's clock from that, not from registering.
+- `Origin` is the operator's reference to where the tenant came from. Direct sends the Lobby invitation ID. The reference must differ for every registration and be identical on the registration and on every delivery of its closing.
 - `SeatCapacitySet` carries the total the tenant may now assign, not the amount added. Granted or bought seats replace the trial seats, so a tenant on a trial of 3 that is granted 5 has 5, not 8.
 - A suspended tenant is read-only in the product until `TenantReinstated`. A trial that ends without seats suspends the tenant with `TrialEndedWithoutSeats`.
 - `TenantClosing` tells the product to tear the tenant down.
+- The operator states the origin on the closing itself; Box Office never looks it up. Box Office passes the origin on unchanged, and a blank value counts as no origin.
 - `CheckoutOpened` and `CheckoutRefused` answer a product's `CheckoutRequested`; see [Buying through the operator's checkout](./checkout.md).
 
 ## Operator, product-wide

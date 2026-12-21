@@ -10,4 +10,11 @@ namespace Cratis.Showrunner.BoxOffice.Product.Provisioning;
 /// <param name="Name">The name of the tenant as a person reads it.</param>
 /// <param name="Creator">The person who registered the tenant.</param>
 /// <param name="CreatorRole">The role the creator holds in the tenant.</param>
-public record TenantToProvision(TenantId Tenant, TenantName Name, Person Creator, TenantRole CreatorRole);
+public record TenantToProvision(TenantId Tenant, TenantName Name, Person Creator, TenantRole CreatorRole)
+{
+    /// <summary>
+    /// Where the tenant came from, as the operator told it at registration: the same reference a closing of this
+    /// registration carries. <see langword="null"/> when the operator told none.
+    /// </summary>
+    public OriginReference? Origin { get; init; }
+}

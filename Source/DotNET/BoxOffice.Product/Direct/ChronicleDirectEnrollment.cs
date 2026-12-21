@@ -65,7 +65,7 @@ public class ChronicleDirectEnrollment(
     public async Task<DirectRedemptionResult> Redeem(DirectEnrollmentRequest request, CancellationToken cancellationToken)
     {
         var status = await TryGetStatus(cancellationToken);
-        if (status is { Enrolled: true, Expired: false })
+        if (status is { Enrolled: true, Expired: false, Denied: false })
         {
             // The kernel is enrolled already, perhaps from a code file or an earlier attempt: report it as redeemed so
             // the link can go on to connect, and leave the code unspent.
@@ -116,7 +116,7 @@ public class ChronicleDirectEnrollment(
     }
 
     /// <inheritdoc/>
-    public async Task<DirectLinkHealth> Verify(CancellationToken cancellationToken)
+    public async Task<DirectLinkHealth> Verify(CancellationToken cancellationToken, bool afterRedeeming = false)
     {
         var deadline = DateTimeOffset.UtcNow + ConnectionPatience;
         var told = false;
@@ -134,6 +134,13 @@ public class ChronicleDirectEnrollment(
                 return DirectLinkHealth.Unrecoverable;
             }
 
+            if (status.Denied && !afterRedeeming)
+            {
+                // The authority refuses this kernel's link, as it does when the enrollment was revoked: waiting does not help, a new code does.
+                logger.LinkDenied();
+                return DirectLinkHealth.Unrecoverable;
+            }
+
             if (!told)
             {
                 // A kernel enrolled before the page could tell it to dial, or that lost what it was told, connects again from this.
@@ -148,7 +155,7 @@ public class ChronicleDirectEnrollment(
 
             // Only a kernel that has never exchanged is given time: it dials after it is enrolled. A kernel that has
             // exchanged before and is not connected now has lost the link, and waiting would only slow the caller.
-            if (status.LastExchange is not null || DateTimeOffset.UtcNow >= deadline)
+            if ((status.LastExchange is not null && !status.Denied) || DateTimeOffset.UtcNow >= deadline)
             {
                 logger.NotConnected(Reason(status.LastError));
                 return DirectLinkHealth.Unreachable;

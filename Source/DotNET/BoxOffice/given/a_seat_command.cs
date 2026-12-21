@@ -12,6 +12,7 @@ namespace Cratis.Showrunner.BoxOffice.given;
 /// A command run through Arc's pipeline in a tenant, with Box Office added.
 /// </summary>
 /// <typeparam name="TCommand">The command.</typeparam>
+[Collection(ChronicleSpecs.Collection)]
 public class a_seat_command<TCommand> : Specification
     where TCommand : class
 {

@@ -13,6 +13,7 @@ namespace Cratis.Showrunner.Marquee.given;
 /// A command scenario for acknowledging an announcement, as a signed-in person of a tenant that holds the announcements
 /// a specification gives it.
 /// </summary>
+[Collection(ChronicleSpecs.Collection)]
 public class an_acknowledging_person : Specification
 {
     protected CommandScenario<AcknowledgeAnnouncement> _scenario;

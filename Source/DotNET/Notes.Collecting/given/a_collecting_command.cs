@@ -11,6 +11,7 @@ namespace Cratis.Showrunner.Notes.Collecting.given;
 /// A command on a received note, run through the command pipeline by a signed-in person on the collecting side.
 /// </summary>
 /// <typeparam name="TCommand">The command type.</typeparam>
+[Collection(ChronicleSpecs.Collection)]
 public class a_collecting_command<TCommand> : Specification
     where TCommand : class
 {

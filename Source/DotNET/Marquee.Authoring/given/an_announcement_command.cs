@@ -13,6 +13,7 @@ namespace Cratis.Showrunner.Marquee.Authoring.given;
 /// specification says otherwise.
 /// </summary>
 /// <typeparam name="TCommand">The command type.</typeparam>
+[Collection(ChronicleSpecs.Collection)]
 public class an_announcement_command<TCommand> : Specification
     where TCommand : class
 {

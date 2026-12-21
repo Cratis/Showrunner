@@ -91,6 +91,12 @@ public static class DesiredPerformanceBuilder
             variables["Cratis__Arc__Switching__AllowRehearsalSwitching"] = "true";
         }
 
+        // The application tags the invitations it hands Ante with the audience Ante answers to.
+        if (spec.Onboarding.Enabled)
+        {
+            variables["Ante__Audience"] = OnboardingIdentity.LobbyAudienceOf(performance);
+        }
+
         foreach (var (name, value) in readSide.EnvironmentVariables)
         {
             variables[name] = value;

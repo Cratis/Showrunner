@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <AssemblyName>Cratis.Showrunner.ControlRoom</AssemblyName>
+        <RootNamespace>Cratis.Showrunner.ControlRoom</RootNamespace>
+        <PackageId>Cratis.Showrunner.ControlRoom</PackageId>
+        <Description>The Showrunner control room tunnel: the protocol of the outbound, mutually authenticated connection an environment opens to its control plane, the signed grants the control plane sends with a request, and the client that enrolls with the control plane's certificate authority. The control plane hosts the other end with Cratis.Showrunner.ControlRoom.Host.</Description>
+        <PackageTags>cratis;showrunner;controlroom;tunnel;operations;grpc</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="protobuf-net.Grpc" />
+    </ItemGroup>
+</Project>

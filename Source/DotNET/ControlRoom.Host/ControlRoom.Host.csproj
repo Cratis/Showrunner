@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <AssemblyName>Cratis.Showrunner.ControlRoom.Host</AssemblyName>
+        <RootNamespace>Cratis.Showrunner.ControlRoom.Host</RootNamespace>
+        <PackageId>Cratis.Showrunner.ControlRoom.Host</PackageId>
+        <Description>The control plane's end of the Showrunner control room tunnel: an ASP.NET Core gRPC endpoint that environments open an outbound, mutually authenticated connection to, the sessions it keeps, and the typed requests a control plane sends down them with a signed grant. No environment is ever called into.</Description>
+        <PackageTags>cratis;showrunner;controlroom;tunnel;operations;grpc;aspnetcore</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <PackageReference Include="protobuf-net.Grpc.AspNetCore" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../ControlRoom/ControlRoom.csproj" />
+    </ItemGroup>
+</Project>

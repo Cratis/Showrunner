@@ -17,6 +17,7 @@ public abstract class a_production_reconciliation : Specification
 
     protected Production _production;
     protected FakeProductionCluster _cluster;
+    protected IOperatorClientAuthentication _authentication;
     protected ProductionPhase _phase;
 
     protected virtual ProductionSpec CreateSpec() => ProductionSamples.External();
@@ -35,6 +36,8 @@ public abstract class a_production_reconciliation : Specification
     {
         _production = ProductionSamples.Production(CreateSpec());
         _cluster = new FakeProductionCluster();
+        _authentication = Substitute.For<IOperatorClientAuthentication>();
+        _authentication.AuthenticatesAsync(ProductionSamples.Names, Arg.Any<string>(), CertificateAuthority, Arg.Any<CancellationToken>()).Returns(true);
         _cluster.SecretValues["apps/ledger-mongo/connectionString"] = DatabaseConnection;
         _cluster.SecretValues["apps/ledger-chronicle-tls/keystore.p12"] = "keystore";
         _cluster.SecretValues["apps/ledger-chronicle-tls/ca.crt"] = CertificateAuthority;
@@ -46,7 +49,7 @@ public abstract class a_production_reconciliation : Specification
     /// <returns>A task that completes when the Production is reconciled.</returns>
     protected async Task Reconcile()
     {
-        var reconciler = new ProductionReconciler(_cluster, new ProductionPreparation(_cluster), TimeProvider.System, Substitute.For<ILogger<ProductionReconciler>>());
+        var reconciler = new ProductionReconciler(_cluster, new ProductionPreparation(_cluster), _authentication, TimeProvider.System, Substitute.For<ILogger<ProductionReconciler>>());
         _phase = await reconciler.ReconcileAsync(_production, CancellationToken.None);
     }
 }

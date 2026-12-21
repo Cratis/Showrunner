@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
+using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Productions.given;
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
 using Cratis.Showrunner.StageManager.Understudies.Downloads;
@@ -50,7 +51,8 @@ public abstract class a_download_service : an_understudy_reconciliation
         _inbox = new();
         _uploader = new();
         _content = [1, 2, 3, 4];
-        _cluster.AddSecret(ProductionSamples.Names.OperatorClient, "connectionString", "chronicle://operator");
+        _cluster.AddSecret(ProductionSamples.Names.OperatorClient, "connectionString", "chronicle://showrunner-operator:fixture@ledger-chronicle");
+        _cluster.AddSecret(ProductionSamples.Names.ChronicleTls, ProductionCertificates.CertificateAuthorityKey, "fixture-ca");
 
         var takenAt = _now.AddHours(-1);
         var prefix = BackupLayout.RunPrefix(_understudy.Spec.ProductionRef, "Studio", "acme", takenAt);

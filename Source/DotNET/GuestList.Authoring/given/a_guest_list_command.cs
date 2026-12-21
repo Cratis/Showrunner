@@ -16,6 +16,7 @@ namespace Cratis.Showrunner.GuestList.Authoring.given;
 /// <see cref="Guests.Globex"/>.
 /// </summary>
 /// <typeparam name="TCommand">The command type.</typeparam>
+[Collection(ChronicleSpecs.Collection)]
 public class a_guest_list_command<TCommand> : Specification
     where TCommand : class
 {

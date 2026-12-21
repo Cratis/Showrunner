@@ -11,11 +11,29 @@ namespace Cratis.Showrunner.StageManager.Productions;
 /// </summary>
 /// <param name="cluster">The cluster.</param>
 /// <param name="preparation">The preparation that gates the reconciliation.</param>
+/// <param name="authentication">Verifies the operator client credential with Chronicle.</param>
 /// <param name="time">The time provider.</param>
 /// <param name="logger">The logger.</param>
 [Singleton]
-public class ProductionReconciler(IProductionCluster cluster, ProductionPreparation preparation, TimeProvider time, ILogger<ProductionReconciler> logger)
+public class ProductionReconciler(
+    IProductionCluster cluster,
+    ProductionPreparation preparation,
+    IOperatorClientAuthentication authentication,
+    TimeProvider time,
+    ILogger<ProductionReconciler> logger)
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ProductionReconciler"/> class with the Chronicle authentication check.
+    /// </summary>
+    /// <param name="cluster">The cluster.</param>
+    /// <param name="preparation">The preparation that gates the reconciliation.</param>
+    /// <param name="time">The time provider.</param>
+    /// <param name="logger">The logger.</param>
+    public ProductionReconciler(IProductionCluster cluster, ProductionPreparation preparation, TimeProvider time, ILogger<ProductionReconciler> logger)
+        : this(cluster, preparation, new OperatorClientAuthentication(), time, logger)
+    {
+    }
+
     /// <summary>
     /// Reconciles the Production and writes its status.
     /// </summary>
@@ -71,7 +89,7 @@ public class ProductionReconciler(IProductionCluster cluster, ProductionPreparat
 
         var certificateAuthority = await ApplyCertificatesAsync(production, names, status, cancellationToken);
         var credentials = await EnsureCredentialsAsync(production, names, cancellationToken);
-        await EnsureOperatorClientAsync(production, names, cancellationToken);
+        var operatorSecret = await EnsureOperatorClientAsync(production, names, cancellationToken);
         var databaseReady = await ApplyDatabaseAsync(production, names, status, cancellationToken);
         var graphReady = await ApplyGraphAsync(production, names, status, cancellationToken);
         var vaultReady = await ApplyVaultAsync(production, names, status, cancellationToken);
@@ -90,10 +108,7 @@ public class ProductionReconciler(IProductionCluster cluster, ProductionPreparat
             ? await ApplyChronicleAsync(production, prepared, status, cancellationToken)
             : WaitForChronicleDependencies(status);
 
-        var operatorClientMessage = chronicleReady
-            ? $"Stage Manager connects to Chronicle as its own client, from the Secret '{names.OperatorClient}'."
-            : "Stage Manager connects to Chronicle once every replica runs with its client.";
-        status.Set(ProductionConditions.OperatorClientReady, chronicleReady, chronicleReady ? "Registered" : "WaitingForChronicle", operatorClientMessage);
+        await CheckOperatorClientAsync(names, operatorSecret, chronicleReady ? certificateAuthority : null, status, cancellationToken);
 
         status.Applied(chronicleReady && databaseReady && graphReady && vaultReady);
     }
@@ -172,18 +187,35 @@ public class ProductionReconciler(IProductionCluster cluster, ProductionPreparat
         return credentials;
     }
 
-    async Task EnsureOperatorClientAsync(Production production, ProductionNames names, CancellationToken cancellationToken)
+    async Task<string> EnsureOperatorClientAsync(Production production, ProductionNames names, CancellationToken cancellationToken)
     {
         var clientId = await cluster.GetSecretValueAsync(names.Namespace, names.OperatorClient, ChronicleCredentials.ClientIdKey, cancellationToken);
         var clientSecret = await cluster.GetSecretValueAsync(names.Namespace, names.OperatorClient, ChronicleCredentials.ClientSecretKey, cancellationToken);
         var connection = await cluster.GetSecretValueAsync(names.Namespace, names.OperatorClient, ChronicleConnectionSecret.ConnectionStringKey, cancellationToken);
-        if (clientSecret is { Length: > 0 } && clientId == ChronicleOperatorClient.ClientId && !string.IsNullOrEmpty(connection))
+        if (clientSecret is { Length: > 0 } && clientId == ChronicleOperatorClient.ClientId &&
+            string.Equals(connection, ChronicleOperatorClient.ConnectionStringOf(names, clientSecret), StringComparison.Ordinal))
         {
-            return;
+            return clientSecret;
         }
 
         var secret = clientSecret is { Length: > 0 } ? clientSecret : GeneratedSecret.New();
         await cluster.ApplyAsync(ChronicleOperatorClient.Create(production, secret), cancellationToken);
+        return secret;
+    }
+
+    async Task CheckOperatorClientAsync(ProductionNames names, string clientSecret, string? certificateAuthority, ProductionStatusBuilder status, CancellationToken cancellationToken)
+    {
+        if (certificateAuthority is null)
+        {
+            status.Set(ProductionConditions.OperatorClientReady, false, "WaitingForChronicle", "Stage Manager connects to Chronicle once every replica runs with its client.");
+            return;
+        }
+
+        var authenticated = await authentication.AuthenticatesAsync(names, clientSecret, certificateAuthority, cancellationToken);
+        var message = authenticated
+            ? $"Stage Manager connects to Chronicle as its own client, from the Secret '{names.OperatorClient}'."
+            : $"Stage Manager could not authenticate to Chronicle with the Secret '{names.OperatorClient}'. If it was replaced, restore the registered credential.";
+        status.Set(ProductionConditions.OperatorClientReady, authenticated, authenticated ? "Registered" : "AuthenticationUnverified", message);
     }
 
     async Task<bool> ApplyDatabaseAsync(Production production, ProductionNames names, ProductionStatusBuilder status, CancellationToken cancellationToken)

@@ -13,6 +13,7 @@ namespace Cratis.Showrunner.Notes.given;
 /// A command on a note, run through the command pipeline by a signed-in giver in an application with Notes switched on.
 /// </summary>
 /// <typeparam name="TCommand">The command type.</typeparam>
+[Collection(ChronicleSpecs.Collection)]
 public class a_note_command<TCommand> : Specification
     where TCommand : class
 {

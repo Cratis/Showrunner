@@ -12,6 +12,7 @@ namespace Cratis.Showrunner.Usher.given;
 /// A command on an issue, run through the command pipeline by a signed-in reporter at a fixed time.
 /// </summary>
 /// <typeparam name="TCommand">The command type.</typeparam>
+[Collection(ChronicleSpecs.Collection)]
 public class an_issue_command<TCommand> : Specification
     where TCommand : class
 {

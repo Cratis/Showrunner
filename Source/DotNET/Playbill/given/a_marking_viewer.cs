@@ -12,6 +12,7 @@ namespace Cratis.Showrunner.Playbill.given;
 /// <summary>
 /// A person marking release notes as seen, in an application that has released 1.0.0, 1.1.0 and 1.2.0.
 /// </summary>
+[Collection(ChronicleSpecs.Collection)]
 public class a_marking_viewer : Specification
 {
     protected CommandScenario<MarkReleaseNotesSeen> _scenario;

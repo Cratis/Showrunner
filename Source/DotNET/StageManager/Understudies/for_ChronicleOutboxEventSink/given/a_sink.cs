@@ -2,6 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
+using Cratis.Showrunner.StageManager.Productions;
+using Cratis.Showrunner.StageManager.Productions.given;
 using Cratis.Showrunner.StageManager.Understudies.given;
 using Cratis.Showrunner.StageManager.Understudies.Reporting;
 using Cratis.Showrunner.Understudy.Contracts.Backups;
@@ -24,6 +26,7 @@ public class a_sink : Specification
         spec.Reporting = Reporting;
         _understudy = UnderstudySamples.Understudy(spec);
         _cluster = new() { Production = UnderstudySamples.Production(false) };
+        _cluster.AddSecret(ProductionSamples.Names.ChronicleTls, ProductionCertificates.CertificateAuthorityKey, "fixture-ca");
         _outboxes = new();
         _fact = new("UnderstudyBackupTaken:ledger/Studio/_/20260315T110000Z", nameof(UnderstudyBackupTaken), new object(), false);
         _sink = new(_cluster, _outboxes, Substitute.For<ILogger<ChronicleOutboxEventSink>>());

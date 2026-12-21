@@ -14,6 +14,7 @@ namespace Cratis.Showrunner.Cue.given;
 /// A command scenario for starting a tour, as a signed-in person of an application that has the tours a specification
 /// gives it.
 /// </summary>
+[Collection(ChronicleSpecs.Collection)]
 public class a_starting_viewer : Specification
 {
     protected static readonly TourId EventModeling = new("event-modeling");

@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.DependencyInjection;
-using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.Understudy.Contracts.Backups;
 using Cratis.Showrunner.Understudy.Contracts.Rehearsals;
 using Cratis.Showrunner.Understudy.Contracts.Restores;
@@ -60,19 +59,14 @@ public class ChronicleOutboxEventSink(IUnderstudyCluster cluster, IUnderstudyOut
         var @namespace = understudy.Metadata.NamespaceProperty;
         var production = understudy.Spec.Target?.ToProduction(@namespace) ?? await cluster.GetProductionAsync(@namespace, understudy.Spec.ProductionRef, cancellationToken)
             ?? throw new InvalidOperationException("The Production to report to does not exist.");
-        var secret = OperatorConnection.SecretNameOf(understudy, production);
-        var connection = secret is null
-            ? null
-            : await cluster.GetSecretValueAsync(@namespace, secret, ProductionSecretReference.DefaultKey, cancellationToken);
-        if (string.IsNullOrEmpty(connection))
-        {
-            // Not reported is not lost: the reporter publishes again on the next pass until a sink takes the fact.
-            throw new InvalidOperationException("The connection of the Chronicle to report to cannot be read.");
-        }
+
+        // Not reported is not lost: the reporter publishes again on the next pass until a sink takes the fact.
+        using var connection = await OperatorConnection.ReadAsync(understudy, production, cluster, cancellationToken)
+            ?? throw new InvalidOperationException("The connection of the Chronicle to report to cannot be read.");
 
         foreach (var destination in destinations)
         {
-            await using var outbox = await outboxes.OpenAsync(connection, destination.EventStore, destination.Namespace, cancellationToken);
+            await using var outbox = await outboxes.OpenAsync(connection.ConnectionString, destination.EventStore, destination.Namespace, cancellationToken);
             await outbox.AppendOnceAsync(fact.Id, fact.Payload, fact.Id, destination.OperatorAudience, cancellationToken);
         }
 

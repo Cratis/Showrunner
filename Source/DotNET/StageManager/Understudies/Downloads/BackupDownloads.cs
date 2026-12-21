@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.DependencyInjection;
-using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
 using Cratis.Showrunner.StageManager.Understudies.Reporting;
 using Cratis.Showrunner.StageManager.Understudies.Storage;
@@ -104,9 +103,13 @@ public class BackupDownloads(
 
         var @namespace = understudy.Metadata.NamespaceProperty;
         var production = understudy.Spec.Target?.ToProduction(@namespace) ?? await cluster.GetProductionAsync(@namespace, understudy.Spec.ProductionRef, cancellationToken);
-        if (production is null ||
-            OperatorConnection.SecretNameOf(understudy, production) is not { } secret ||
-            await cluster.GetSecretValueAsync(@namespace, secret, ProductionSecretReference.DefaultKey, cancellationToken) is not { Length: > 0 } connection)
+        if (production is null)
+        {
+            return 0;
+        }
+
+        using var connection = await OperatorConnection.ReadAsync(understudy, production, cluster, cancellationToken);
+        if (connection is null)
         {
             return 0;
         }
@@ -128,7 +131,7 @@ public class BackupDownloads(
             foreach (var destination in destinations)
             {
                 var after = CursorOf(understudy.Status, reporting, destination);
-                var pending = await inbox.ReadAsync(connection, destination.EventStore, destination.Namespace, destination.InboxSequence, after, cancellationToken);
+                var pending = await inbox.ReadAsync(connection.ConnectionString, destination.EventStore, destination.Namespace, destination.InboxSequence, after, cancellationToken);
                 foreach (var download in pending)
                 {
                     var now = time.GetUtcNow();

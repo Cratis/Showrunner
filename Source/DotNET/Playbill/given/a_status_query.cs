@@ -15,6 +15,7 @@ namespace Cratis.Showrunner.Playbill.given;
 /// <summary>
 /// The status query, in an application that has released 1.0.0, 1.1.0 and 1.2.0.
 /// </summary>
+[Collection(ChronicleSpecs.Collection)]
 public class a_status_query : Specification
 {
     protected QueryScenario<ReleaseNotesStatus> _scenario;

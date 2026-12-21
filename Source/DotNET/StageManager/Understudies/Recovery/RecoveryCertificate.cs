@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.DependencyInjection;
-using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Understudies.Downloads;
 
 namespace Cratis.Showrunner.StageManager.Understudies.Recovery;
@@ -43,13 +42,13 @@ public class RecoveryCertificate(IUnderstudyCluster cluster, IUnderstudyInbox in
 
             var @namespace = understudy.Metadata.NamespaceProperty;
             var production = understudy.Spec.Target?.ToProduction(@namespace) ?? await cluster.GetProductionAsync(@namespace, understudy.Spec.ProductionRef, cancellationToken);
-            if (OperatorConnection.SecretNameOf(understudy, production) is not { } secret ||
-                await cluster.GetSecretValueAsync(@namespace, secret, ProductionSecretReference.DefaultKey, cancellationToken) is not { Length: > 0 } connection)
+            using var connection = await OperatorConnection.ReadAsync(understudy, production, cluster, cancellationToken);
+            if (connection is null)
             {
                 return;
             }
 
-            var pem = await inbox.ReadRecoveryCertificateAsync(connection, destination.EventStore, destination.Namespace, destination.InboxSequence, understudy.Spec.NameOfProduction(), cancellationToken);
+            var pem = await inbox.ReadRecoveryCertificateAsync(connection.ConnectionString, destination.EventStore, destination.Namespace, destination.InboxSequence, understudy.Spec.NameOfProduction(), cancellationToken);
             if (string.IsNullOrWhiteSpace(pem) || pem.Contains("PRIVATE KEY", StringComparison.Ordinal))
             {
                 return;

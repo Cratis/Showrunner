@@ -37,6 +37,7 @@ builder.Services.AddSingleton<PerformancePreparation>();
 builder.Services.AddSingleton<PerformanceReconciler>();
 builder.Services.AddSingleton<IProductionCluster, ProductionCluster>();
 builder.Services.AddSingleton<ProductionPreparation>();
+builder.Services.AddSingleton<IOperatorClientAuthentication, OperatorClientAuthentication>();
 builder.Services.AddSingleton<ProductionReconciler>();
 builder.Services.AddSingleton<IObjectStorageFactory, ObjectStorageFactory>();
 builder.Services.AddSingleton<IUnderstudyCluster, UnderstudyCluster>();

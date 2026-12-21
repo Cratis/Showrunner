@@ -12,6 +12,7 @@ namespace Cratis.Showrunner.BoxOffice.Catalog.given;
 /// A command scenario for a command on an offer.
 /// </summary>
 /// <typeparam name="TCommand">The command type.</typeparam>
+[Collection(ChronicleSpecs.Collection)]
 public class an_offer_command<TCommand> : Specification
     where TCommand : class
 {

@@ -11,6 +11,7 @@ namespace Cratis.Showrunner.Playbill.given;
 /// A read model built from events that happen on my stream one minute apart.
 /// </summary>
 /// <typeparam name="TReadModel">The read model type.</typeparam>
+[Collection(ChronicleSpecs.Collection)]
 public class a_read_model<TReadModel> : Specification
     where TReadModel : class
 {

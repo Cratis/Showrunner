@@ -63,12 +63,12 @@ public class a_chronicle_direct_enrollment : Specification
             .Where(call => call.GetMethodInfo().Name == nameof(ILogger.Log))
             .SelectMany(call => call.GetArguments().Select(argument => argument?.ToString() ?? string.Empty));
 
-    protected ChronicleDirectEnrollment Enrollment(TimeSpan patience)
+    protected ChronicleDirectEnrollment Enrollment(TimeSpan patience, TimeSpan? callDeadline = null)
     {
         var eventStore = BoxOfficeEventStore.ForClientOptions(
             Options.Create(new ChronicleClientOptions()),
             Options.Create(new OfferingOptions { OperatorAudience = "operator", EventStore = LocalEventStore }));
-        return new(_client, eventStore, Options.Create(new BoxOfficeOptions()), _logger) { ConnectionPatience = patience };
+        return new(_client, eventStore, Options.Create(new BoxOfficeOptions()), _logger) { ConnectionPatience = patience, CallDeadline = callDeadline ?? TimeSpan.FromSeconds(10) };
     }
 
     void Establish()

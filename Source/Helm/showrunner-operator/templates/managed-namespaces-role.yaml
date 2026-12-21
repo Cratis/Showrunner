@@ -41,6 +41,11 @@ rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
     verbs: ["get", "create", "update"]
+  # A control room reports whether the workloads of its namespaces are running, which lists them, and restarts a deployment
+  # by updating its pod template. It reads and updates nothing else through this.
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["list"]
   # Chronicle, the managed Vault and the managed Neo4j of a Production.
   - apiGroups: ["apps"]
     resources: ["statefulsets"]

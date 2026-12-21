@@ -2,6 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections;
+using Cratis.Showrunner.ControlRoom;
+using Cratis.Showrunner.StageManager.ControlRooms;
 using Cratis.Showrunner.StageManager.Performances;
 using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Understudies;
@@ -55,6 +57,14 @@ builder.Services.AddSingleton<BackupDownloads>();
 builder.Services.AddSingleton<RecoveryCertificate>();
 builder.Services.AddHostedService<BackupDownloadWorker>();
 builder.Services.AddSingleton<UnderstudyReconciler>();
+
+// The control room: the operator connects out to its control plane and answers typed, granted requests down that one connection.
+builder.Services.AddSingleton<IControlRoomCluster, ControlRoomCluster>();
+builder.Services.AddSingleton<ControlRoomEnrollmentClient>();
+builder.Services.AddSingleton<ControlRoomEnrollments>();
+builder.Services.AddSingleton<ControlRoomDispatcher>();
+builder.Services.AddSingleton<ControlRoomTunnels>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<ControlRoomTunnels>());
 
 // The watchdog is configuration of the operator (Watchdog__Enabled, Watchdog__Interval, ...), not a resource: the operator schedules it and publishes what it finds.
 builder.Services.AddSingleton(WatchdogSettings.From(builder.Configuration, Environment.GetEnvironmentVariable("POD_NAMESPACE") ?? "default"));

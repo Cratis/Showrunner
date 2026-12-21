@@ -13,7 +13,7 @@ Stage Manager is the Kubernetes operator of Showrunner. Unlike the other parts i
 | `Restore` | Brings a backup back | Schema only |
 | `Rehearsal` | Proves that backups restore | Schema only |
 | `BackstagePass` | Who may use the Stage Manager API | Schema only |
-| `ControlRoom` | An outbound connection to a control plane | Schema only |
+| `ControlRoom` | An outbound connection to a control plane | Reconciler. See [the control room](./control-room.md) |
 
 The custom resource definitions are generated from the C# types in `Source/DotNET/StageManager`; there is no hand-written CRD. Schema-only resources can be created and read, and nothing acts on them yet.
 

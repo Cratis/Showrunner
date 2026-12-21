@@ -16,6 +16,8 @@
   href: production.md
 - name: Back up a Production with an Understudy
   href: understudy.md
+- name: Connect to a control plane with a ControlRoom
+  href: control-room.md
 - name: What gets backed up
   href: what-gets-backed-up.md
 - name: The backup catalog

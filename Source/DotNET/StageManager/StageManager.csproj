@@ -24,9 +24,11 @@
         <PackageReference Include="System.Security.Cryptography.Pkcs" />
         <PackageReference Include="MongoDB.Driver" />
         <PackageReference Include="Cratis.Chronicle" />
+        <PackageReference Include="Grpc.Net.Client" />
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\ControlRoom\ControlRoom.csproj" />
         <ProjectReference Include="..\Understudy.Contracts\Understudy.Contracts.csproj" />
         <ProjectReference Include="..\Watchdog.Contracts\Watchdog.Contracts.csproj" />
         <ProjectReference Include="..\Watchdog.Report\Watchdog.Report.csproj" />

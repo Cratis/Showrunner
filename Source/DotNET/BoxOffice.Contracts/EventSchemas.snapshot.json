@@ -709,6 +709,11 @@
     "properties": {
       "tenantId": {
         "type": "string"
+      },
+      "origin": {
+        "type": "string",
+        "format": "?",
+        "default": null
       }
     },
     "required": [
@@ -791,6 +796,11 @@
       },
       "creatorRole": {
         "type": "string"
+      },
+      "origin": {
+        "type": "string",
+        "format": "?",
+        "default": null
       }
     },
     "required": [

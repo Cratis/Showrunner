@@ -47,13 +47,25 @@ public class ProvisionTenants(ICommandPipeline commands) : IProvisionTenants
 }
 ```
 
-The registration can be delivered more than once, so `Provision` must be idempotent: creating a tenant that already exists must change nothing and return `Provisioned`. Box Office records the answer once per tenant under the registration's organization. That organization ID is the event source, not a field in the registration payload.
+The registration can be delivered more than once, so `Provision` must be idempotent: creating a tenant that already exists must change nothing and return `Provisioned`. Box Office records the answer once per tenant under the registration's organization. That organization ID is the event source, not a field in the registration payload. `TenantToProvision.Origin` carries the operator's origin reference when there is one.
 
 Throw for a failure worth another attempt. The registration is retried without reporting a provisioning answer. Return `Refused` only when retrying will not change the outcome, such as the name conflict in this example. Box Office reports that refusal once as `TenantNotProvisioned`, including the reason.
 
 After successful provisioning, Box Office records the tenant's organization and creator in the tenant's own namespace. Seat and activity reports use that organization; the seat-license check uses the creator to tell a person who to ask for a seat.
 
 Without an `IProvisionTenants` registration, Box Office installs no provisioning subscriptions and creates no tenants. If your product also needs to act when a tenant is closing, register `IClosingTenants`. Box Office calls it for `TenantClosing` and sends no acknowledgement to the operator.
+
+Box Office calls `Closing(TenantId, OriginReference, CancellationToken)` only when the closing names an origin. The reference is the same on every redelivery and different for each registration, even when a tenant name is reused. Products that implement only the tenant-only method keep the same behavior: the default overload forwards to that method.
+
+For example, add the overload to your `IClosingTenants` implementation to refuse setup still queued for the closed registration:
+
+```csharp
+public Task Closing(TenantId tenant, OriginReference origin, CancellationToken cancellationToken = default)
+{
+    // Your own work: mark this origin as closed so queued setup for it is refused.
+    return Closing(tenant, cancellationToken);
+}
+```
 
 ## Asking before giving a seat
 

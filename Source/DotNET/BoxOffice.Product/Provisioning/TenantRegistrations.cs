@@ -48,7 +48,7 @@ public class TenantRegistrations(
     public async Task Registered(TenantRegistered registered, EventContext context, CancellationToken cancellationToken = default)
     {
         var answer = await provisioner.Provision(
-            new(registered.TenantId, registered.Name, registered.Creator, registered.CreatorRole),
+            new(registered.TenantId, registered.Name, registered.Creator, registered.CreatorRole) { Origin = OriginOf(registered.Origin) },
             cancellationToken);
 
         var arrival = new Arrival(registered.TenantId, context);
@@ -69,7 +69,7 @@ public class TenantRegistrations(
     }
 
     /// <summary>
-    /// The operator is closing a tenant: tell the product, when it takes part.
+    /// The operator is closing a tenant: tell the product, with the registration's origin when the operator told one.
     /// </summary>
     /// <param name="closingTenant">The <see cref="TenantClosing"/> event.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken"/> for the work.</param>
@@ -82,9 +82,19 @@ public class TenantRegistrations(
             return;
         }
 
-        await closing.Closing(closingTenant.TenantId, cancellationToken);
+        if (OriginOf(closingTenant.Origin) is { } origin)
+        {
+            await closing.Closing(closingTenant.TenantId, origin, cancellationToken);
+        }
+        else
+        {
+            await closing.Closing(closingTenant.TenantId, cancellationToken);
+        }
+
         logger.Closing(closingTenant.TenantId);
     }
+
+    static OriginReference? OriginOf(OriginReference? origin) => string.IsNullOrWhiteSpace(origin?.Value) ? null : origin;
 
     static bool IsRecorded(AppendResult result) => result.IsSuccess || result.WasAlreadyAppended;
 

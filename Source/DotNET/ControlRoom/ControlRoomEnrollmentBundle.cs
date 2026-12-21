@@ -11,7 +11,8 @@ namespace Cratis.Showrunner.ControlRoom;
 /// </summary>
 /// <param name="Kernel">The code that enrolls the Chronicle kernel, or empty.</param>
 /// <param name="ControlRoom">The code that enrolls the control room, or empty when the code enrolls only the kernel.</param>
-public record ControlRoomEnrollmentBundle(string Kernel, string ControlRoom)
+/// <param name="Tunnel">The address of the control plane the control room opens its tunnel to, or empty when there is no control room.</param>
+public record ControlRoomEnrollmentBundle(string Kernel, string ControlRoom, string Tunnel = "")
 {
     const string Prefix = "cro1.";
 
@@ -37,7 +38,7 @@ public record ControlRoomEnrollmentBundle(string Kernel, string ControlRoom)
 
         if (!trimmed.StartsWith(Prefix, StringComparison.Ordinal))
         {
-            bundle = new(trimmed, string.Empty);
+            bundle = new(trimmed, string.Empty, string.Empty);
             return true;
         }
 
@@ -53,7 +54,8 @@ public record ControlRoomEnrollmentBundle(string Kernel, string ControlRoom)
                 return false;
             }
 
-            bundle = new(kernel ?? string.Empty, controlRoom ?? string.Empty);
+            var tunnel = document.RootElement.TryGetProperty("t", out var t) ? t.GetString() : null;
+            bundle = new(kernel ?? string.Empty, controlRoom ?? string.Empty, tunnel ?? string.Empty);
             return true;
         }
         catch (Exception ex) when (ex is JsonException or FormatException or InvalidOperationException)
@@ -68,7 +70,7 @@ public record ControlRoomEnrollmentBundle(string Kernel, string ControlRoom)
     /// <returns>The code.</returns>
     public string Format()
     {
-        var json = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string> { ["k"] = Kernel, ["c"] = ControlRoom });
+        var json = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string> { ["k"] = Kernel, ["c"] = ControlRoom, ["t"] = Tunnel });
         return Prefix + Convert.ToBase64String(json).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 

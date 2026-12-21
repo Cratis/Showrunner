@@ -38,7 +38,7 @@ Namespaces are relative to `Cratis.Showrunner.BoxOffice.Contracts`. Concepts are
 | `CheckoutRefused` | `Checkout` | `TenantId`; `Checkout: CheckoutId`; `Reason: CheckoutRefusal` |
 
 - `TenantRegistered` asks the product to create the tenant. The creator is a `Person`: identity provider, subject, name and email. The product answers with `TenantProvisioned`, and the operator starts the trial's clock from that, not from registering.
-- `Origin` is the operator's reference to where the tenant came from. Direct sends the Lobby invitation ID. The reference must differ for every registration and be identical on the registration and on every delivery of its closing.
+- `Origin` is the operator's reference to where the tenant came from. Cratis Direct, for example, uses the Lobby invitation ID. The reference must differ for every registration and be identical on the registration and on every delivery of its closing.
 - `SeatCapacitySet` carries the total the tenant may now assign, not the amount added. Granted or bought seats replace the trial seats, so a tenant on a trial of 3 that is granted 5 has 5, not 8.
 - A suspended tenant is read-only in the product until `TenantReinstated`. A trial that ends without seats suspends the tenant with `TrialEndedWithoutSeats`.
 - `TenantClosing` tells the product to tear the tenant down.

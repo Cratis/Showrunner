@@ -19,5 +19,6 @@ public class when_building_without_authentication_or_onboarding : Specification
 
     [Fact] void should_only_run_the_application() => _desired.Deployments.Single().Metadata.Name.ShouldEqual("crm-app");
     [Fact] void should_have_no_ingress() => _desired.Ingress.ShouldBeNull();
+    [Fact] void should_not_name_an_audience_for_invitations() => _desired.Deployments.Single().Spec.Template.Spec.Containers.Single().Env.Any(variable => variable.Name == "Ante__Audience").ShouldBeFalse();
 }
 #endif

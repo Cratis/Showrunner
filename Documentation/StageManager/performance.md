@@ -177,7 +177,7 @@ Beyond the [contract the operator derives](#onboarding-values-the-operator-deriv
 | --- | --- |
 | `signUp`, `registrationEnabled`, `registrationReview` | `JoinTenant` closes self-service registration, so people get in by invitation only. `registrationReview` holds a completed sign-up for the application's review |
 | `allowedLocales`, `defaultLocale` | The locales Ante offers |
-| `audience`, `operatorAudience` | The names Ante is addressed by. Ante accepts only what a host addressed to `audience` (the name of the Performance followed by `.lobby` by default) and sends what nobody asked for, such as a self-service sign-up, to `operatorAudience` (the name of the Performance by default). The application tags the requests it appends with them. Ante 2 and later refuse to start without both |
+| `audience`, `operatorAudience` | The names Ante is addressed by. Ante accepts only what a host addressed to `audience` (the name of the Performance followed by `.lobby` by default) and sends what nobody asked for, such as a self-service sign-up, to `operatorAudience` (the name of the Performance by default). The application tags the requests it appends with them: the operator sets `Ante__Audience` on the application to the same `audience`. Ante 2 and later refuse to start without both |
 | `reservedOrganizationNames` | Organization names nobody can claim, compared ignoring case |
 | `branding.logoUrl`, `customCssUrl` | A path on Ante's host, such as `/brand/logo.svg`, or an https URL |
 | `branding.pageTitle`, `splashMessage` | The tab title, and the text announced while Ante loads |

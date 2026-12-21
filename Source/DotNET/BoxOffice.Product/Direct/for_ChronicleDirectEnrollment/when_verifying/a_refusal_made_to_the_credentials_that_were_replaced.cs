@@ -14,7 +14,7 @@ public class a_refusal_made_to_the_credentials_that_were_replaced : a_chronicle_
     {
         _enrollment = Enrollment(TimeSpan.FromSeconds(30));
         Status(Enrolled(connected: false, denied: true), Enrolled());
-        _result = await _enrollment.Verify(CancellationToken.None, afterRedeeming: true);
+        _result = await _enrollment.VerifyAfterRedeeming(CancellationToken.None);
     }
 
     [Fact] void should_wait_for_the_new_credentials_to_connect() => _result.ShouldEqual(DirectLinkHealth.Healthy);

@@ -54,7 +54,7 @@ Set `Direct.EnrollmentCode` (from the environment or a secret) and the product r
 
 ## What Chronicle needs
 
-The code is redeemed on the Chronicle kernel the product is connected to, not by the product itself: the kernel keeps the certificate it is issued, renews it and dials the authority. This page needs Chronicle 19.164.0 or later, which has `IChronicleClient.Federation` and the connection state in the enrollment status, and a kernel with hosted federation.
+The code is redeemed on the Chronicle kernel the product is connected to, not by the product itself: the kernel keeps the certificate it is issued, renews it and dials the authority. This page needs a Chronicle kernel of 19.263.1 or later (the NuGet packages do not upgrade a kernel that is deployed separately); 19.164.0 first has `IChronicleClient.Federation` and the connection state in the enrollment status, and a kernel with hosted federation.
 
 **The application's Chronicle principal must be allowed to redeem.** Redeeming a code and reading the enrollment status are decided by the kernel capability `chronicle.federation.enroll`. Either:
 
@@ -118,4 +118,4 @@ public interface IDirectEnrollment
 }
 ```
 
-`Redeem` redeems the code through `IChronicleClient.Federation.Redeem`, refuses an endpoint that is not on `ExpectedHost`, and returns the endpoint of the enrollment. `Verify` reads `IChronicleClient.Federation.GetStatus` and reports `Healthy` (connected, with a last exchange), `Unreachable` (a retry may fix it) or `Unrecoverable`. Neither logs the code.
+An implementation may also implement `IDirectEnrollmentVerifiesAfterRedeeming`, whose `VerifyAfterRedeeming` is used right after a code was redeemed so a refusal made to the replaced credentials is not held against the new ones. `Redeem` redeems the code through `IChronicleClient.Federation.Redeem`, refuses an endpoint that is not on `ExpectedHost`, and returns the endpoint of the enrollment. `Verify` reads `IChronicleClient.Federation.GetStatus` and reports `Healthy` (connected, with a last exchange), `Unreachable` (a retry may fix it) or `Unrecoverable`. Neither logs the code.

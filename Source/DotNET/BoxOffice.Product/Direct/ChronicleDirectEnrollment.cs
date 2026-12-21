@@ -50,7 +50,7 @@ public class ChronicleDirectEnrollment(
     IChronicleClient client,
     BoxOfficeEventStore eventStore,
     IOptions<BoxOfficeOptions> boxOffice,
-    ILogger<ChronicleDirectEnrollment> logger) : IDirectEnrollment
+    ILogger<ChronicleDirectEnrollment> logger) : IDirectEnrollment, IDirectEnrollmentVerifiesAfterRedeeming
 {
     const string CodePrefix = "cfe1.";
     const int MaximumReasonLength = 200;
@@ -60,6 +60,11 @@ public class ChronicleDirectEnrollment(
     /// Gets how long to wait for the first exchange of a kernel that is enrolled but has not exchanged anything yet.
     /// </summary>
     public TimeSpan ConnectionPatience { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Gets how long one call to the kernel, reading its status or telling it to dial, may take before it counts as not answered.
+    /// </summary>
+    public TimeSpan CallDeadline { get; init; } = TimeSpan.FromSeconds(10);
 
     /// <inheritdoc/>
     public async Task<DirectRedemptionResult> Redeem(DirectEnrollmentRequest request, CancellationToken cancellationToken)
@@ -116,54 +121,10 @@ public class ChronicleDirectEnrollment(
     }
 
     /// <inheritdoc/>
-    public async Task<DirectLinkHealth> Verify(CancellationToken cancellationToken, bool afterRedeeming = false)
-    {
-        var deadline = DateTimeOffset.UtcNow + ConnectionPatience;
-        var told = false;
-        while (true)
-        {
-            var status = await TryGetStatus(cancellationToken);
-            if (status is null)
-            {
-                return DirectLinkHealth.Unreachable;
-            }
+    public Task<DirectLinkHealth> Verify(CancellationToken cancellationToken) => VerifyLink(false, cancellationToken);
 
-            if (!status.Enrolled || status.Expired)
-            {
-                logger.EnrollmentLost(status.Enrolled, status.Expired);
-                return DirectLinkHealth.Unrecoverable;
-            }
-
-            if (status.Denied && !afterRedeeming)
-            {
-                // The authority refuses this kernel's link, as it does when the enrollment was revoked: waiting does not help, a new code does.
-                logger.LinkDenied();
-                return DirectLinkHealth.Unrecoverable;
-            }
-
-            if (!told)
-            {
-                // A kernel enrolled before the page could tell it to dial, or that lost what it was told, connects again from this.
-                told = true;
-                await TellTheKernelToDial(cancellationToken);
-            }
-
-            if (status.Connected && status.LastExchange is not null)
-            {
-                return DirectLinkHealth.Healthy;
-            }
-
-            // Only a kernel that has never exchanged is given time: it dials after it is enrolled. A kernel that has
-            // exchanged before and is not connected now has lost the link, and waiting would only slow the caller.
-            if ((status.LastExchange is not null && !status.Denied) || DateTimeOffset.UtcNow >= deadline)
-            {
-                logger.NotConnected(Reason(status.LastError));
-                return DirectLinkHealth.Unreachable;
-            }
-
-            await Task.Delay(_pollInterval, cancellationToken);
-        }
-    }
+    /// <inheritdoc/>
+    public Task<DirectLinkHealth> VerifyAfterRedeeming(CancellationToken cancellationToken) => VerifyLink(true, cancellationToken);
 
     static string Reason(string lastError)
     {
@@ -248,11 +209,68 @@ public class ChronicleDirectEnrollment(
             (typed is null || (Uri.TryCreate(typed, UriKind.Absolute, out var typedUri) && typedUri.Authority.Equals(carried.Authority, StringComparison.OrdinalIgnoreCase)));
     }
 
+    async Task<DirectLinkHealth> VerifyLink(bool afterRedeeming, CancellationToken cancellationToken)
+    {
+        var deadline = DateTimeOffset.UtcNow + ConnectionPatience;
+        var told = false;
+        while (true)
+        {
+            var status = await TryGetStatus(cancellationToken);
+            if (status is null)
+            {
+                return DirectLinkHealth.Unreachable;
+            }
+
+            if (!status.Enrolled || status.Expired)
+            {
+                logger.EnrollmentLost(status.Enrolled, status.Expired);
+                return DirectLinkHealth.Unrecoverable;
+            }
+
+            if (status.Denied && !afterRedeeming)
+            {
+                // The authority refuses this kernel's link, as it does when the enrollment was revoked: waiting does not help, a new code does.
+                logger.LinkDenied();
+                return DirectLinkHealth.Unrecoverable;
+            }
+
+            if (!told)
+            {
+                // A kernel enrolled before the page could tell it to dial, or that lost what it was told, connects again from this.
+                told = true;
+                await TellTheKernelToDial(cancellationToken);
+            }
+
+            if (status.Connected && status.LastExchange is not null)
+            {
+                return DirectLinkHealth.Healthy;
+            }
+
+            // Only a kernel that has never exchanged is given time: it dials after it is enrolled. A kernel that has
+            // exchanged before and is not connected now has lost the link, and waiting would only slow the caller.
+            if ((status.LastExchange is not null && !status.Denied) || DateTimeOffset.UtcNow >= deadline)
+            {
+                logger.NotConnected(Reason(status.LastError));
+                return DirectLinkHealth.Unreachable;
+            }
+
+            await Task.Delay(_pollInterval, cancellationToken);
+        }
+    }
+
+    CancellationTokenSource Deadline(CancellationToken cancellationToken)
+    {
+        var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(CallDeadline);
+        return deadline;
+    }
+
     async Task<FederationEnrollmentStatus?> TryGetStatus(CancellationToken cancellationToken)
     {
         try
         {
-            return await client.Federation.GetStatus(cancellationToken);
+            using var deadline = Deadline(cancellationToken);
+            return await client.Federation.GetStatus(deadline.Token);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -269,10 +287,11 @@ public class ChronicleDirectEnrollment(
     {
         try
         {
+            using var deadline = Deadline(cancellationToken);
             await client.Federation.ConfigureDial(
                 eventStore.Name.Value,
                 boxOffice.Value.OperatorStores.First().Value,
-                cancellationToken: cancellationToken);
+                cancellationToken: deadline.Token);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

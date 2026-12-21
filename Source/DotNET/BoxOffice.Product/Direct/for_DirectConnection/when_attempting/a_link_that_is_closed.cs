@@ -21,6 +21,6 @@ public class a_link_that_is_closed : a_direct_connection
 
     [Fact] void should_answer_that_it_is_closed() => _result.ShouldEqual(DirectAttemptResult.Closed);
     [Fact] void should_not_redeem_again() => _enrollment.DidNotReceive().Redeem(Arg.Any<DirectEnrollmentRequest>(), Arg.Any<CancellationToken>());
-    [Fact] void should_not_ask_the_link_when_re_enrollment_is_not_allowed() => _enrollment.DidNotReceive().Verify(Arg.Any<CancellationToken>(), Arg.Any<bool>());
+    [Fact] void should_not_ask_the_link_when_re_enrollment_is_not_allowed() => _enrollment.DidNotReceive().Verify(Arg.Any<CancellationToken>());
 }
 #endif

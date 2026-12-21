@@ -18,7 +18,7 @@ public class SmtpEmailTransport(IOptions<HeraldOptions> options) : IEmailTranspo
     public async Task Send(EmailMessage message, CancellationToken cancellationToken = default)
     {
         var smtp = options.Value.Smtp;
-        using var client = new SmtpClient();
+        await using var client = new SmtpClient();
         try
         {
             await client.ConnectAsync(smtp.Host, smtp.Port, SecurityFor(smtp.Security), cancellationToken);
@@ -28,7 +28,7 @@ public class SmtpEmailTransport(IOptions<HeraldOptions> options) : IEmailTranspo
             }
 
             using var mime = MimeMessages.From(message);
-            await client.SendAsync(mime, cancellationToken);
+            await client.SendAsync(new SendRequest(mime), cancellationToken);
             await client.DisconnectAsync(true, cancellationToken);
         }
         catch (SmtpCommandException exception) when (IsRefusalOfTheMessage(exception))

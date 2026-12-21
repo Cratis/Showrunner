@@ -18,6 +18,6 @@ public class a_code_that_is_refused : a_direct_connection
 
     [Fact] void should_refuse_the_code() => _result.ShouldEqual(DirectAttemptResult.CodeRefused);
     [Fact] void should_leave_the_page_open() => _record.State.Stage.ShouldEqual(DirectLinkStage.NotConfigured);
-    [Fact] void should_not_try_to_connect() => _enrollment.DidNotReceive().Verify(Arg.Any<CancellationToken>(), Arg.Any<bool>());
+    [Fact] void should_not_try_to_connect() => _enrollment.DidNotReceive().Verify(Arg.Any<CancellationToken>());
 }
 #endif

@@ -61,6 +61,16 @@ public record ControlRoomEnrollmentCode(string Endpoint, string AuthorityFingerp
         }
     }
 
+    /// <summary>
+    /// Writes the code.
+    /// </summary>
+    /// <returns>The text of the code, shown to a person once.</returns>
+    public string Format()
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string> { ["e"] = Endpoint, ["f"] = AuthorityFingerprint, ["i"] = EnrollmentId, ["s"] = Secret });
+        return Prefix + Convert.ToBase64String(json).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    }
+
     /// <inheritdoc/>
     public override string ToString() => $"ControlRoomEnrollmentCode {{ Endpoint = {Endpoint}, EnrollmentId = {EnrollmentId}, Secret = *** }}";
 }

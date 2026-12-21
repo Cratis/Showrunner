@@ -15,8 +15,8 @@ fail() { echo "FAILED: $*" >&2; exit 1; }
 cluster_resources="$(helm template stage-manager "$chart" --namespace stage-manager --show-only templates/clusterrole.yaml \
   | awk '/^[[:space:]]*resources:/ { sub(/^[^[]*\[/, ""); sub(/\].*$/, ""); gsub(/[" ]/, ""); n = split($0, r, ","); for (i = 1; i <= n; i++) print r[i] }' \
   | sort -u | tr '\n' ' ')"
-test "$cluster_resources" = "customresourcedefinitions events performances performances/finalizers performances/status productions productions/finalizers productions/status understudies understudies/finalizers understudies/status " \
-  || fail "the ClusterRole grants more than Performances, Productions, Understudies, definitions and events; grant it in the managed-namespaces Role instead (got: $cluster_resources)"
+test "$cluster_resources" = "controlrooms controlrooms/finalizers controlrooms/status customresourcedefinitions events performances performances/finalizers performances/status productions productions/finalizers productions/status understudies understudies/finalizers understudies/status " \
+  || fail "the ClusterRole grants more than Performances, Productions, Understudies, ControlRooms, definitions and events; grant it in the managed-namespaces Role instead (got: $cluster_resources)"
 
 # Custom resource definitions may only be read, and only the three that tell whether cert-manager and Percona are installed.
 definitions="$(helm template stage-manager "$chart" --namespace stage-manager --show-only templates/clusterrole.yaml \

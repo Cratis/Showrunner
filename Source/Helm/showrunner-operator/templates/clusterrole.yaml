@@ -37,6 +37,15 @@ rules:
   - apiGroups: ["showrunner.cratis.io"]
     resources: ["understudies/finalizers"]
     verbs: ["update"]
+  - apiGroups: ["showrunner.cratis.io"]
+    resources: ["controlrooms"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  - apiGroups: ["showrunner.cratis.io"]
+    resources: ["controlrooms/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["showrunner.cratis.io"]
+    resources: ["controlrooms/finalizers"]
+    verbs: ["update"]
   # A Production reports a clear condition when cert-manager or the Percona operator is missing. Only these
   # definitions can be read.
   - apiGroups: ["apiextensions.k8s.io"]

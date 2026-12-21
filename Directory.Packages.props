@@ -41,7 +41,7 @@
          maintained SMTP client for .NET (System.Net.Mail's SmtpClient is documented as not recommended). Handlebars.Net
          renders the templates in strict mode. PreMailer.Net moves the template's <style> rules into style attributes,
          which email clients need; it is MIT licensed and actively released. -->
-    <PackageVersion Include="MailKit" Version="4.18.2" />
+    <PackageVersion Include="MailKit" Version="5.1.1" />
     <PackageVersion Include="Handlebars.Net" Version="2.4.3" />
     <PackageVersion Include="PreMailer.Net" Version="2.7.4" />
     <!-- Integration specifications only: an SMTP server running inside the test process. -->
@@ -74,8 +74,8 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
     <!-- Analysis -->
     <PackageVersion Include="StyleCop.Analyzers" Version="1.2.0-beta.556" NoWarn="NU5104" />
-    <PackageVersion Include="Roslynator.Analyzers" Version="5.0.0" />
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.253" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.359" />
     <!-- Testing & Specifications -->
     <PackageVersion Include="Cratis.Specifications.XUnit" Version="5.4.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -28,10 +29,10 @@ public sealed class MailKitEmailSender(SmtpOptions options) : IEmailSender
         message.Subject = email.Subject;
         message.Body = new TextPart("plain") { Text = email.Body };
 
-        using var client = new SmtpClient { Timeout = TimeoutMilliseconds };
+        await using var client = new SmtpClient { Timeout = TimeoutMilliseconds };
         await client.ConnectAsync(options.Server, options.Port, SecureSocketOptions.StartTls, cancellationToken);
         await client.AuthenticateAsync(options.Username, options.Password, cancellationToken);
-        await client.SendAsync(message, cancellationToken);
+        await client.SendAsync(new SendRequest(message), cancellationToken);
         await client.DisconnectAsync(true, cancellationToken);
     }
 }

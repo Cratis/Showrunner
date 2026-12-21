@@ -20,7 +20,7 @@ public class a_direct_connection : Specification
         _enrollment.Redeem(Arg.Any<DirectEnrollmentRequest>(), Arg.Any<CancellationToken>()).Returns(new DirectRedemptionResult(DirectRedemption.Redeemed, Endpoint));
 
     protected void Connects(DirectLinkHealth health) =>
-        _enrollment.Verify(Arg.Any<CancellationToken>()).Returns(health);
+        _enrollment.Verify(Arg.Any<CancellationToken>(), Arg.Any<bool>()).Returns(health);
 
     void Establish()
     {

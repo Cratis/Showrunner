@@ -98,7 +98,8 @@ public class DirectConnection(
                 return DirectAttemptResult.TooManyAttempts;
             }
 
-            if (state.Stage == DirectLinkStage.NotConfigured)
+            var redeemed = state.Stage == DirectLinkStage.NotConfigured;
+            if (redeemed)
             {
                 var refused = await Redeem(code!.Trim(), endpoint, cancellationToken);
                 if (refused is not null)
@@ -107,7 +108,7 @@ public class DirectConnection(
                 }
             }
 
-            return await Connect(cancellationToken);
+            return await Connect(redeemed, cancellationToken);
         }
         finally
         {
@@ -153,9 +154,9 @@ public class DirectConnection(
         };
     }
 
-    async Task<DirectAttemptResult> Connect(CancellationToken cancellationToken)
+    async Task<DirectAttemptResult> Connect(bool afterRedeeming, CancellationToken cancellationToken)
     {
-        if (await enrollment.Verify(cancellationToken) != DirectLinkHealth.Healthy)
+        if (await enrollment.Verify(cancellationToken, afterRedeeming) != DirectLinkHealth.Healthy)
         {
             logger.ConnectionFailed();
             return DirectAttemptResult.ConnectionFailed;

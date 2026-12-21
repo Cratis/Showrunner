@@ -44,16 +44,16 @@ public class a_chronicle_direct_enrollment : Specification
 
     protected static FederationEnrollmentStatus NotEnrolled() => new(false, string.Empty, string.Empty, null, null, string.Empty, string.Empty, false);
 
-    protected static FederationEnrollmentStatus Enrolled(string endpoint = Endpoint, bool expired = false, bool connected = true, bool exchanged = true, string lastError = "") =>
-        new(true, "spiffe://example/customer/1/kernel/a", "01", DateTimeOffset.UtcNow.AddDays(14), DateTimeOffset.UtcNow.AddDays(7), endpoint, "ab", expired, connected, exchanged ? DateTimeOffset.UtcNow : null, lastError);
+    protected static FederationEnrollmentStatus Enrolled(string endpoint = Endpoint, bool expired = false, bool connected = true, bool exchanged = true, string lastError = "", bool denied = false) =>
+        new(true, "spiffe://example/customer/1/kernel/a", "01", DateTimeOffset.UtcNow.AddDays(14), DateTimeOffset.UtcNow.AddDays(7), endpoint, "ab", expired, connected, exchanged ? DateTimeOffset.UtcNow : null, lastError, denied);
 
     protected static FederationRedemption Redemption(string endpoint = Endpoint, bool alreadyEnrolled = false) =>
         new("spiffe://example/customer/1/kernel/a", "01", DateTimeOffset.UtcNow.AddDays(14), endpoint, alreadyEnrolled);
 
     protected static DirectEnrollmentRequest Request(string code, string? endpoint = null, string expectedHost = "") => new(code, endpoint, expectedHost);
 
-    protected void Status(FederationEnrollmentStatus status) =>
-        _federation.GetStatus(Arg.Any<CancellationToken>()).Returns(status);
+    protected void Status(FederationEnrollmentStatus status, params FederationEnrollmentStatus[] then) =>
+        _federation.GetStatus(Arg.Any<CancellationToken>()).Returns(status, then);
 
     protected void StatusFails() =>
         _federation.GetStatus(Arg.Any<CancellationToken>()).Returns<FederationEnrollmentStatus>(_ => throw new HttpRequestException("the kernel is down"));

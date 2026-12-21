@@ -46,7 +46,7 @@ Every answer is a page that says what happened, including a refusal. While the c
 | Redeemed | The credentials are stored, but the first exchange has not succeeded. The page stays open, shows the reason and offers *Try again*, which reuses the stored credentials and needs no second code. |
 | Closed | The first exchange succeeded. The page answers not found for good. |
 
-The state is recorded as events (`DirectLinkRedeemed`, `DirectLinkVerified`, `DirectLinkReopened`) in the product's own event store, so a closed page stays closed across restarts. With `AllowReenrollment` on, a closed or redeemed link whose exchange reports `Unrecoverable` opens the page again.
+The state is recorded as events (`DirectLinkRedeemed`, `DirectLinkVerified`, `DirectLinkReopened`) in the product's own event store, so a closed page stays closed across restarts. With `AllowReenrollment` on, a closed or redeemed link whose exchange reports `Unrecoverable` opens the page again. A link counts as unrecoverable when the kernel holds no usable certificate, and also when Cratis Direct refuses the link, as it does after the enrollment was revoked. A new enrollment code replaces the certificate the kernel holds; a code that is refused leaves it as it was.
 
 ## Without the page
 

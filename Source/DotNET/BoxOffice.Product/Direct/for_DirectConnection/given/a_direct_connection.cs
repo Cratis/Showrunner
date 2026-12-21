@@ -19,13 +19,16 @@ public class a_direct_connection : Specification
     protected void Redeems() =>
         _enrollment.Redeem(Arg.Any<DirectEnrollmentRequest>(), Arg.Any<CancellationToken>()).Returns(new DirectRedemptionResult(DirectRedemption.Redeemed, Endpoint));
 
-    protected void Connects(DirectLinkHealth health) =>
-        _enrollment.Verify(Arg.Any<CancellationToken>(), Arg.Any<bool>()).Returns(health);
+    protected void Connects(DirectLinkHealth health)
+    {
+        _enrollment.Verify(Arg.Any<CancellationToken>()).Returns(health);
+        ((IDirectEnrollmentVerifiesAfterRedeeming)_enrollment).VerifyAfterRedeeming(Arg.Any<CancellationToken>()).Returns(health);
+    }
 
     void Establish()
     {
         _options = new() { Direct = new() { Enabled = true } };
-        _enrollment = Substitute.For<IDirectEnrollment>();
+        _enrollment = Substitute.For<IDirectEnrollment, IDirectEnrollmentVerifiesAfterRedeeming>();
         _record = new();
         var wrapped = Options.Create(_options);
         _connection = new(_enrollment, _record, new(wrapped, TimeProvider.System), wrapped, Microsoft.Extensions.Logging.Abstractions.NullLogger<DirectConnection>.Instance);

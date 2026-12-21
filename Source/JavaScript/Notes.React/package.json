@@ -29,6 +29,7 @@
         "**/*.tsx",
         "!**/for_*/**",
         "!**/given/**",
+        "!**/*.stories.tsx",
         "!**/*.tsbuildinfo"
     ],
     "main": "dist/cjs/index.js",
@@ -58,7 +59,9 @@
         "test": "yarn g:test",
         "test:watch": "yarn g:test:watch",
         "ci": "yarn g:ci",
-        "up": "yarn g:up"
+        "up": "yarn g:up",
+        "storybook": "storybook dev -p 6009",
+        "build-storybook": "storybook build"
     },
     "dependencies": {
         "@cratis/showrunner.notes": "1.0.0"
@@ -68,11 +71,13 @@
         "@cratis/arc.react": "25.18.0",
         "@cratis/components": "4.63.2",
         "@cratis/fundamentals": "7.34.4",
+        "@storybook/react-vite": "^10.5.10",
         "@types/semver": "^7.8.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "reflect-metadata": "0.2.2",
-        "semver": "^7.7.3"
+        "semver": "^7.7.3",
+        "storybook": "^10.5.10"
     },
     "peerDependencies": {
         "@cratis/arc": "^24.8.0 || ^25.0.0",

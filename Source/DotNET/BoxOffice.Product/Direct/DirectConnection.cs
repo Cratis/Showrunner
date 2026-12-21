@@ -156,7 +156,10 @@ public class DirectConnection(
 
     async Task<DirectAttemptResult> Connect(bool afterRedeeming, CancellationToken cancellationToken)
     {
-        if (await enrollment.Verify(cancellationToken, afterRedeeming) != DirectLinkHealth.Healthy)
+        var health = afterRedeeming && enrollment is IDirectEnrollmentVerifiesAfterRedeeming aware
+            ? await aware.VerifyAfterRedeeming(cancellationToken)
+            : await enrollment.Verify(cancellationToken);
+        if (health != DirectLinkHealth.Healthy)
         {
             logger.ConnectionFailed();
             return DirectAttemptResult.ConnectionFailed;

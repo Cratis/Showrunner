@@ -24,7 +24,6 @@ public interface IDirectEnrollment
     /// healthy. It needs no code.
     /// </summary>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
-    /// <param name="afterRedeeming">Whether a code was redeemed just now, so a refusal the authority made to the credentials it replaced is not held against the new ones; the link is given time to connect instead.</param>
     /// <returns>The <see cref="DirectLinkHealth"/>. A link the authority refuses, as when it was revoked, is <see cref="DirectLinkHealth.Unrecoverable"/>: only a new code helps.</returns>
-    Task<DirectLinkHealth> Verify(CancellationToken cancellationToken, bool afterRedeeming = false);
+    Task<DirectLinkHealth> Verify(CancellationToken cancellationToken);
 }

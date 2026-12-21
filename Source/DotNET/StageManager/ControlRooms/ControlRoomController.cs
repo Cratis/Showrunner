@@ -78,11 +78,6 @@ public class ControlRoomController(
             return "The endpoint must be an https address.";
         }
 
-        if (spec.TunnelPin.Length != 64 || !spec.TunnelPin.All(Uri.IsHexDigit))
-        {
-            return "The tunnel pin must be the SHA-256 of the control plane's certificate, as 64 hex digits.";
-        }
-
         var unknown = spec.AllowedOperations.FirstOrDefault(_ => _ is not (Cratis.Showrunner.ControlRoom.ControlRoomOperations.Status or Cratis.Showrunner.ControlRoom.ControlRoomOperations.RestartDeployment));
         return unknown is null ? null : $"'{unknown}' is not an operation.";
     }

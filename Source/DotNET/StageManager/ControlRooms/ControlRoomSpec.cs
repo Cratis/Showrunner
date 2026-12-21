@@ -16,13 +16,6 @@ public class ControlRoomSpec
     public string Endpoint { get; set; } = string.Empty;
 
     /// <summary>
-    /// Gets or sets the SHA-256 of the certificate the control plane's tunnel presents.
-    /// </summary>
-    [Required]
-    [Description("The SHA-256, as hex, of the certificate the control plane's tunnel presents. The operator connects to no other certificate, whatever authority signed it.")]
-    public string TunnelPin { get; set; } = string.Empty;
-
-    /// <summary>
     /// Gets or sets the name of the Secret the operator keeps its certificate, key and authority in.
     /// </summary>
     [Description("The name of the Secret holding the client certificate. The operator writes it when the enrollment is redeemed and renews it before it expires. Defaults to the name of the resource followed by -tunnel.")]

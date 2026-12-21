@@ -12,7 +12,8 @@ namespace Cratis.Showrunner.ControlRoom;
 /// <param name="Kernel">The code that enrolls the Chronicle kernel, or empty.</param>
 /// <param name="ControlRoom">The code that enrolls the control room, or empty when the code enrolls only the kernel.</param>
 /// <param name="Tunnel">The address of the control plane the control room opens its tunnel to, or empty when there is no control room.</param>
-public record ControlRoomEnrollmentBundle(string Kernel, string ControlRoom, string Tunnel = "")
+/// <param name="TunnelPin">The SHA-256 of the certificate the control plane's tunnel presents, as hex. The control room trusts that certificate and no other for the tunnel.</param>
+public record ControlRoomEnrollmentBundle(string Kernel, string ControlRoom, string Tunnel = "", string TunnelPin = "")
 {
     const string Prefix = "cro1.";
 
@@ -38,7 +39,7 @@ public record ControlRoomEnrollmentBundle(string Kernel, string ControlRoom, str
 
         if (!trimmed.StartsWith(Prefix, StringComparison.Ordinal))
         {
-            bundle = new(trimmed, string.Empty, string.Empty);
+            bundle = new(trimmed, string.Empty, string.Empty, string.Empty);
             return true;
         }
 
@@ -55,7 +56,8 @@ public record ControlRoomEnrollmentBundle(string Kernel, string ControlRoom, str
             }
 
             var tunnel = document.RootElement.TryGetProperty("t", out var t) ? t.GetString() : null;
-            bundle = new(kernel ?? string.Empty, controlRoom ?? string.Empty, tunnel ?? string.Empty);
+            var pin = document.RootElement.TryGetProperty("p", out var p) ? p.GetString() : null;
+            bundle = new(kernel ?? string.Empty, controlRoom ?? string.Empty, tunnel ?? string.Empty, pin ?? string.Empty);
             return true;
         }
         catch (Exception ex) when (ex is JsonException or FormatException or InvalidOperationException)
@@ -70,7 +72,7 @@ public record ControlRoomEnrollmentBundle(string Kernel, string ControlRoom, str
     /// <returns>The code.</returns>
     public string Format()
     {
-        var json = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string> { ["k"] = Kernel, ["c"] = ControlRoom, ["t"] = Tunnel });
+        var json = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string> { ["k"] = Kernel, ["c"] = ControlRoom, ["t"] = Tunnel, ["p"] = TunnelPin });
         return Prefix + Convert.ToBase64String(json).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 

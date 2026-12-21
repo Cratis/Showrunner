@@ -4,7 +4,7 @@ A `ControlRoom` is how an environment lets a control plane such as Cratis Direct
 
 ## What it needs
 
-- The address of the control plane's tunnel (`spec.endpoint`, `https` only).
+- The address of the control plane's tunnel (`spec.endpoint`, `https` only) and the SHA-256 of the certificate it presents (`spec.tunnelPin`, 64 hex digits). The operator connects to that certificate and no other, whoever signed it, and checks the grants against it. The pin is in the enrollment bundle.
 - An enrollment code in a Secret (`spec.enrollmentSecretName`, key `code`). One code enrolls the whole environment: it carries the certificate authority that issues Stage Manager's certificate, so the control room and the Chronicle kernel trust the same root. A control room redeems its part once and the operator removes the code from the Secret.
 - The operations the control plane may run (`spec.allowedOperations`). Empty allows none.
 
@@ -16,6 +16,7 @@ metadata:
   namespace: showrunner
 spec:
   endpoint: https://tunnel.example.com
+  tunnelPin: 3f1c0a7e5b9d2468ace0f13579bdf02468ace13579bdf0123456789abcdef012
   enrollmentSecretName: direct-enrollment
   allowedOperations: [status, restart-deployment]
   namespaces: [shop]
@@ -24,7 +25,7 @@ spec:
 ## What it does
 
 1. **Enrolls.** The operator makes its own key, sends a certificate request with the code to the authority the code names (pinned by its fingerprint) and stores the certificate in the Secret `<name>-tunnel` (or `spec.certificateSecretName`). The key never leaves the cluster. The certificate is renewed once half of its life has passed.
-2. **Connects.** It opens one gRPC stream to the control plane with mutual TLS over TLS 1.3. It trusts only the authority it enrolled with, and reconnects with a growing pause when the connection closes.
+2. **Connects.** It opens one gRPC stream to the control plane with mutual TLS over TLS 1.3. It trusts only the pinned certificate, and reconnects with a growing pause when the connection closes.
 3. **Answers.** A request is run only when the operation is known, `spec.allowedOperations` lists it, the grant is signed by the control plane's tunnel certificate for exactly this request, and what it acts on is in a namespace the control room may act in (`spec.namespaces`, or the namespace of the resource). Anything else is answered with a stable error and changes nothing. Every request is logged with the person it was run for.
 
 | Operation | What it does |

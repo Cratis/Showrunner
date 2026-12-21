@@ -41,7 +41,7 @@ public class a_control_room_dispatcher : Specification
         _controlRoom = new()
         {
             Metadata = new() { Name = "direct", NamespaceProperty = "shop" },
-            Spec = new() { Endpoint = "https://tunnel.example.com", AllowedOperations = [ControlRoomOperations.Status, ControlRoomOperations.RestartDeployment] }
+            Spec = new() { Endpoint = "https://tunnel.example.com", TunnelPin = new string('a', 64), AllowedOperations = [ControlRoomOperations.Status, ControlRoomOperations.RestartDeployment] }
         };
     }
 

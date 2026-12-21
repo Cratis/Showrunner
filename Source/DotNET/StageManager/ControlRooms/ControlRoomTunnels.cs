@@ -3,6 +3,7 @@
 
 using System.Collections.Concurrent;
 using System.Net.Security;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Channels;
 using Cratis.Showrunner.ControlRoom;
@@ -80,9 +81,9 @@ public class ControlRoomTunnels(
 
     static string Key(ControlRoom controlRoom) => controlRoom.Metadata.NamespaceProperty + "/" + controlRoom.Metadata.Name;
 
-    static string Describe(ControlRoomSpec spec) => string.Join('|', spec.Endpoint, spec.CertificateSecretName, string.Join(',', spec.AllowedOperations), string.Join(',', spec.Namespaces));
+    static string Describe(ControlRoomSpec spec) => string.Join('|', spec.Endpoint, spec.TunnelPin, spec.CertificateSecretName, string.Join(',', spec.AllowedOperations), string.Join(',', spec.Namespaces));
 
-    static SocketsHttpHandler CreateHandler(X509Certificate2 client, X509Certificate2 authority, TimeProvider timeProvider, Action<X509Certificate2> controlPlane)
+    static SocketsHttpHandler CreateHandler(X509Certificate2 client, string pin, Action<X509Certificate2> controlPlane)
     {
         var handler = new SocketsHttpHandler
         {
@@ -98,11 +99,10 @@ public class ControlRoomTunnels(
         handler.SslOptions.ClientCertificates = [client];
         handler.SslOptions.RemoteCertificateValidationCallback = (_, certificate, _, errors) =>
         {
-            // Only the authority the enrollment named is trusted, and the name must match the address that was dialed.
+            // Only the one certificate the enrollment named is trusted for the tunnel, whoever signed it. The grants it signs are checked against it.
             if (certificate is X509Certificate2 server
-                && !errors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch)
                 && !errors.HasFlag(SslPolicyErrors.RemoteCertificateNotAvailable)
-                && ControlRoomChain.ChainsTo(server, authority, timeProvider.GetUtcNow(), ControlRoomChain.ServerAuthentication))
+                && string.Equals(Convert.ToHexString(SHA256.HashData(server.RawData)), pin, StringComparison.OrdinalIgnoreCase))
             {
                 controlPlane(X509CertificateLoader.LoadCertificate(server.RawData));
                 return true;
@@ -190,9 +190,8 @@ public class ControlRoomTunnels(
     async Task Open(string key, Runner runner, ControlRoomCredentials credentials, CancellationToken cancellationToken)
     {
         using var client = credentials.LoadCertificate();
-        using var authority = credentials.LoadAuthority();
         X509Certificate2? controlPlane = null;
-        using var handler = CreateHandler(client, authority, timeProvider, certificate => controlPlane = certificate);
+        using var handler = CreateHandler(client, runner.ControlRoom.Spec.TunnelPin, certificate => controlPlane = certificate);
         using var channel = GrpcChannel.ForAddress(runner.ControlRoom.Spec.Endpoint, new GrpcChannelOptions { HttpHandler = handler, DisposeHttpClient = false });
         var tunnel = channel.CreateGrpcService<IControlRoomTunnel>();
 

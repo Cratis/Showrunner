@@ -11,13 +11,14 @@ namespace Cratis.Showrunner.ControlRoom.Host;
 public interface IControlRoomAuthority
 {
     /// <summary>
-    /// Gets the certificate of the authority every environment's certificate must chain to. Only its public part is used.
+    /// Gets the certificate of the authority that issues every environment's certificate and the tunnel's own, with its private key. The authority is the
+    /// control plane's own, not a Chronicle kernel's. The same instance is returned every time and the caller does not dispose it.
     /// </summary>
     /// <returns>The authority certificate.</returns>
     X509Certificate2 GetAuthority();
 
     /// <summary>
-    /// Gets the certificate, with its private key, the control plane's tunnel endpoint presents and signs grants with.
+    /// Gets the certificate, with its private key, the control plane's tunnel endpoint presents and signs grants with. It chains to the authority; <see cref="ControlRoomCertificateAuthority.IssueServer"/> makes one. The same instance is returned until it is renewed.
     /// </summary>
     /// <returns>The certificate.</returns>
     X509Certificate2 GetSigningCertificate();

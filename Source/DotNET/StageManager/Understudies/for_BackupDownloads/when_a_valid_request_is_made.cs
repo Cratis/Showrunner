@@ -12,6 +12,7 @@ public class when_a_valid_request_is_made : a_download_service
 
     async Task Because() => await Serve();
 
+    [Fact] void should_read_through_the_operator_client() => _inbox.Connections.ShouldContainOnly(["chronicle://operator"]);
     [Fact] void should_send_the_file() => _sent.ShouldEqual(1);
     [Fact] void should_send_it_to_the_address_in_the_request() => _uploader.Uploads.Single().Address.ToString().ShouldEqual($"https://{Host}/transfers/abc");
     [Fact] void should_send_it_as_it_is_stored() => _uploader.Uploads.Single().Content.ShouldEqual(_content);

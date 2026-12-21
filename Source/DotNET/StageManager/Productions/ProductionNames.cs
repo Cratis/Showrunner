@@ -56,6 +56,11 @@ public readonly record struct ProductionNames(string Production, string Namespac
     public string Connection => $"{Production}-chronicle-connection";
 
     /// <summary>
+    /// Gets the Secret holding the client Stage Manager itself connects to Chronicle as.
+    /// </summary>
+    public string OperatorClient => $"{Production}-chronicle-operator";
+
+    /// <summary>
     /// Gets the PerconaServerMongoDB of a managed database.
     /// </summary>
     public string MongoDB => $"{Production}-mongodb";

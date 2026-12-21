@@ -76,6 +76,8 @@ public class FakeCluster : IClusterResources
     public Task<string?> GetProductionConnectionSecretNameAsync(string @namespace, string name, CancellationToken cancellationToken) =>
         Task.FromResult(ProductionConnectionSecrets.GetValueOrDefault($"{@namespace}/{name}"));
 
+    public Task<string?> GetProductionOperatorConnectionSecretNameAsync(string @namespace, string name, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
     public Task<ProductionSpec?> GetProductionSpecAsync(string @namespace, string name, CancellationToken cancellationToken) =>
         Task.FromResult(Productions.GetValueOrDefault($"{@namespace}/{name}"));
 

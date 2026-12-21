@@ -60,9 +60,10 @@ public class ChronicleOutboxEventSink(IUnderstudyCluster cluster, IUnderstudyOut
         var @namespace = understudy.Metadata.NamespaceProperty;
         var production = understudy.Spec.Target?.ToProduction(@namespace) ?? await cluster.GetProductionAsync(@namespace, understudy.Spec.ProductionRef, cancellationToken)
             ?? throw new InvalidOperationException("The Production to report to does not exist.");
-        var connection = string.IsNullOrEmpty(production.Status?.ConnectionSecretName)
+        var secret = OperatorConnection.SecretNameOf(understudy, production);
+        var connection = secret is null
             ? null
-            : await cluster.GetSecretValueAsync(@namespace, production.Status.ConnectionSecretName, ProductionSecretReference.DefaultKey, cancellationToken);
+            : await cluster.GetSecretValueAsync(@namespace, secret, ProductionSecretReference.DefaultKey, cancellationToken);
         if (string.IsNullOrEmpty(connection))
         {
             // Not reported is not lost: the reporter publishes again on the next pass until a sink takes the fact.

@@ -3,6 +3,7 @@
 
 #if DEBUG
 using Cratis.Showrunner.StageManager.Productions;
+using Cratis.Showrunner.StageManager.Productions.given;
 using Cratis.Showrunner.StageManager.Understudies.Downloads;
 using Cratis.Showrunner.StageManager.Understudies.given;
 using Cratis.Showrunner.StageManager.Understudies.Recovery;
@@ -35,8 +36,10 @@ public class when_keeping_the_recovery_certificate : Specification
         _own = new() { Metadata = new() { Name = "own", NamespaceProperty = "ns" }, Spec = UnderstudySamples.Spec() };
         _own.Spec.Keys = UnderstudySamples.Keys();
 
-        _cluster.GetProductionAsync("ns", Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(new Production { Status = new() { ConnectionSecretName = "connection" } });
-        _cluster.GetSecretValueAsync("ns", "connection", ProductionSecretReference.DefaultKey, Arg.Any<CancellationToken>()).Returns("chronicle://localhost");
+        var production = UnderstudySamples.Production();
+        production.Metadata.NamespaceProperty = "ns";
+        _cluster.GetProductionAsync("ns", Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(production);
+        _cluster.GetSecretValueAsync("ns", ProductionSamples.Names.OperatorClient, ProductionSecretReference.DefaultKey, Arg.Any<CancellationToken>()).Returns("chronicle://operator");
         _inbox.ReadRecoveryCertificateAsync(Arg.Any<string>(), "customers", "Default", "inbox-direct", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Certificate);
     }
 

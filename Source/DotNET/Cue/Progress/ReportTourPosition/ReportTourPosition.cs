@@ -53,8 +53,7 @@ public record ReportTourPosition(TourId Tour, ChapterId Chapter, int Line)
         }
 
         var reached = new TourPositionReached(Tour, Chapter, Line);
-        await TourEventAppender.Append(eventLog, context, decision.Viewer, Tour, decision.Started
-            ? [reached]
-            : [new TourStarted(Tour, decision.Viewer), reached]);
+        object[] events = decision.Started ? [reached] : [new TourStarted(Tour, decision.Viewer), reached];
+        await TourEventAppender.Append(eventLog, context, decision.Viewer, Tour, events);
     }
 }

@@ -18,6 +18,16 @@ namespace Cratis.Showrunner.Cue;
 /// </summary>
 internal static class TourEventAppender
 {
+    /// <summary>
+    /// Appends the events in one batch, with a key on each milestone so that only the first append records it.
+    /// </summary>
+    /// <param name="eventLog">The log to append to.</param>
+    /// <param name="command">The executing command context.</param>
+    /// <param name="viewer">The person the events are about.</param>
+    /// <param name="tour">The tour the events are about.</param>
+    /// <param name="events">The events, in order.</param>
+    /// <returns>A task that completes when the events are recorded, or were already.</returns>
+    /// <exception cref="InvalidOperationException">Chronicle refused the events.</exception>
     internal static async Task Append(IEventLog eventLog, CommandContext command, ViewerSubject viewer, TourId tour, params object[] events)
     {
         var viewerId = ViewerId.For(viewer);

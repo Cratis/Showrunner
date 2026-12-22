@@ -51,8 +51,7 @@ public record FinishTour(TourId Tour)
         }
 
         var finished = new TourFinished(Tour);
-        await TourEventAppender.Append(eventLog, context, decision.Viewer, Tour, decision.Started
-            ? [finished]
-            : [new TourStarted(Tour, decision.Viewer), finished]);
+        object[] events = decision.Started ? [finished] : [new TourStarted(Tour, decision.Viewer), finished];
+        await TourEventAppender.Append(eventLog, context, decision.Viewer, Tour, events);
     }
 }

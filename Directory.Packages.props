@@ -48,6 +48,10 @@
     <PackageVersion Include="SmtpServer" Version="11.1.0" />
     <!-- Stage Manager (Kubernetes operator). KubeOps generates the custom resource definitions, and the RBAC the
          chart installs, from the C# types at build time. -->
+    <!-- The control room tunnel: code-first gRPC, the same stack Chronicle and Direct speak. -->
+    <PackageVersion Include="protobuf-net.Grpc" Version="1.3.14" />
+    <PackageVersion Include="protobuf-net.Grpc.AspNetCore" Version="1.3.14" />
+    <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
     <PackageVersion Include="KubeOps.Operator" Version="13.3.5" />
     <PackageVersion Include="KubeOps.Generator" Version="13.3.5" />
     <!-- Stage Manager Understudy: object storage for backups (S3-compatible and Azure Blob). -->

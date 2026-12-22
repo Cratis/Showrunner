@@ -1,0 +1,89 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+using System.Collections.Concurrent;
+using System.Threading.Channels;
+
+namespace Cratis.Showrunner.ControlRoom.Host;
+
+/// <summary>
+/// One open tunnel: the frames waiting to be sent to the environment and the requests waiting for its answer.
+/// </summary>
+/// <param name="info">The <see cref="ControlRoomSessionInfo"/>.</param>
+sealed class ControlRoomSession(ControlRoomSessionInfo info)
+{
+    readonly ConcurrentDictionary<string, Pending> _pending = new(StringComparer.Ordinal);
+
+    /// <summary>Gets what is known about the environment.</summary>
+    public ControlRoomSessionInfo Info { get; private set; } = info;
+
+    /// <summary>Gets the frames waiting to go to the environment.</summary>
+    public Channel<TunnelFrame> Outbound { get; } = Channel.CreateUnbounded<TunnelFrame>(new() { SingleReader = true });
+
+    /// <summary>Notes that a frame arrived.</summary>
+    /// <param name="now">When.</param>
+    public void Seen(DateTimeOffset now) => Info = Info with { LastSeen = now };
+
+    /// <summary>Starts waiting for the answer to a request.</summary>
+    /// <param name="requestId">The id of the request.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>The answer.</returns>
+    public Task<ControlRoomAnswer> Expect(string requestId, CancellationToken cancellationToken)
+    {
+        var pending = new Pending();
+        _pending[requestId] = pending;
+        cancellationToken.Register(() => pending.Completion.TrySetCanceled(cancellationToken));
+        return pending.Completion.Task;
+    }
+
+    /// <summary>Stops waiting for an answer.</summary>
+    /// <param name="requestId">The id of the request.</param>
+    public void Forget(string requestId) => _pending.TryRemove(requestId, out _);
+
+    /// <summary>Takes an answer frame.</summary>
+    /// <param name="frame">The frame.</param>
+    public void Answer(TunnelFrame frame)
+    {
+        if (!_pending.TryGetValue(frame.RequestId, out var pending))
+        {
+            return;
+        }
+
+        if (frame.Kind == TunnelFrameKind.Error)
+        {
+            _pending.TryRemove(frame.RequestId, out _);
+            pending.Completion.TrySetResult(new(false, frame.ErrorCode, default));
+            return;
+        }
+
+        pending.Chunks.Add(frame.Payload);
+        if (!frame.Final)
+        {
+            return;
+        }
+
+        _pending.TryRemove(frame.RequestId, out _);
+        pending.Completion.TrySetResult(new(true, string.Empty, pending.Chunks.SelectMany(_ => _).ToArray()));
+    }
+
+    /// <summary>Closes the session and ends every wait.</summary>
+    public void Close()
+    {
+        Outbound.Writer.TryComplete();
+        foreach (var pending in _pending.Values)
+        {
+            pending.Completion.TrySetResult(ControlRoomAnswer.NotConnected);
+        }
+
+        _pending.Clear();
+    }
+
+    sealed class Pending
+    {
+        /// <summary>Gets the chunks of the answer so far.</summary>
+        public List<byte[]> Chunks { get; } = [];
+
+        /// <summary>Gets the completion of the answer.</summary>
+        public TaskCompletionSource<ControlRoomAnswer> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+}

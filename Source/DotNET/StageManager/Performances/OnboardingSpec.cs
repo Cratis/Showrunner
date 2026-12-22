@@ -18,7 +18,7 @@ public class OnboardingSpec
     /// Gets or sets the Ante image.
     /// </summary>
     [Description("The Ante image.")]
-    public string Image { get; set; } = "cratis/ante:latest";
+    public string Image { get; set; } = "ghcr.io/cratis/ante:3.2.1";
 
     /// <summary>
     /// Gets or sets the port Ante listens on.

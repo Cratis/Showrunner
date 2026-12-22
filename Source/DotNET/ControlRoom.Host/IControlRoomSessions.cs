@@ -1,0 +1,42 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+namespace Cratis.Showrunner.ControlRoom.Host;
+
+/// <summary>
+/// The tunnels that are open to the control plane right now, and the way to send a request down one.
+/// </summary>
+public interface IControlRoomSessions
+{
+    /// <summary>
+    /// Raised when an environment opens its tunnel.
+    /// </summary>
+    event Action<ControlRoomSessionInfo> Connected;
+
+    /// <summary>
+    /// Raised when an environment's tunnel closes.
+    /// </summary>
+    event Action<ControlRoomSessionInfo> Disconnected;
+
+    /// <summary>
+    /// Gets the environments whose tunnel is open.
+    /// </summary>
+    /// <returns>The sessions.</returns>
+    IReadOnlyList<ControlRoomSessionInfo> GetConnected();
+
+    /// <summary>
+    /// Gets the session of one environment.
+    /// </summary>
+    /// <param name="environment">The id of the environment.</param>
+    /// <returns>The session, or null when its tunnel is not open.</returns>
+    ControlRoomSessionInfo? Get(string environment);
+
+    /// <summary>
+    /// Sends a request down the tunnel of an environment and waits for the answer. The request carries a grant signed for exactly this request.
+    /// </summary>
+    /// <param name="environment">The id of the environment.</param>
+    /// <param name="request">The <see cref="ControlRoomRequest"/>.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/>. Cancelling tells the environment to stop.</param>
+    /// <returns>The <see cref="ControlRoomAnswer"/>.</returns>
+    Task<ControlRoomAnswer> Send(string environment, ControlRoomRequest request, CancellationToken cancellationToken);
+}

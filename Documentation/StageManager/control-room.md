@@ -2,6 +2,8 @@
 
 A `ControlRoom` is how an environment lets a control plane such as Cratis Direct see whether it is running and ask it to do things, without opening anything. Stage Manager connects **out** to the control plane and keeps one connection open. The control plane sends typed requests down it and Stage Manager answers them. No Service, ingress or port is created for it.
 
+Control rooms are off until you turn them on with `controlRooms.enabled: true` in the chart (the setting `ControlRooms__Enabled`). While it is off the operator enrolls nothing and opens no connection, and a `ControlRoom` resource only says so in its status.
+
 ## What it needs
 
 - The address of the control plane's tunnel (`spec.endpoint`, `https` only).
@@ -25,7 +27,7 @@ spec:
 
 1. **Enrolls.** The operator makes its own key, sends a certificate request with the code to the authority the code names (pinned by its fingerprint) and stores the certificate in the Secret `<name>-tunnel` (or `spec.certificateSecretName`). The key never leaves the cluster. The certificate is renewed once half of its life has passed.
 2. **Connects.** It opens one gRPC stream to the control plane with mutual TLS over TLS 1.3. It trusts only the authority it enrolled with, and reconnects with a growing pause when the connection closes.
-3. **Answers.** A request is run only when the operation is known, `spec.allowedOperations` lists it, the grant is signed by the control plane's tunnel certificate for exactly this request, and what it acts on is in a namespace the control room may act in (`spec.namespaces`, or the namespace of the resource). Anything else is answered with a stable error and changes nothing. Every request is logged with the person it was run for.
+3. **Answers.** A request is run only when the operation is known, `spec.allowedOperations` lists it, the grant is signed by the control plane's tunnel certificate for exactly this request, and what it acts on is in a namespace the control room may act in (`spec.namespaces`, or the namespace of the resource). Anything else is answered with a stable error and changes nothing. A grant is good for one delivery: a request id that was already run is refused. Every request is logged with an opaque id of the person it was run for, never the name.
 
 | Operation | What it does |
 | --- | --- |
@@ -58,3 +60,7 @@ app.MapControlRoomTunnel();
 - `ControlRoomCertificateAuthority` creates the authority and issues the environments' client certificates and the tunnel's server certificate. The authority only signs leaf certificates.
 - The authority answers redemption and renewal on the same routes Chronicle's federation authority does, so a control room redeems a code the same way whichever one handed it out. A code is spent once, and a request that is not valid does not spend it.
 - A renewal is refused once the identity is no longer allowed to open a tunnel, so revoking an enrollment ends both.
+
+## Contract
+
+The protocol is the gRPC service `IControlRoomTunnel` in `Cratis.Showrunner.ControlRoom`, and it is versioned with that package. No published contract revision governs it yet: it is new in this release and has no consumer outside Showrunner and Cratis Direct. The specifications of the package, which check the frames, the grants and the enrollment wire shapes, are its conformance vectors until a revisioned contract is published.

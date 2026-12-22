@@ -1,7 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using Cratis.Showrunner.ControlRoom;
 
 namespace Cratis.Showrunner.StageManager.ControlRooms;
@@ -16,6 +19,8 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
 public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider timeProvider, ILogger<ControlRoomDispatcher> logger)
 {
+    readonly ConcurrentDictionary<string, DateTimeOffset> _seen = new(StringComparer.Ordinal);
+
     /// <summary>
     /// Handles one request.
     /// </summary>
@@ -57,6 +62,18 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
             return Refuse(controlRoom, request, ControlRoomErrors.NoGrant, string.Empty);
         }
 
+        // A grant is good for one delivery of its request: a request id that was already run is refused, until the grant itself has expired and could not be used anyway.
+        var now = timeProvider.GetUtcNow();
+        foreach (var expired in _seen.Where(_ => _.Value <= now).Select(_ => _.Key).ToArray())
+        {
+            _seen.TryRemove(expired, out _);
+        }
+
+        if (!_seen.TryAdd(request.RequestId, grant.ExpiresAt))
+        {
+            return Refuse(controlRoom, request, ControlRoomErrors.Replayed, grant.Subject);
+        }
+
         var namespaces = ControlRoomNames.Namespaces(controlRoom);
         try
         {
@@ -87,6 +104,14 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
         }
     }
 
+    /// <summary>
+    /// Gets the short opaque id the log carries instead of a subject, which may identify a person. The same subject is always the same id.
+    /// </summary>
+    /// <param name="subject">The subject.</param>
+    /// <returns>The id.</returns>
+    internal static string AuditId(string subject) =>
+        subject.Length == 0 ? "unknown" : Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(subject)))[..12];
+
     static TunnelFrame Answer<T>(TunnelFrame request, T value) => new()
     {
         Kind = TunnelFrameKind.Response,
@@ -103,5 +128,5 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
     }
 
     void Record(ControlRoom controlRoom, TunnelFrame request, string subject, string outcome) =>
-        logger.OperationRan(controlRoom.Metadata.NamespaceProperty, controlRoom.Metadata.Name, request.Operation, subject.Length == 0 ? "unknown" : subject, outcome);
+        logger.OperationRan(controlRoom.Metadata.NamespaceProperty, controlRoom.Metadata.Name, request.Operation, AuditId(subject), outcome);
 }

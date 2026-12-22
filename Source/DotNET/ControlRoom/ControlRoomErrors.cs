@@ -23,6 +23,9 @@ public static class ControlRoomErrors
     /// <summary>The operation was tried and failed.</summary>
     public const string Failed = "failed";
 
+    /// <summary>The request id was already run. A grant is good for one delivery of its request.</summary>
+    public const string Replayed = "replayed";
+
     /// <summary>The control plane cancelled the request.</summary>
     public const string Cancelled = "cancelled";
 }

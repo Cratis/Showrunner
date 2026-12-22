@@ -21,6 +21,9 @@ public static class DirectPage
         "document.addEventListener('submit',function(e){var b=e.target.querySelector('button');if(b){b.disabled=true;b.textContent='Connecting...';}" +
         "var w=document.getElementById('working');if(w){w.hidden=false;}});";
 
+    const string DefaultLinkHost = "link.cratis.direct";
+    const string DefaultTunnelHost = "tunnel.cratis.direct";
+
     static readonly string _template = ReadTemplate();
 
     /// <summary>
@@ -41,9 +44,11 @@ public static class DirectPage
     /// <param name="token">The forgery token the form carries.</param>
     /// <param name="stage">How far the link has come, which decides what the form asks for.</param>
     /// <param name="attempt">What the last attempt came to, or <see langword="null"/> for a fresh page.</param>
-    /// <param name="expectedHost">The host the deployment pins, or empty for none. When there is one a person may type an endpoint, and the field shows the host as its placeholder.</param>
+    /// <param name="expectedHost">The host the deployment pins, or empty for none. The link field shows it as its placeholder, and Cratis Direct's own address when there is none.</param>
+    /// <param name="askForLink">Whether the page offers a field for the link address: not when the deployment decides it.</param>
+    /// <param name="askForTunnel">Whether the page offers a field for the tunnel address: not when the deployment decides it.</param>
     /// <returns>The HTML.</returns>
-    public static string Render(string action, string token, DirectLinkStage stage, DirectAttemptResult? attempt, string expectedHost)
+    public static string Render(string action, string token, DirectLinkStage stage, DirectAttemptResult? attempt, string expectedHost, bool askForLink = true, bool askForTunnel = true)
     {
         var done = attempt == DirectAttemptResult.Connected;
         var needsCode = stage == DirectLinkStage.NotConfigured && !done;
@@ -53,7 +58,7 @@ public static class DirectPage
             token,
             done,
             needsCode ? CodeField : string.Empty,
-            needsCode && expectedHost.Length > 0 ? EndpointField(expectedHost) : string.Empty,
+            needsCode ? EndpointFields(expectedHost, askForLink, askForTunnel) : string.Empty,
             needsCode ? "Connect" : "Try again");
     }
 
@@ -64,8 +69,10 @@ public static class DirectPage
     /// <param name="token">A fresh forgery token for the form.</param>
     /// <param name="stage">How far the link has come, which decides what the form asks for.</param>
     /// <param name="expectedHost">The host the deployment pins, or empty for none.</param>
+    /// <param name="askForLink">Whether the page offers a field for the link address.</param>
+    /// <param name="askForTunnel">Whether the page offers a field for the tunnel address.</param>
     /// <returns>The HTML.</returns>
-    public static string RenderExpired(string action, string token, DirectLinkStage stage, string expectedHost)
+    public static string RenderExpired(string action, string token, DirectLinkStage stage, string expectedHost, bool askForLink = true, bool askForTunnel = true)
     {
         var needsCode = stage == DirectLinkStage.NotConfigured;
         return Fill(
@@ -74,7 +81,7 @@ public static class DirectPage
             token,
             false,
             needsCode ? CodeField : string.Empty,
-            needsCode && expectedHost.Length > 0 ? EndpointField(expectedHost) : string.Empty,
+            needsCode ? EndpointFields(expectedHost, askForLink, askForTunnel) : string.Empty,
             needsCode ? "Connect" : "Try again");
     }
 
@@ -111,12 +118,23 @@ public static class DirectPage
     };
 
     /// <summary>
-    /// The field is shown only when the deployment pins a host, and that host is the endpoint the code carries, so it is what the placeholder shows.
+    /// The fields for the addresses the deployment does not decide. They are optional: left empty, the address the code carries is used, which for
+    /// Cratis Direct is the one the placeholder shows.
     /// </summary>
-    /// <param name="expectedHost">The host the deployment pins.</param>
-    /// <returns>The HTML of the field.</returns>
-    static string EndpointField(string expectedHost) =>
-        "<label for=\"endpoint\">Endpoint (optional)</label><input id=\"endpoint\" name=\"endpoint\" type=\"text\" placeholder=\"https://" + WebUtility.HtmlEncode(expectedHost) + "\" spellcheck=\"false\" autocomplete=\"off\" />";
+    /// <param name="expectedHost">The host the deployment pins, or empty for none.</param>
+    /// <param name="askForLink">Whether to offer the link address.</param>
+    /// <param name="askForTunnel">Whether to offer the tunnel address.</param>
+    /// <returns>The HTML of the fields.</returns>
+    static string EndpointFields(string expectedHost, bool askForLink, bool askForTunnel)
+    {
+        var link = askForLink
+            ? "<label for=\"endpoint\">Link address (optional)</label><input id=\"endpoint\" name=\"endpoint\" type=\"text\" placeholder=\"https://" + WebUtility.HtmlEncode(expectedHost.Length > 0 ? expectedHost : DefaultLinkHost) + "\" spellcheck=\"false\" autocomplete=\"off\" />"
+            : string.Empty;
+        var tunnel = askForTunnel
+            ? "<label for=\"tunnel\">Tunnel address (optional)</label><input id=\"tunnel\" name=\"tunnel\" type=\"text\" placeholder=\"https://" + DefaultTunnelHost + "\" spellcheck=\"false\" autocomplete=\"off\" />"
+            : string.Empty;
+        return link + tunnel;
+    }
 
     static string Error(string message) => $"<p class=\"notice error\">{message}</p>";
 

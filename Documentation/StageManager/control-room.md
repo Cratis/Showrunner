@@ -8,7 +8,7 @@ Control rooms are off until you turn them on with `controlRooms.enabled: true` i
 
 ## What it needs
 
-- The address of the control plane's tunnel (`spec.endpoint`, `https` only).
+- Optionally the address of the control plane's tunnel (`spec.endpoint`, `https` only). Without it the operator connects to the address the enrollment code carries.
 - An enrollment code in a Secret (`spec.enrollmentSecretName`, key `code`). One code enrolls the whole environment: it carries the certificate authority that issues Stage Manager's certificate, so the control room and the Chronicle kernel trust the same root. A control room redeems its part once and the operator removes the code from the Secret.
 - The operations the control plane may run (`spec.allowedOperations`). Empty allows none.
 
@@ -76,9 +76,10 @@ The protocol is the gRPC service `IControlRoomTunnel` in `Cratis.Showrunner.Cont
 _ = new ControlRoom("direct", new ControlRoomArgs
 {
     Namespace = "my-product",
-    Endpoint = "https://tunnel.cratis.direct",
     EnrollmentWriter = "my-product",
 });
 ```
 
 The Box Office connection page writes the code to that Secret by default, so the product only has to declare this.
+
+`Endpoint` is optional. The enrollment code carries the address of the authority that issued it and the operator connects there; set `Endpoint` (and `spec.endpoint`) only to require a particular address.

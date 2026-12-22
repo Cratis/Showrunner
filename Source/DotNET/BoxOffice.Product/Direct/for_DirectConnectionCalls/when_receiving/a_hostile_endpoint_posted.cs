@@ -12,6 +12,7 @@ public class a_hostile_endpoint_posted : a_direct_page
 
     async Task Because()
     {
+        _options.Direct.ExpectedEndpointHost = "chronicle.example.com";
         Redeems();
         _answer = await Submit(Code, "https://attacker.example.net");
     }

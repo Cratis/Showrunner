@@ -23,6 +23,8 @@ builder.AddBoxOfficeProduct(options =>
 | `Administrators` | empty | The subjects, as AuthProxy presents them, who may use the page. Empty means nobody; the first person to arrive never becomes the administrator. |
 | `ExpectedEndpointHost` | empty | The one host the product may link to. A manually typed endpoint is accepted only when this is set and the endpoint is HTTPS on this host. |
 | `AllowReenrollment` | `false` | The page may open again, but only when the link is also unrecoverable. |
+| `LinkEndpoint` | empty | The address of the link, such as `https://link.cratis.direct`. When set, the code must carry that host and the page does not ask for it. When empty the page offers an optional field whose placeholder is Cratis Direct's address; left empty it uses the address the code carries. |
+| `TunnelEndpoint` | empty | The address of the control plane's tunnel, such as `https://tunnel.cratis.direct`. When set, a bundle's control room must carry that address and the page does not ask for it. When empty the page offers an optional field, with the same placeholder behavior. |
 | `EnrollmentCode` | empty | A code to redeem at startup without the page. Supply it from a secret store or the environment. |
 | `MaximumAttempts` / `AttemptWindow` | 5 / 15 minutes | How many attempts the page and the configured code may make together. |
 

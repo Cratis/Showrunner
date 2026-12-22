@@ -102,12 +102,12 @@ public class DirectConnectionCalls(
             logger.PostRefused("its form token was missing, expired or made for someone else");
             var settings = options.Value.Direct;
             return Results.Content(
-                DirectPage.RenderExpired(settings.Path, forgery.TokenFor(person), stage, settings.ExpectedEndpointHost),
+                DirectPage.RenderExpired(settings.Path, forgery.TokenFor(person), stage, settings.PinnedHost(), settings.LinkEndpoint.Length == 0, settings.TunnelEndpoint.Length == 0),
                 "text/html; charset=utf-8",
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
-        var result = await connection.Attempt(Field(form, "code"), Field(form, "endpoint"), http.RequestAborted);
+        var result = await connection.Attempt(Field(form, "code"), Field(form, "endpoint"), Field(form, "tunnel"), http.RequestAborted);
         var current = (await connection.Current(http.RequestAborted)).Stage;
         return result == DirectAttemptResult.Closed
             ? NotFound()
@@ -117,7 +117,7 @@ public class DirectConnectionCalls(
     IResult Page(string person, DirectLinkStage stage, DirectAttemptResult? attempt)
     {
         var settings = options.Value.Direct;
-        var html = DirectPage.Render(settings.Path, forgery.TokenFor(person), stage, attempt, settings.ExpectedEndpointHost);
+        var html = DirectPage.Render(settings.Path, forgery.TokenFor(person), stage, attempt, settings.PinnedHost(), settings.LinkEndpoint.Length == 0, settings.TunnelEndpoint.Length == 0);
         return Results.Content(html, "text/html; charset=utf-8", statusCode: attempt == DirectAttemptResult.TooManyAttempts ? StatusCodes.Status429TooManyRequests : null);
     }
 }

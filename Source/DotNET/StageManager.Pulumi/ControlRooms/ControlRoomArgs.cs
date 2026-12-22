@@ -27,9 +27,10 @@ public sealed class ControlRoomArgs
     public required Input<string> Namespace { get; init; }
 
     /// <summary>
-    /// Gets the address of the control plane to connect out to.
+    /// Gets the address of the control plane to connect out to. Optional: the enrollment code carries the address of the authority that
+    /// issued it, and that is used when this is null.
     /// </summary>
-    public required string Endpoint { get; init; }
+    public string? Endpoint { get; init; }
 
     /// <summary>
     /// Gets the name of the Secret the enrollment code is written to. <c>direct-enrollment</c> when null, which is where

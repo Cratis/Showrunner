@@ -110,7 +110,7 @@ public static class UnderstudyWorkload
     /// Whether the Production runs a Vault whose storage cannot take a snapshot. The storage of an external Vault is not known, so it is not ruled out.
     /// </summary>
     /// <param name="production">The Production.</param>
-    /// <returns><c>true</c> when a snapshot can never be taken.</returns>
+    /// <returns><see langword="true"/> when a snapshot can never be taken.</returns>
     public static bool HasVaultWithoutSnapshots(Production production) =>
         string.Equals(production.Spec.Vault.Mode, ProductionModes.Managed, StringComparison.OrdinalIgnoreCase) &&
         !production.Spec.Vault.Managed.IsProductionTier();

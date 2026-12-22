@@ -12,7 +12,7 @@ public interface IControlRoomAuthority
 {
     /// <summary>
     /// Gets the certificate of the authority that issues every environment's certificate and the tunnel's own, with its private key. The authority is the
-    /// control plane's own, not a Chronicle kernel's. The same instance is returned every time and the caller does not dispose it.
+    /// control plane's own, not a Chronicle kernel's. Its key is ECDSA. The same instance is returned every time and the caller does not dispose it.
     /// </summary>
     /// <returns>The authority certificate.</returns>
     X509Certificate2 GetAuthority();

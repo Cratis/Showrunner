@@ -50,6 +50,7 @@ public class when_declaring_backups_of_data_and_keys : Specification
                     },
                     Certificate = "-----BEGIN CERTIFICATE-----",
                     VaultTokenSecret = new SecretReferenceArgs { Name = "keldakraft-vault-token", Key = "token" },
+                    VaultCaBundle = new UnderstudyVaultCaBundleArgs { ConfigMapName = "keldakraft-vault-ca", Key = "trust.pem" },
                 },
             }));
         _spec = _declared.SpecOf<OperatorUnderstudySpec>("Understudy");
@@ -66,6 +67,7 @@ public class when_declaring_backups_of_data_and_keys : Specification
     [Fact] void should_name_the_keys_credentials_secret() => _spec.Keys!.Storage.CredentialsSecretName.ShouldEqual("keldakraft-key-backup-credentials");
     [Fact] void should_name_the_certificate_secret() => (_spec.Keys!.CertificateSecret.Name, _spec.Keys.CertificateSecret.KeyOrDefault()).ShouldEqual(("keldakraft-key-backup-certificate", "certificate.pem"));
     [Fact] void should_name_the_vault_token_secret() => (_spec.Keys!.VaultTokenSecret.Name, _spec.Keys.VaultTokenSecret.KeyOrDefault()).ShouldEqual(("keldakraft-vault-token", "token"));
+    [Fact] void should_reference_the_existing_vault_ca_bundle() => (_spec.Keys!.VaultCaBundle!.ConfigMapName, _spec.Keys.VaultCaBundle.KeyOrDefault()).ShouldEqual(("keldakraft-vault-ca", "trust.pem"));
     [Fact] void should_be_valid_for_the_operator() => OperatorUnderstudyValidator.Validate(_spec).ShouldBeEmpty();
     [Fact] void should_write_the_three_secrets() => _declared.Secrets.Select(secret => secret.KubernetesName).ShouldContainOnly("keldakraft-backup-credentials", "keldakraft-key-backup-credentials", "keldakraft-key-backup-certificate");
     [Fact] void should_write_the_access_key_under_the_key_the_operator_reads() => _declared.StringData("keldakraft-backup-credentials", "accessKey").ShouldNotBeNull();

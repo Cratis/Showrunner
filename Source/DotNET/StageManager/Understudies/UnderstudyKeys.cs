@@ -59,6 +59,12 @@ public class UnderstudyKeys
     public ProductionSecretReference VaultTokenSecret { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets the public CA bundle trusted in addition to system trust when connecting to an HTTPS Vault.
+    /// </summary>
+    [Description("PEM CA certificates trusted in addition to the system's for an HTTPS Vault. Give secretName or configMapName in the Understudy's namespace. The bundle must include the self-signed root.")]
+    public UnderstudyVaultCaBundle? VaultCaBundle { get; set; }
+
+    /// <summary>
     /// Gets the name of the Secret the certificate is read from.
     /// </summary>
     /// <param name="understudy">The name of the Understudy.</param>

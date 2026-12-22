@@ -43,6 +43,7 @@ Without `watchdog.reporting` the watchdog still runs and leaves its report, and 
 
 | Value | Default | What it does | Pulumi argument |
 | --- | --- | --- | --- |
+| `controlRoom.enabled` | `false` | Enables [ControlRoom](./control-room.md) reconciliation and outbound tunnels for this operator | `Values` |
 | `metrics.port` | `9090` | The port of the Prometheus metrics at `/metrics`. `0` turns them off. The five metrics are `showrunner_understudy_backups_total`, `showrunner_understudy_last_backup_timestamp_seconds`, `showrunner_understudy_last_backup_size_bytes`, `showrunner_understudy_healthy` and `showrunner_understudy_unclaimed_databases` | `Values` |
 | `replicaCount` | `1` | The number of operator replicas. The chart's comment says more replicas give a standby and not throughput, but the operator's code does not turn leader election on. See [how Stage Manager works](./how-stage-manager-works.md#one-replica) | `Values` |
 | `managedNamespaces` | `[]` | The namespaces the operator manages resources in. It may read and write Secrets, ConfigMaps and the workloads there, through a Role in each, and nowhere else. Empty means the release namespace. Every listed namespace must exist before the chart is installed | `ManagedNamespaces` |

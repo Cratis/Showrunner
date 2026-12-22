@@ -21,6 +21,10 @@ List in `managedNamespaces` every namespace you create Performances, Productions
 
 After installation, use your cluster's inspection tools to check that the CRDs are present and the operator Deployment is available. These are installation checks; they do not establish that an application is ready.
 
+## Enable ControlRoom (optional)
+
+New installs and upgrades leave `ControlRoom` resources inactive by default, including resources that already exist. To use [ControlRoom](./control-room.md#enable-controlroom-in-stage-manager), set `controlRoom.enabled: true` in the operator chart values, or pass `--set controlRoom.enabled=true` when installing or upgrading the chart.
+
 ## Prerequisites of Productions
 
 Performances need nothing more. A [Production](./production.md) relies on operators the chart does not install:

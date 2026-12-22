@@ -9,12 +9,14 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 /// Reconciles a <see cref="ControlRoom"/>: gives it its certificate and reports whether it is enrolled and connected. The tunnel itself is kept by
 /// <see cref="ControlRoomTunnels"/>, which opens it as soon as the certificate is there.
 /// </summary>
+/// <param name="settings">The operator's <see cref="ControlRoomSettings"/>.</param>
 /// <param name="enrollments">The <see cref="ControlRoomEnrollments"/>.</param>
 /// <param name="tunnels">The <see cref="ControlRoomTunnels"/>.</param>
 /// <param name="cluster">The <see cref="IControlRoomCluster"/>.</param>
 /// <param name="timeProvider">The <see cref="TimeProvider"/>.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
 public class ControlRoomController(
+    ControlRoomSettings settings,
     ControlRoomEnrollments enrollments,
     ControlRoomTunnels tunnels,
     IControlRoomCluster cluster,
@@ -25,7 +27,44 @@ public class ControlRoomController(
     static readonly TimeSpan _whenSettled = TimeSpan.FromMinutes(1);
 
     /// <inheritdoc/>
-    public async Task<ReconciliationResult<ControlRoom>> ReconcileAsync(ControlRoom entity, CancellationToken cancellationToken)
+    public Task<ReconciliationResult<ControlRoom>> ReconcileAsync(ControlRoom entity, CancellationToken cancellationToken) =>
+        settings.Enabled
+            ? ReconcileEnabled(entity, cancellationToken)
+            : Task.FromResult(ReconciliationResult<ControlRoom>.Success(entity));
+
+    /// <inheritdoc/>
+    public Task<ReconciliationResult<ControlRoom>> DeletedAsync(ControlRoom entity, CancellationToken cancellationToken)
+    {
+        if (settings.Enabled)
+        {
+            tunnels.Forget(entity);
+        }
+
+        return Task.FromResult(ReconciliationResult<ControlRoom>.Success(entity));
+    }
+
+    static string? Validate(ControlRoomSpec spec)
+    {
+        if (!Uri.TryCreate(spec.Endpoint, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttps)
+        {
+            return "The endpoint must be an https address.";
+        }
+
+        var unknown = spec.AllowedOperations.FirstOrDefault(_ => _ is not (Cratis.Showrunner.ControlRoom.ControlRoomOperations.Status or Cratis.Showrunner.ControlRoom.ControlRoomOperations.RestartDeployment));
+        return unknown is null ? null : $"'{unknown}' is not an operation.";
+    }
+
+    static void Set(ControlRoomStatus status, string type, bool ok, string reason, string message, DateTimeOffset now) =>
+        status.Conditions.Add(new ResourceCondition
+        {
+            Type = type,
+            Status = ok ? "True" : "False",
+            Reason = reason,
+            Message = message,
+            LastTransitionTime = now
+        });
+
+    async Task<ReconciliationResult<ControlRoom>> ReconcileEnabled(ControlRoom entity, CancellationToken cancellationToken)
     {
         try
         {
@@ -63,32 +102,4 @@ public class ControlRoomController(
             return ReconciliationResult<ControlRoom>.Failure(entity, "Reconciliation failed. See the operator log.", exception, _whileWaiting);
         }
     }
-
-    /// <inheritdoc/>
-    public Task<ReconciliationResult<ControlRoom>> DeletedAsync(ControlRoom entity, CancellationToken cancellationToken)
-    {
-        tunnels.Forget(entity);
-        return Task.FromResult(ReconciliationResult<ControlRoom>.Success(entity));
-    }
-
-    static string? Validate(ControlRoomSpec spec)
-    {
-        if (!Uri.TryCreate(spec.Endpoint, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttps)
-        {
-            return "The endpoint must be an https address.";
-        }
-
-        var unknown = spec.AllowedOperations.FirstOrDefault(_ => _ is not (Cratis.Showrunner.ControlRoom.ControlRoomOperations.Status or Cratis.Showrunner.ControlRoom.ControlRoomOperations.RestartDeployment));
-        return unknown is null ? null : $"'{unknown}' is not an operation.";
-    }
-
-    static void Set(ControlRoomStatus status, string type, bool ok, string reason, string message, DateTimeOffset now) =>
-        status.Conditions.Add(new ResourceCondition
-        {
-            Type = type,
-            Status = ok ? "True" : "False",
-            Reason = reason,
-            Message = message,
-            LastTransitionTime = now
-        });
 }

@@ -8,6 +8,9 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 /// </summary>
 internal static partial class ControlRoomLogMessages
 {
+    [LoggerMessage(LogLevel.Information, "ControlRoom reconciliation and tunnels are disabled in this operator")]
+    internal static partial void ControlRoomsDisabled(this ILogger logger);
+
     [LoggerMessage(LogLevel.Information, "The control room {Namespace}/{ControlRoom} redeemed its enrollment as {Identity}")]
     internal static partial void Redeemed(this ILogger logger, string @namespace, string controlRoom, string identity);
 

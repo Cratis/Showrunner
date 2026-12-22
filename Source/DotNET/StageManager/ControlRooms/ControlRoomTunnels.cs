@@ -17,12 +17,14 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 /// Keeps the tunnel of every control room open. The operator connects out; nothing is opened in the environment. A control room that has no
 /// certificate yet is waited for, and a tunnel that closes is opened again with a growing pause.
 /// </summary>
+/// <param name="settings">The operator's <see cref="ControlRoomSettings"/>.</param>
 /// <param name="cluster">The <see cref="IControlRoomCluster"/>.</param>
 /// <param name="enrollments">The <see cref="ControlRoomEnrollments"/>.</param>
 /// <param name="dispatcher">The <see cref="ControlRoomDispatcher"/>.</param>
 /// <param name="timeProvider">The <see cref="TimeProvider"/>.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
 public class ControlRoomTunnels(
+    ControlRoomSettings settings,
     IControlRoomCluster cluster,
     ControlRoomEnrollments enrollments,
     ControlRoomDispatcher dispatcher,
@@ -63,6 +65,12 @@ public class ControlRoomTunnels(
     /// <inheritdoc/>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (!settings.Enabled)
+        {
+            logger.ControlRoomsDisabled();
+            return;
+        }
+
         using var timer = new PeriodicTimer(_look, timeProvider);
         do
         {

@@ -57,6 +57,15 @@ binding="$(helm template stage-manager "$chart" --namespace stage-manager --show
 grep -A2 -E '^[[:space:]]*- kind: ServiceAccount$' <<<"$binding" | grep -E '^[[:space:]]*namespace: stage-manager$' >/dev/null \
   || fail "the RoleBinding does not bind the service account of the release namespace"
 
+# Control rooms are inactive by default. Only an operator opt-in sets the flag to true.
+default_operator="$(helm template stage-manager "$chart" --namespace stage-manager --show-only templates/deployment.yaml)"
+if grep -qE '^[[:space:]]*- name: ControlRoom__Enabled$' <<<"$default_operator"; then
+  fail "the ControlRoom flag is rendered although it is off"
+fi
+control_room_operator="$(helm template stage-manager "$chart" --namespace stage-manager --show-only templates/deployment.yaml --set controlRoom.enabled=true)"
+grep -A1 -E '^[[:space:]]*- name: ControlRoom__Enabled$' <<<"$control_room_operator" | grep -E '^[[:space:]]*value: "true"$' >/dev/null \
+  || fail "enabling ControlRoom does not set ControlRoom__Enabled to true"
+
 # The watchdog is off by default: nothing of the job is rendered, and the operator is told nothing about it. The operator's own Role for the CronJob is
 # rendered anyway, because turning the watchdog off must not take away the right to remove what the operator created.
 test "$(helm template stage-manager "$chart" --namespace stage-manager | grep -c -E 'component: watchdog$|Watchdog__')" = "0" \

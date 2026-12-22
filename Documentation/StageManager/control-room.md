@@ -2,6 +2,12 @@
 
 A `ControlRoom` is how an environment lets a control plane such as Cratis Direct see whether it is running and ask it to do things, without opening anything. Stage Manager connects **out** to the control plane and keeps one connection open. The control plane sends typed requests down it and Stage Manager answers them. No Service, ingress or port is created for it.
 
+## Enable ControlRoom in Stage Manager
+
+Stage Manager does not activate `ControlRoom` resources by default. On install or upgrade, existing resources stay inactive until an operator administrator opts in. Creating or editing a `ControlRoom` cannot enable it.
+
+Set `controlRoom.enabled: true` in the [operator chart values](./helm-values.md#operator) or pass `--set controlRoom.enabled=true` when you install or upgrade the chart. For an operator deployed without the chart, set `ControlRoom__Enabled=true` in its environment. The setting applies to all `ControlRoom` resources watched by this operator. While it is off, Stage Manager does not enroll, open tunnels or update ControlRoom status; previously reported status is left unchanged.
+
 ## What it needs
 
 - The address of the control plane's tunnel (`spec.endpoint`, `https` only).

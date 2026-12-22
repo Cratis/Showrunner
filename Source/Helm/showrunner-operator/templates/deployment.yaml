@@ -72,6 +72,12 @@ spec:
               value: "{{ .Values.understudy.image.repository }}:{{ .Values.understudy.image.tag | default .Chart.AppVersion }}"
             - name: Metrics__Port
               value: {{ .Values.metrics.port | quote }}
+            {{- with .Values.controlRoom }}
+            {{- if eq (.enabled | toString) "true" }}
+            - name: ControlRoom__Enabled
+              value: "true"
+            {{- end }}
+            {{- end }}
             {{- with .Values.watchdog }}
             {{- if .enabled }}
             # The watchdog the operator schedules: Watchdog__Enabled turns it on, the rest says how it runs and where its facts go.

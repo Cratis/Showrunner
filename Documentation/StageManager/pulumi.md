@@ -55,6 +55,8 @@ The outputs are `Namespace`, `OperatorImage`, `UnderstudyImage` and `WatchdogIma
 
 Helm installs a chart's CRDs once and never upgrades them. When a release changes a custom resource definition, apply the chart's `crds` folder before updating the stack (`kubectl apply -f Source/Helm/showrunner-operator/crds` from a checkout, or `helm pull oci://registry-1.docker.io/cratis/showrunner-operator --version <version> --untar` and apply its `crds`).
 
+Install and upgrade leave `ControlRoom` resources inactive by default. An operator administrator can enable [ControlRoom](./control-room.md#enable-controlroom-in-stage-manager) by setting `controlRoom.enabled` to `true` through `StageManagerOperatorArgs.Values`.
+
 ## Install the package
 
 ```shell

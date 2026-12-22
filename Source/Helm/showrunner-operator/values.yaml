@@ -14,6 +14,10 @@ understudy:
     # Overrides the tag. Leave empty to use the chart's appVersion.
     tag: ""
 
+# Opts this operator into reconciling ControlRoom resources and opening their outbound tunnels.
+controlRoom:
+  enabled: false
+
 # The watchdog. The operator schedules it as a CronJob in its own namespace and publishes what it finds as facts; nothing else creates it.
 # It checks what the cluster runs (pods, nodes, volumes, certificates, ...) and leaves a report that the operator reads. It runs a natively compiled
 # job, so a short interval costs next to nothing. It is off unless enabled.

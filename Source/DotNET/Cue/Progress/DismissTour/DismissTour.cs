@@ -37,14 +37,15 @@ public record DismissTour(TourId Tour)
     /// </summary>
     /// <param name="decision">The person and what they already recorded.</param>
     /// <param name="eventLog">The log where the tour events are recorded.</param>
+    /// <param name="context">The executing command context.</param>
     /// <returns>A task that completes when the event log has settled the append, if there is anything to record.</returns>
 #pragma warning disable ARCCHR0007 // Arc cannot enroll keyed events. An immediate keyed append makes a concurrent repeat a successful no-op.
-    public async Task Handle(TourDismissal decision, IEventLog eventLog)
+    public async Task Handle(TourDismissal decision, IEventLog eventLog, CommandContext context)
 #pragma warning restore ARCCHR0007
     {
         if (!decision.AlreadyDismissed)
         {
-            await TourEventAppender.Append(eventLog, this, decision.Viewer, Tour, new TourDismissed(Tour));
+            await TourEventAppender.Append(eventLog, context, decision.Viewer, Tour, new TourDismissed(Tour));
         }
     }
 }

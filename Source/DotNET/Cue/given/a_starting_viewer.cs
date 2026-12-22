@@ -38,7 +38,7 @@ public class a_starting_viewer : Specification
         _scenario = new();
         _scenario.Services.AddSingleton<ICurrentPrincipalAccessor>(new FixedPrincipal(Principal));
         _scenario.Services.AddSingleton(Options.Create(new CueOptions { Tours = [.. Tours] }));
-        _scenario.Services.AddTransient<ISignedInViewer, SignedInViewer>();
+        _scenario.Services.AddCue();
     }
 
     void Destroy() => _scenario.Dispose();

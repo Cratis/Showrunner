@@ -41,9 +41,10 @@ public record ReportTourPosition(TourId Tour, ChapterId Chapter, int Line)
     /// </summary>
     /// <param name="decision">The person and what they already recorded.</param>
     /// <param name="eventLog">The log where the tour events are recorded.</param>
+    /// <param name="context">The executing command context.</param>
     /// <returns>A task that completes when the event log has settled the append, if there is anything to record.</returns>
 #pragma warning disable ARCCHR0007 // Arc cannot enroll keyed events. An immediate keyed append makes a concurrent repeat a successful no-op.
-    public async Task Handle(TourPositionReport decision, IEventLog eventLog)
+    public async Task Handle(TourPositionReport decision, IEventLog eventLog, CommandContext context)
 #pragma warning restore ARCCHR0007
     {
         if (decision.Started && decision.Current == new TourPosition(Chapter, Line))
@@ -52,7 +53,7 @@ public record ReportTourPosition(TourId Tour, ChapterId Chapter, int Line)
         }
 
         var reached = new TourPositionReached(Tour, Chapter, Line);
-        await TourEventAppender.Append(eventLog, this, decision.Viewer, Tour, decision.Started
+        await TourEventAppender.Append(eventLog, context, decision.Viewer, Tour, decision.Started
             ? [reached]
             : [new TourStarted(Tour, decision.Viewer), reached]);
     }

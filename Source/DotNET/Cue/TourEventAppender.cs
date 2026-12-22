@@ -5,6 +5,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Chronicle;
 using Cratis.Chronicle.Auditing;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventSequences.Concurrency;
@@ -16,15 +17,15 @@ namespace Cratis.Showrunner.Cue;
 /// </summary>
 internal static class TourEventAppender
 {
-    internal static async Task Append(IEventLog eventLog, object command, ViewerSubject viewer, TourId tour, params object[] events)
+    internal static async Task Append(IEventLog eventLog, CommandContext command, ViewerSubject viewer, TourId tour, params object[] events)
     {
         var viewerId = ViewerId.For(viewer);
         EventSourceId source = viewerId;
         var subject = new Subject(viewerId.Value);
 
-        // Chronicle takes the correlation and identity from the current command flow. Add the sequence-specific
+        // Chronicle takes the identity from the current command flow. Add the sequence-specific
         // causation that Arc also attaches per returned event, using its public, PII-aware command properties.
-        var properties = CommandCausation.PropertiesFor(command.GetType(), command);
+        var properties = CommandCausation.PropertiesFor(command.Type, command.Command);
         properties[CommandCausation.EventSequenceIdProperty] = eventLog.Id;
         var causation = new Causation(DateTimeOffset.Now, CommandCausation.Type, properties);
         var batch = events.Select(@event => new EventForEventSourceId(source, @event, causation)
@@ -36,7 +37,7 @@ internal static class TourEventAppender
         });
 
         // The key settles races. An application concurrency strategy must not impose a competing tail check.
-        var result = await eventLog.AppendMany(batch, concurrencyScopes: new Dictionary<EventSourceId, ConcurrencyScope>
+        var result = await eventLog.AppendMany(batch, correlationId: command.CorrelationId, concurrencyScopes: new Dictionary<EventSourceId, ConcurrencyScope>
         {
             [source] = ConcurrencyScope.None
         });

@@ -44,6 +44,14 @@ A person dismissed the offer to start a tour. A dismissal counts once: dismissin
 
 The position, finish and dismissal events use the same event source and compliance subject as `TourStarted`. They carry no personal data in the payload.
 
+## Upgrading Cue
+
+From this version on, Cue records at most one `TourStarted`, one `TourFinished`, and one `TourDismissed` per person and tour. When two requests try to record the same milestone, both succeed and only one records that event. Earlier events without keys still count. Existing duplicates remain, and an older Cue version running alongside this one during an upgrade can still add duplicates.
+
+The event store server must run Chronicle 19.91.0 or later, which supports keyed appends. Cue does not fall back to unkeyed writes. If Chronicle reports that a keyed event was already appended before erasure, Cue treats that outcome as success without writing the event again.
+
+Cue saves these events immediately, including positions. If an application runs a Cue command inside another command that later fails, the Cue events are not rolled back. An outer command with read protection `On` refuses these immediate appends.
+
 ## Reading it
 
 `StartedTours` is the person's history: one read model per person, with the tours in the order they first started them. It is built from `TourStarted` and nothing else, and counts a tour once however often it was started.

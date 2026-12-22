@@ -124,16 +124,27 @@ internal sealed class VaultCaBundle : IDisposable
 
     static void EnsureCertificatePem(ReadOnlySpan<char> pem)
     {
-        // ImportFromPem ignores text it does not recognize. Refuse a malformed block even when another block is valid.
-        pem = pem.Trim();
-        while (!pem.IsEmpty)
+        // ImportFromPem ignores what it does not recognize. Comments around the certificates are fine, but a malformed
+        // block, or one that is not a certificate, is refused even when another block is valid.
+        while (PemEncoding.TryFind(pem, out var fields))
         {
-            if (!PemEncoding.TryFind(pem, out var fields) || fields.Location.Start.Value != 0 || pem[fields.Label] is not "CERTIFICATE")
+            EnsureOnlyComments(pem[..fields.Location.Start]);
+            if (pem[fields.Label] is not "CERTIFICATE")
             {
                 throw new InvalidVaultCaBundle("The Vault CA bundle is not a bundle of PEM certificates.");
             }
 
-            pem = pem[fields.Location.End..].TrimStart();
+            pem = pem[fields.Location.End..];
+        }
+
+        EnsureOnlyComments(pem);
+    }
+
+    static void EnsureOnlyComments(ReadOnlySpan<char> text)
+    {
+        if (text.Contains("-----", StringComparison.Ordinal))
+        {
+            throw new InvalidVaultCaBundle("The Vault CA bundle is not a bundle of PEM certificates.");
         }
     }
 }

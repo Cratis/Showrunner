@@ -82,10 +82,12 @@ public sealed class VaultHttpKeyReader : IVaultKeyReader, IDisposable
 
     static HttpClient ClientWithBundle(VaultCaBundle bundle)
     {
+#pragma warning disable CA2000 // The HttpClient owns the handler and disposes it.
         var handler = new SocketsHttpHandler
         {
             SslOptions = new() { RemoteCertificateValidationCallback = (_, certificate, chain, errors) => bundle.Trusts(certificate, chain, errors) }
         };
+#pragma warning restore CA2000
         return new(handler, disposeHandler: true);
     }
 

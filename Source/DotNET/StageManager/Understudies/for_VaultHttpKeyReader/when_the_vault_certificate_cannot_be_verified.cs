@@ -28,9 +28,10 @@ public class when_the_vault_certificate_cannot_be_verified : Specification
         var served = vault.ServeAsync(deadline.Token);
         using var reader = VaultHttpKeyReader.Connect(vault.Address, "test-token", bundle);
 
-        var failure = await Assert.ThrowsAsync<VaultNotTrusted>(() => reader.TakeSnapshotAsync(deadline.Token));
+        var failure = await Catch.Exception(async () => await reader.TakeSnapshotAsync(deadline.Token));
 
         (await served).ShouldEqual(0);
+        failure.ShouldBeOfExactType<VaultNotTrusted>();
         failure.InnerException.ShouldBeOfExactType<HttpRequestException>();
         if (reason is not null)
         {

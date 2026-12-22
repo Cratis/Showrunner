@@ -96,7 +96,7 @@ An Understudy that reports to the operator through a Chronicle can set `keys.cer
 
 ### Trust a private CA for Vault
 
-When Vault uses HTTPS with a private CA, set `keys.vaultCaBundle` to give the keys CronJob and Vault snapshot Job additional trusted CA certificates. System trust still applies, and the Vault certificate must always match the hostname. The bundle must include the self-signed root; it can also include intermediates.
+When Vault uses HTTPS with a private CA, set `keys.vaultCaBundle` to give the keys CronJob and Vault snapshot Job additional trusted CA certificates. System trust still applies, and the Vault certificate must always match the hostname. The bundle must include the self-signed root; it can also include intermediates and comments, but no private keys.
 
 Add this to the Understudy's existing `spec.keys` settings:
 

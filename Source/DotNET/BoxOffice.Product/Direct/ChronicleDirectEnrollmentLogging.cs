@@ -10,7 +10,10 @@ internal static partial class ChronicleDirectEnrollmentLogging
     [LoggerMessage(LogLevel.Warning, "The Chronicle kernel could not be told to dial Cratis Direct ({ExceptionType}); it connects only when it is configured with Federation:Dial")]
     internal static partial void KernelCouldNotBeToldToDial(this ILogger<ChronicleDirectEnrollment> logger, string exceptionType);
 
-    [LoggerMessage(LogLevel.Information, "The Chronicle kernel is enrolled already; the enrollment code was not used")]
+    [LoggerMessage(LogLevel.Information, "The Chronicle kernel did not take the pasted code as a replacement ({ExceptionType}); it keeps the enrollment it holds")]
+    internal static partial void ReplacementNotAccepted(this ILogger<ChronicleDirectEnrollment> logger, string exceptionType);
+
+    [LoggerMessage(LogLevel.Information, "The Chronicle kernel is enrolled already; going on with the enrollment it holds")]
     internal static partial void AlreadyEnrolled(this ILogger<ChronicleDirectEnrollment> logger);
 
     [LoggerMessage(LogLevel.Warning, "The endpoint the enrollment code carries cannot be read, so it cannot be checked against the pinned host or the typed endpoint")]

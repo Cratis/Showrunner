@@ -72,8 +72,26 @@ public class ChronicleDirectEnrollment(
         var status = await TryGetStatus(cancellationToken);
         if (status is { Enrolled: true, Expired: false, Denied: false })
         {
-            // The kernel is enrolled already, perhaps from a code file or an earlier attempt: report it as redeemed so
-            // the link can go on to connect, and leave the code unspent.
+            // The kernel holds credentials, but only the authority knows whether it still honours them: after the enrollment was revoked
+            // and a new one made, the kernel still reports itself enrolled until it next dials. A code a person pastes is a deliberate
+            // replacement, so it is tried first. When it is not accepted (a code that was spent already, by a code file or an earlier
+            // attempt) the kernel is left as it was and goes on with what it holds.
+            if (EndpointAllowedBeforeRedeeming(request))
+            {
+                try
+                {
+                    return await RedeemCode(request, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    logger.ReplacementNotAccepted(exception.GetType().Name);
+                }
+            }
+
             logger.AlreadyEnrolled();
             if (!OnAllowedHost(request, status.Endpoint))
             {
@@ -91,17 +109,7 @@ public class ChronicleDirectEnrollment(
 
         try
         {
-            var redemption = await client.Federation.Redeem(request.Code, cancellationToken);
-            if (!OnAllowedHost(request, redemption.Endpoint))
-            {
-                // Only reachable when the kernel could not tell the code's endpoint beforehand; the kernel is
-                // enrolled by now, and the next attempt meets the same check through its status.
-                logger.EndpointNotAllowedAfterRedeeming();
-                return new(DirectRedemption.EndpointNotAllowed);
-            }
-
-            await TellTheKernelToDial(cancellationToken);
-            return new(DirectRedemption.Redeemed, redemption.Endpoint);
+            return await RedeemCode(request, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -207,6 +215,21 @@ public class ChronicleDirectEnrollment(
         // therefore only confirm it, never replace it.
         return OnAllowedHost(request, carried.ToString()) &&
             (typed is null || (Uri.TryCreate(typed, UriKind.Absolute, out var typedUri) && typedUri.Authority.Equals(carried.Authority, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    async Task<DirectRedemptionResult> RedeemCode(DirectEnrollmentRequest request, CancellationToken cancellationToken)
+    {
+        var redemption = await client.Federation.Redeem(request.Code, cancellationToken);
+        if (!OnAllowedHost(request, redemption.Endpoint))
+        {
+            // Only reachable when the kernel could not tell the code's endpoint beforehand; the kernel is
+            // enrolled by now, and the next attempt meets the same check through its status.
+            logger.EndpointNotAllowedAfterRedeeming();
+            return new(DirectRedemption.EndpointNotAllowed);
+        }
+
+        await TellTheKernelToDial(cancellationToken);
+        return new(DirectRedemption.Redeemed, redemption.Endpoint);
     }
 
     async Task<DirectLinkHealth> VerifyLink(bool afterRedeeming, CancellationToken cancellationToken)

@@ -91,18 +91,34 @@ public static class ControlRoomEnrollmentEndpoints
     static async Task<T?> Read<T>(HttpContext http)
         where T : class
     {
-        if (http.Request.ContentLength is null or > MaximumBytes)
+        // The length is often unknown: the enrollment client streams its JSON over HTTP/2 without a Content-Length.
+        if (!http.Request.HasJsonContentType() || http.Request.ContentLength > MaximumBytes)
         {
             return null;
         }
 
+        var buffer = new byte[MaximumBytes + 1];
+        var read = await http.Request.Body.ReadAtLeastAsync(buffer, buffer.Length, false, http.RequestAborted);
+        if (read > MaximumBytes)
+        {
+            return null;
+        }
+
+        // Read the way the framework reads JSON, so the charset of the request is honored.
+        var original = http.Request.Body;
+        await using var body = new MemoryStream(buffer, 0, read, false);
+        http.Request.Body = body;
         try
         {
             return await http.Request.ReadFromJsonAsync<T>(JsonSerializerOptions.Web, http.RequestAborted);
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             return null;
+        }
+        finally
+        {
+            http.Request.Body = original;
         }
     }
 

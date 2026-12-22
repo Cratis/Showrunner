@@ -29,7 +29,7 @@ public class ControlRoomEnrollmentAuthority(IControlRoomAuthority authority, ICo
     public async Task<ControlRoomIssuance> Redeem(string enrollmentId, string secret, byte[] certificateRequest, CancellationToken cancellationToken)
     {
         // The request is checked before the code is spent, so a bad request does not burn it.
-        if (ControlRoomCertificateAuthority.RequestKey(certificateRequest) is null)
+        if (!ControlRoomCertificateAuthority.CanIssue(authority.GetAuthority(), certificateRequest, timeProvider.GetUtcNow()))
         {
             return ControlRoomIssuance.Refused(2);
         }
@@ -61,7 +61,7 @@ public class ControlRoomEnrollmentAuthority(IControlRoomAuthority authority, ICo
             return ControlRoomIssuance.Refused(1);
         }
 
-        return ControlRoomCertificateAuthority.RequestKey(certificateRequest) is null ? ControlRoomIssuance.Refused(2) : await Issue(certificateRequest, identity, cancellationToken);
+        return ControlRoomCertificateAuthority.CanIssue(root, certificateRequest, timeProvider.GetUtcNow()) ? await Issue(certificateRequest, identity, cancellationToken) : ControlRoomIssuance.Refused(2);
     }
 
     async Task<ControlRoomIssuance> Issue(byte[] certificateRequest, string identity, CancellationToken cancellationToken)
@@ -75,7 +75,15 @@ public class ControlRoomEnrollmentAuthority(IControlRoomAuthority authority, ICo
             notAfter = authorityExpires;
         }
 
-        using var certificate = ControlRoomCertificateAuthority.IssueClient(root, certificateRequest, identity, now - _clockSkew, notAfter);
+        // A certificate cannot start before the authority that signs it.
+        var notBefore = now - _clockSkew;
+        var authorityStarts = new DateTimeOffset(root.NotBefore);
+        if (notBefore < authorityStarts)
+        {
+            notBefore = authorityStarts;
+        }
+
+        using var certificate = ControlRoomCertificateAuthority.IssueClient(root, certificateRequest, identity, notBefore, notAfter);
 
         // Recorded before it is handed out.
         await enrollments.Issued(identity, certificate.SerialNumber, new DateTimeOffset(certificate.NotAfter), cancellationToken);

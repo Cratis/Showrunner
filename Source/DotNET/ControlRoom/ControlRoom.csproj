@@ -10,4 +10,9 @@
     <ItemGroup>
         <PackageReference Include="protobuf-net.Grpc" />
     </ItemGroup>
+
+    <!-- The specs of the host run the enrollment client against its endpoints. -->
+    <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+        <InternalsVisibleTo Include="Cratis.Showrunner.ControlRoom.Host" />
+    </ItemGroup>
 </Project>

@@ -212,6 +212,10 @@ With a cloud key service or a transit Vault, Vault is initialized with a recover
 
 Use the optional AWS `endpoint` for emulators and private endpoints. It must be an absolute HTTP or HTTPS URL with a host and no user info, query or fragment. Vault sends its seal key to this address to be encrypted, so use HTTPS for anything but a local emulator.
 
+When `endpoint` or `transit.address` uses plain HTTP, the condition `VaultUnsealOverTls` is false with the reason `PlainHttp`. It is a warning: the Production still runs, and the message names the field but not the address. The condition is left out when the spec names no such address.
+
+Anyone who can edit a Production decides where Vault sends its seal requests, and Stage Manager does not restrict the address. To restrict it, use an admission policy on Productions and a NetworkPolicy that limits egress from the Vault pods.
+
 Adding, changing or removing `endpoint` restarts the Vault nodes one at a time. Before you change it, check that the cluster can reach the new address and that it serves the same KMS key. If it does not, the restarted node stays sealed and the rollout stops there; a Vault with a single node is then unavailable. Stage Manager reports `VaultReady` as false but does not roll the change back. To recover, restore the previous `endpoint`, and delete the sealed pod if Kubernetes does not replace it.
 
 Restart tests check that managed Vault comes back unsealed with AWS KMS through LocalStack and with a transit Vault. Azure Key Vault and Google Cloud KMS have not been tested against the real services. Test a restart before relying on either.
@@ -347,7 +351,7 @@ The keystore password, the administrator password and the client secrets reach C
 | `chronicleAddress` | The `chronicle+srv://` address of Chronicle |
 | `connectionSecretName` | The connection Secret, once the certificate authority is issued |
 | `database`, `graph`, `vault` | The database kind and mode, the graph mode and edition, and the vault mode and tier, the Production runs with |
-| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `ConnectionAvailable`, `ChronicleReady` and `OperatorClientReady` |
+| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `VaultUnsealOverTls` when a managed Vault unseals through an address in the spec, `ConnectionAvailable`, `ChronicleReady` and `OperatorClientReady` |
 
 A Production is never half configured. An invalid spec, a missing Secret, a missing operator or a refused change makes it `Blocked`, and nothing is applied until it is resolved.
 

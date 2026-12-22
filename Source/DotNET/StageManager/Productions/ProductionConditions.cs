@@ -39,6 +39,12 @@ public static class ProductionConditions
     public const string VaultReady = "VaultReady";
 
     /// <summary>
+    /// A managed Vault reaches the address it unseals through over HTTPS. A warning: false does not hold the Production back.
+    /// Only reported when the spec names such an address.
+    /// </summary>
+    public const string VaultUnsealOverTls = "VaultUnsealOverTls";
+
+    /// <summary>
     /// What federation needs, such as the enrollment code, is in hand.
     /// </summary>
     public const string FederationConfigured = "FederationConfigured";

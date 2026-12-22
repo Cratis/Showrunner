@@ -7,9 +7,9 @@ using System.Text;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Chronicle;
 using Cratis.Chronicle.Auditing;
+using Cratis.Chronicle.Events.Constraints;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventSequences.Concurrency;
-using Cratis.Chronicle.Events.Constraints;
 
 namespace Cratis.Showrunner.Cue;
 
@@ -82,10 +82,14 @@ internal static class TourEventAppender
         }
     }
 
-    // AppendError can also carry free text from Chronicle. Only known codes are safe to copy to the command exception.
+    /// <summary>
+    /// Gets the code of an error, or Unknown for anything else, because an <see cref="AppendError"/> can also carry free
+    /// text from Chronicle that must not end up in an exception.
+    /// </summary>
+    /// <param name="value">The value of the error.</param>
+    /// <returns>The code.</returns>
     static string SafeErrorCode(string value) => value switch
     {
-        nameof(AppendError.EventSourceIsBeingMerged) or
         nameof(AppendError.AppendOutcomeUnknown) or
         nameof(AppendError.SchedulesDelivering) or
         nameof(AppendError.SchedulesRefused) or

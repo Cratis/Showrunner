@@ -11,6 +11,10 @@ namespace Cratis.Showrunner.ControlRoom;
 /// Signs and checks <see cref="ControlRoomGrant"/>s. The control plane signs with the key of its tunnel certificate; an environment checks with the
 /// certificate it validated against the control plane's authority when it opened the tunnel, so nothing else has to be configured.
 /// </summary>
+/// <remarks>
+/// Checking a grant keeps no state: the same grant passes again until it expires. Whoever runs the request must also refuse a request id it has
+/// already run, as Stage Manager does, so that a grant runs its request only once.
+/// </remarks>
 public static class ControlRoomGrants
 {
     /// <summary>

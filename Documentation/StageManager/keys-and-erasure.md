@@ -22,6 +22,7 @@ Set `keys` on an Understudy of a Production with a Vault, and a second CronJob b
 - For each event store and namespace, it reads the keys from the Vault, under `secret/<event store>/<namespace>` and `secret/k1/<event store>/<namespace>`, the layout older Chronicle versions wrote and the one Chronicle writes now.
 - It encrypts the result as CMS to the customer's public certificate, and stores only the encrypted file, `Keys.cms`, with a [manifest](./backup-catalog.md) of type `Keys`. The plain text is not stored.
 - The Vault token is read from `keys.vaultTokenSecret`, under the key `token` unless the Secret reference names another. For the relevant paths in the `secret` KV v2 mount, it needs `list` under `secret/metadata/` and `read` under `secret/data/`.
+- For an HTTPS Vault with a private CA, [give the backup jobs the Vault CA bundle](./understudy.md#trust-a-private-ca-for-vault).
 
 ### The certificate
 

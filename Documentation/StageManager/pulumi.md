@@ -480,7 +480,7 @@ The component creates these Secrets, with the keys the operator reads:
 | `<name>-key-backup-credentials` | the same | `Keys.Storage` credentials |
 | `<name>-key-backup-certificate` | `certificate.pem` | `Keys.Certificate` |
 
-Pass only the public certificate in `Keys.Certificate`: keep its private key out of the cluster, with whoever may restore the Vault keys. Name existing Secrets with `CredentialsSecretName` on the storage and `CertificateSecretName` on the keys instead of giving values. `Keys.VaultTokenSecret` always names an existing Secret, such as the token Secret a `Production` writes for its external Vault.
+Pass only the public certificate in `Keys.Certificate`: keep its private key out of the cluster, with whoever may restore the Vault keys. Name existing Secrets with `CredentialsSecretName` on the storage and `CertificateSecretName` on the keys instead of giving values. `Keys.VaultTokenSecret` always names an existing Secret, such as the token Secret a `Production` writes for its external Vault. `Keys.VaultCaBundle` optionally [names an existing Secret or ConfigMap](./understudy.md#trust-a-private-ca-for-vault) holding the CA bundle for an HTTPS Vault; the component does not create it.
 
 `Provider` on `UnderstudyStorageArgs` is `S3` by default, or `AzureBlob` or `Volume`. Use `AccountName` and `AccountKey` for Azure Blob.
 

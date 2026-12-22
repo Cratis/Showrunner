@@ -16,6 +16,8 @@ public class FakeUnderstudyCluster : IUnderstudyCluster
 
     public Dictionary<string, string> SecretValues { get; } = new(StringComparer.Ordinal);
 
+    public Dictionary<string, string> ConfigMapValues { get; } = new(StringComparer.Ordinal);
+
     public List<IKubernetesObject<V1ObjectMeta>> Applied { get; } = [];
 
     public List<IKubernetesObject<V1ObjectMeta>> Created { get; } = [];
@@ -34,6 +36,9 @@ public class FakeUnderstudyCluster : IUnderstudyCluster
 
     public Task<string?> GetSecretValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken) =>
         Task.FromResult(SecretValues.GetValueOrDefault($"{@namespace}/{name}/{key}"));
+
+    public Task<string?> GetConfigMapValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken) =>
+        Task.FromResult(ConfigMapValues.GetValueOrDefault($"{@namespace}/{name}/{key}"));
 
     public Task ApplyAsync<TResource>(TResource desired, CancellationToken cancellationToken)
         where TResource : IKubernetesObject<V1ObjectMeta>

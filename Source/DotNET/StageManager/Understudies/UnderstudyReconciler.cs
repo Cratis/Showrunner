@@ -327,6 +327,11 @@ public class UnderstudyReconciler(
             return false;
         }
 
+        if (keys.VaultCaBundle is { } bundle && !await CheckVaultCaBundleAsync(@namespace, bundle, status, cancellationToken))
+        {
+            return false;
+        }
+
         var settings = await SettingsAsync(@namespace, keys.Storage, cancellationToken);
         if (settings.Missing is not null)
         {
@@ -355,6 +360,33 @@ public class UnderstudyReconciler(
         finally
         {
             (storage as IDisposable)?.Dispose();
+        }
+    }
+
+    async Task<bool> CheckVaultCaBundleAsync(string @namespace, UnderstudyVaultCaBundle bundle, UnderstudyStatusBuilder status, CancellationToken cancellationToken)
+    {
+        var isSecret = !string.IsNullOrWhiteSpace(bundle.SecretName);
+        var name = isSecret ? bundle.SecretName : bundle.ConfigMapName;
+        var key = bundle.KeyOrDefault();
+        var pem = isSecret
+            ? await cluster.GetSecretValueAsync(@namespace, name, key, cancellationToken)
+            : await cluster.GetConfigMapValueAsync(@namespace, name, key, cancellationToken);
+        if (pem is null)
+        {
+            var source = isSecret ? "Secret" : "ConfigMap";
+            status.Set(UnderstudyConditions.KeyBackupsReady, false, "VaultCaBundleNotFound", $"The Vault CA bundle requires the {source} '{name}' with key '{key}'.");
+            return false;
+        }
+
+        try
+        {
+            using var parsed = VaultCaBundle.FromPem(pem);
+            return true;
+        }
+        catch (InvalidVaultCaBundle exception)
+        {
+            status.Set(UnderstudyConditions.KeyBackupsReady, false, "VaultCaBundleInvalid", exception.Message);
+            return false;
         }
     }
 

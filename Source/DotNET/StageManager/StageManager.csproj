@@ -25,6 +25,8 @@
         <PackageReference Include="MongoDB.Driver" />
         <PackageReference Include="Cratis.Chronicle" />
         <PackageReference Include="Grpc.Net.Client" />
+        <!-- Lifts the vulnerable version KubernetesClient pulls in (see Directory.Packages.props). -->
+        <PackageReference Include="YamlDotNet" />
     </ItemGroup>
 
     <ItemGroup>

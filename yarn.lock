@@ -350,6 +350,41 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@cratis/showrunner.controlroom.react@workspace:Source/JavaScript/ControlRoom.React":
+  version: 0.0.0-use.local
+  resolution: "@cratis/showrunner.controlroom.react@workspace:Source/JavaScript/ControlRoom.React"
+  dependencies:
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
+    "@cratis/components": "npm:4.63.2"
+    "@cratis/fundamentals": "npm:7.34.4"
+    "@cratis/showrunner.controlroom": "npm:1.0.0"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
+    reflect-metadata: "npm:0.2.2"
+  peerDependencies:
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
+    "@cratis/components": ^4.63.2
+    "@cratis/fundamentals": ^7.34.4
+    react: ^19.0.0
+  languageName: unknown
+  linkType: soft
+
+"@cratis/showrunner.controlroom@npm:1.0.0, @cratis/showrunner.controlroom@workspace:Source/JavaScript/ControlRoom":
+  version: 0.0.0-use.local
+  resolution: "@cratis/showrunner.controlroom@workspace:Source/JavaScript/ControlRoom"
+  dependencies:
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
+    "@cratis/fundamentals": "npm:7.34.4"
+  peerDependencies:
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
+    "@cratis/fundamentals": ^7.34.4
+  languageName: unknown
+  linkType: soft
+
 "@cratis/showrunner.cue.react@workspace:Source/JavaScript/Cue.React":
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.cue.react@workspace:Source/JavaScript/Cue.React"

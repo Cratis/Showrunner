@@ -28,6 +28,18 @@ public class ControlRoomSessions(IControlRoomAuthority authority, TimeProvider t
     public ControlRoomSessionInfo? Get(string environment) => _sessions.TryGetValue(environment, out var session) ? session.Info : null;
 
     /// <inheritdoc/>
+    public bool Disconnect(string environment)
+    {
+        if (!_sessions.TryGetValue(environment, out var session))
+        {
+            return false;
+        }
+
+        Close(session);
+        return true;
+    }
+
+    /// <inheritdoc/>
     public async Task<ControlRoomAnswer> Send(string environment, ControlRoomRequest request, CancellationToken cancellationToken)
     {
         if (!_sessions.TryGetValue(environment, out var session))

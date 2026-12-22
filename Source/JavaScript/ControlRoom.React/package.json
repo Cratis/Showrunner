@@ -1,0 +1,85 @@
+{
+    "type": "module",
+    "name": "@cratis/showrunner.controlroom.react",
+    "version": "1.0.0",
+    "description": "React components for the Showrunner control room: the environments a control plane operates, their enrollment, liveness and restart, built on Cratis Arc and Cratis Components and themable through its tokens.",
+    "keywords": [
+        "cratis",
+        "showrunner",
+        "controlroom",
+        "tunnel",
+        "arc",
+        "react",
+        "components"
+    ],
+    "homepage": "https://github.com/Cratis/Showrunner",
+    "author": "Cratis",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Cratis/Showrunner.git"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "files": [
+        "dist",
+        "styles.css",
+        "**/*.ts",
+        "**/*.tsx",
+        "!**/for_*/**",
+        "!**/given/**",
+        "!**/*.tsbuildinfo"
+    ],
+    "main": "dist/cjs/index.js",
+    "module": "dist/esm/index.js",
+    "types": "dist/esm/index.d.ts",
+    "exports": {
+        "./package.json": "./package.json",
+        ".": {
+            "import": {
+                "types": "./dist/esm/index.d.ts",
+                "default": "./dist/esm/index.js"
+            },
+            "require": {
+                "types": "./dist/cjs/index.d.ts",
+                "default": "./dist/cjs/index.js"
+            }
+        },
+        "./styles": "./styles.css"
+    },
+    "scripts": {
+        "prepare": "yarn g:build",
+        "clean": "yarn g:clean",
+        "compile": "yarn g:compile",
+        "build": "yarn g:build",
+        "lint": "yarn g:lint",
+        "lint:ci": "yarn g:lint:ci",
+        "test": "yarn g:test",
+        "test:watch": "yarn g:test:watch",
+        "ci": "yarn g:ci",
+        "up": "yarn g:up"
+    },
+    "dependencies": {
+        "@cratis/showrunner.controlroom": "1.0.0"
+    },
+    "devDependencies": {
+        "@cratis/arc": "25.18.0",
+        "@cratis/arc.react": "25.18.0",
+        "@cratis/components": "4.63.2",
+        "@cratis/fundamentals": "7.34.4",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "reflect-metadata": "0.2.2"
+    },
+    "peerDependencies": {
+        "@cratis/arc": "^24.8.0 || ^25.0.0",
+        "@cratis/arc.react": "^24.8.0 || ^25.0.0",
+        "@cratis/components": "^4.63.2",
+        "@cratis/fundamentals": "^7.34.4",
+        "react": "^19.0.0"
+    },
+    "sideEffects": [
+        "*.css"
+    ]
+}

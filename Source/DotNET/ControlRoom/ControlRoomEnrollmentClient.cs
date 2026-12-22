@@ -17,7 +17,8 @@ namespace Cratis.Showrunner.ControlRoom;
 /// </summary>
 /// <remarks>
 /// An authority answers a retry of an issuance only for the same key. The key of an attempt is therefore kept in memory until the authority issues or
-/// refuses, for at most seven days, so a lost answer is recovered by calling the same instance again. A process that restarts before then loses the key.
+/// refuses, so a lost answer is recovered by calling the same instance again within seven days. A process that restarts before then loses the key, and
+/// so does an attempt when 256 newer ones are waiting. An older key is overwritten the next time the instance is used.
 /// An answer that is not the authority's own, such as one from a proxy, is no answer.
 /// </remarks>
 /// <param name="timeProvider">The <see cref="TimeProvider"/>.</param>
@@ -249,7 +250,7 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
             }
 
             // Only the authority's own refusal ends the attempt. Anything else may hide a certificate that was issued, so the key is kept.
-            if (issuance is not null && Refused(response.StatusCode, issuance.Outcome))
+            if (issuance is { Certificate: not null, Authority: not null, Identity: not null, Serial: not null, Endpoint: not null } && Refused(response.StatusCode, issuance.Outcome))
             {
                 refused();
             }

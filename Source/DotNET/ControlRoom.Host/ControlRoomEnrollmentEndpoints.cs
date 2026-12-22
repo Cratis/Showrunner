@@ -105,6 +105,7 @@ public static class ControlRoomEnrollmentEndpoints
         }
 
         // Read the way the framework reads JSON, so the charset of the request is honored.
+        var original = http.Request.Body;
         await using var body = new MemoryStream(buffer, 0, read, false);
         http.Request.Body = body;
         try
@@ -114,6 +115,10 @@ public static class ControlRoomEnrollmentEndpoints
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             return null;
+        }
+        finally
+        {
+            http.Request.Body = original;
         }
     }
 

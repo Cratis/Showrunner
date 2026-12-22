@@ -104,7 +104,7 @@ public static class ControlRoomCertificateAuthority
     }
 
     /// <summary>
-    /// Checks whether an authority can issue a certificate for a request: the authority is valid, the request is valid, its key is strong enough and
+    /// Checks whether an authority can issue a certificate for a request: the authority is valid and has its private key, the request is valid, its key is strong enough and
     /// both keys are ECDSA, which is what the authority signs with.
     /// </summary>
     /// <param name="authority">The authority certificate.</param>
@@ -113,7 +113,7 @@ public static class ControlRoomCertificateAuthority
     /// <returns>True when the authority can issue a certificate for the request.</returns>
     internal static bool CanIssue(X509Certificate2 authority, byte[] certificateRequest, DateTimeOffset now)
     {
-        if (now < new DateTimeOffset(authority.NotBefore) || now >= new DateTimeOffset(authority.NotAfter))
+        if (!authority.HasPrivateKey || now < new DateTimeOffset(authority.NotBefore) || now >= new DateTimeOffset(authority.NotAfter))
         {
             return false;
         }

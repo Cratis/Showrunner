@@ -7,7 +7,8 @@ namespace Cratis.Showrunner.ControlRoom;
 
 /// <summary>
 /// Keeps the keys of issuances an authority has not answered yet, in memory only, so that asking again uses the same key. A key is forgotten once the
-/// authority has answered, after <see cref="Lifetime"/>, or when <see cref="Capacity"/> newer ones are waiting, and is then overwritten.
+/// authority has answered, on the first use after <see cref="Lifetime"/>, or when <see cref="Capacity"/> newer ones are waiting, and is then overwritten.
+/// The oldest makes room rather than the newest being refused, so attempts nobody finishes cannot stop new ones.
 /// </summary>
 sealed class ControlRoomPendingKeys
 {

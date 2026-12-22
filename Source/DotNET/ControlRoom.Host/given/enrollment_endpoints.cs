@@ -25,6 +25,9 @@ public class enrollment_endpoints : an_enrollment_authority
     protected Uri _address;
     protected ControlRoomEnrollmentClient _client;
     protected ControlRoomEnrollmentCode _code;
+
+    /// <summary>Completes when the last request has passed the endpoint, with whether the request still has the body it came with.</summary>
+    protected TaskCompletionSource<bool> _bodyAfterLastRequest;
     X509Certificate2? _presented;
 
     protected async Task<HttpResponseMessage> Post(string route, HttpContent content)
@@ -47,10 +50,14 @@ public class enrollment_endpoints : an_enrollment_authority
         builder.Services.AddSingleton(_enrollment);
         builder.Services.AddSingleton(_authority);
         _application = builder.Build();
-        _application.Use((context, next) =>
+        _application.Use(async (context, next) =>
         {
+            var after = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _bodyAfterLastRequest = after;
+            var body = context.Request.Body;
             context.Connection.ClientCertificate = _presented;
-            return next(context);
+            await next(context);
+            after.SetResult(ReferenceEquals(body, context.Request.Body));
         });
         _application.MapControlRoomEnrollment();
         await _application.StartAsync();

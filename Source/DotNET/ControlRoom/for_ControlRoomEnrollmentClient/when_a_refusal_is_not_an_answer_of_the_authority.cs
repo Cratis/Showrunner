@@ -9,18 +9,28 @@ namespace Cratis.Showrunner.ControlRoom.for_ControlRoomEnrollmentClient;
 
 public class when_a_refusal_is_not_an_answer_of_the_authority : an_enrollment_authority
 {
-    [Theory]
-    [InlineData(HttpStatusCode.Forbidden, "")]
-    [InlineData(HttpStatusCode.Forbidden, "<html>Forbidden</html>")]
-    [InlineData(HttpStatusCode.BadRequest, "{}")]
-    [InlineData(HttpStatusCode.BadRequest, "{\"outcome\":\"Rejected\"}")]
-    async Task should_keep_the_key(HttpStatusCode status, string body)
-    {
-        _answer = _ => new(status) { Content = new StringContent(body) };
-        await _client.Redeem(_code, CancellationToken.None);
-        await _client.Redeem(_code, CancellationToken.None);
+    bool _keptAfterNoBody;
+    bool _keptAfterHtml;
+    bool _keptAfterNoOutcome;
+    bool _keptAfterAnotherOutcome;
+    bool _keptAfterOnlyAnOutcome;
 
-        _requestedKeys[1].ShouldEqual(_requestedKeys[0]);
+    async Task Because()
+    {
+        _keptAfterNoBody = await KeepsKeyAfter("no body", HttpStatusCode.Forbidden, string.Empty);
+        _keptAfterHtml = await KeepsKeyAfter("html", HttpStatusCode.Forbidden, "<html>Forbidden</html>");
+        _keptAfterNoOutcome = await KeepsKeyAfter("no outcome", HttpStatusCode.BadRequest, "{}");
+        _keptAfterAnotherOutcome = (await RedeemTwice("another outcome", () => Refusal(HttpStatusCode.BadRequest, "\"Rejected\""))).SameKey;
+        _keptAfterOnlyAnOutcome = await KeepsKeyAfter("only an outcome", HttpStatusCode.Forbidden, "{\"outcome\":\"Rejected\"}");
     }
+
+    [Fact] void should_keep_the_key_when_there_is_no_body() => _keptAfterNoBody.ShouldBeTrue();
+    [Fact] void should_keep_the_key_when_the_body_is_html() => _keptAfterHtml.ShouldBeTrue();
+    [Fact] void should_keep_the_key_when_there_is_no_outcome() => _keptAfterNoOutcome.ShouldBeTrue();
+    [Fact] void should_keep_the_key_when_the_outcome_does_not_match_the_status() => _keptAfterAnotherOutcome.ShouldBeTrue();
+    [Fact] void should_keep_the_key_when_there_is_only_an_outcome() => _keptAfterOnlyAnOutcome.ShouldBeTrue();
+
+    async Task<bool> KeepsKeyAfter(string enrollmentId, HttpStatusCode status, string body) =>
+        (await RedeemTwice(enrollmentId, () => new(status) { Content = new StringContent(body) })).SameKey;
 }
 #endif

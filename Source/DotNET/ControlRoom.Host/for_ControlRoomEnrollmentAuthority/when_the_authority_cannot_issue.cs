@@ -13,6 +13,7 @@ public class when_the_authority_cannot_issue : an_enrollment_authority
     ControlRoomIssuance _expired;
     ControlRoomIssuance _notYetValid;
     ControlRoomIssuance _rsa;
+    ControlRoomIssuance _withoutKey;
 
     async Task Because()
     {
@@ -20,6 +21,9 @@ public class when_the_authority_cannot_issue : an_enrollment_authority
         _expired = await RedeemFrom(expired, Request());
         using var notYetValid = ControlRoomCertificateAuthority.CreateAuthority("not yet valid", _now.AddDays(1), _now.AddDays(2));
         _notYetValid = await RedeemFrom(notYetValid, Request());
+
+        using var withoutKey = X509CertificateLoader.LoadCertificate(_root.RawData);
+        _withoutKey = await RedeemFrom(withoutKey, Request());
 
         using var key = RSA.Create(2048);
         var root = new CertificateRequest("CN=rsa", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -31,6 +35,7 @@ public class when_the_authority_cannot_issue : an_enrollment_authority
     [Fact] void should_refuse_when_the_authority_has_expired() => _expired.Outcome.ShouldEqual(2);
     [Fact] void should_refuse_when_the_authority_is_not_valid_yet() => _notYetValid.Outcome.ShouldEqual(2);
     [Fact] void should_refuse_when_the_authority_does_not_use_ecdsa() => _rsa.Outcome.ShouldEqual(2);
+    [Fact] void should_refuse_when_the_authority_has_no_private_key() => _withoutKey.Outcome.ShouldEqual(2);
     [Fact] void should_not_spend_the_code() => _enrollments.DidNotReceive().Claim(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
 
     Task<ControlRoomIssuance> RedeemFrom(X509Certificate2 authority, byte[] request)

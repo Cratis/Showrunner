@@ -40,6 +40,22 @@ public class an_enrollment_authority : Specification
             "application/json")
     };
 
+    /// <summary>
+    /// Redeems a code of its own twice, both answered the same way, and tells whether both requests had the same key.
+    /// </summary>
+    /// <param name="enrollmentId">The id of the enrollment, which no other attempt uses.</param>
+    /// <param name="answer">Makes the answer.</param>
+    /// <returns>The credentials of the first attempt, and whether the second one used its key.</returns>
+    protected async Task<(ControlRoomCredentials? First, bool SameKey)> RedeemTwice(string enrollmentId, Func<HttpResponseMessage> answer)
+    {
+        var code = _code with { EnrollmentId = enrollmentId };
+        var before = _requestedKeys.Count;
+        _answer = _ => answer();
+        var first = await _client.Redeem(code, CancellationToken.None);
+        await _client.Redeem(code, CancellationToken.None);
+        return (first, _requestedKeys[before] == _requestedKeys[before + 1]);
+    }
+
     void Establish()
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);

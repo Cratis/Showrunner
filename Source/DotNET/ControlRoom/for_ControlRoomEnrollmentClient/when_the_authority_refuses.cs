@@ -9,21 +9,22 @@ namespace Cratis.Showrunner.ControlRoom.for_ControlRoomEnrollmentClient;
 
 public class when_the_authority_refuses : an_enrollment_authority
 {
-    ControlRoomCredentials? _refused;
+    (ControlRoomCredentials? First, bool SameKey) _rejectedByName;
+    (ControlRoomCredentials? First, bool SameKey) _invalidByName;
+    (ControlRoomCredentials? First, bool SameKey) _rejectedByNumber;
+    (ControlRoomCredentials? First, bool SameKey) _invalidByNumber;
 
-    [Theory]
-    [InlineData(HttpStatusCode.Forbidden, "\"Rejected\"")]
-    [InlineData(HttpStatusCode.BadRequest, "\"InvalidRequest\"")]
-    [InlineData(HttpStatusCode.Forbidden, "1")]
-    [InlineData(HttpStatusCode.BadRequest, "2")]
-    async Task should_not_enroll_and_not_keep_the_key(HttpStatusCode status, string outcome)
+    async Task Because()
     {
-        _answer = _ => Refusal(status, outcome);
-        _refused = await _client.Redeem(_code, CancellationToken.None);
-        await _client.Redeem(_code, CancellationToken.None);
-
-        _refused.ShouldBeNull();
-        _requestedKeys[1].ShouldNotEqual(_requestedKeys[0]);
+        _rejectedByName = await RedeemTwice("rejected by name", () => Refusal(HttpStatusCode.Forbidden, "\"Rejected\""));
+        _invalidByName = await RedeemTwice("invalid by name", () => Refusal(HttpStatusCode.BadRequest, "\"InvalidRequest\""));
+        _rejectedByNumber = await RedeemTwice("rejected by number", () => Refusal(HttpStatusCode.Forbidden, "1"));
+        _invalidByNumber = await RedeemTwice("invalid by number", () => Refusal(HttpStatusCode.BadRequest, "2"));
     }
+
+    [Fact] void should_not_enroll_or_keep_the_key_when_rejected_by_name() => _rejectedByName.ShouldEqual((null, false));
+    [Fact] void should_not_enroll_or_keep_the_key_when_invalid_by_name() => _invalidByName.ShouldEqual((null, false));
+    [Fact] void should_not_enroll_or_keep_the_key_when_rejected_by_number() => _rejectedByNumber.ShouldEqual((null, false));
+    [Fact] void should_not_enroll_or_keep_the_key_when_invalid_by_number() => _invalidByNumber.ShouldEqual((null, false));
 }
 #endif

@@ -104,11 +104,14 @@ public static class ControlRoomEnrollmentEndpoints
             return null;
         }
 
+        // Read the way the framework reads JSON, so the charset of the request is honored.
+        using var body = new MemoryStream(buffer, 0, read, false);
+        http.Request.Body = body;
         try
         {
-            return JsonSerializer.Deserialize<T>(buffer.AsSpan(0, read), JsonSerializerOptions.Web);
+            return await http.Request.ReadFromJsonAsync<T>(JsonSerializerOptions.Web, http.RequestAborted);
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             return null;
         }

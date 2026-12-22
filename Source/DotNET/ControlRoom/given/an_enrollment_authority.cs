@@ -11,7 +11,8 @@ using System.Text.Json;
 namespace Cratis.Showrunner.ControlRoom.given;
 
 /// <summary>
-/// An authority that answers the way Chronicle v19.263.1 does: the outcome is the text "Issued".
+/// An authority that answers the way Chronicle's does. Chronicle publishes no conformance vectors for enrollment, so the answers here are written out
+/// from the released contract: FederationIssuance and FederationIssuanceOutcome in Chronicle v19.263.1 (95104fc4).
 /// </summary>
 public class an_enrollment_authority : Specification
 {
@@ -30,6 +31,14 @@ public class an_enrollment_authority : Specification
     protected Func<byte[], HttpResponseMessage> _answer = Complete;
 
     protected static HttpResponseMessage Complete(byte[] body) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(body) };
+
+    protected static HttpResponseMessage Refusal(HttpStatusCode status, string outcome) => new(status)
+    {
+        Content = new StringContent(
+            $$"""{"outcome":{{outcome}},"certificate":"","authority":"","identity":"","serial":"","notAfter":"0001-01-01T00:00:00+00:00","endpoint":""}""",
+            Encoding.UTF8,
+            "application/json")
+    };
 
     void Establish()
     {
@@ -54,17 +63,8 @@ public class an_enrollment_authority : Specification
         request.CertificateExtensions.Add(names.Build());
         var notAfter = DateTimeOffset.UtcNow.AddDays(7);
         using var issued = request.Create(_authority, DateTimeOffset.UtcNow.AddHours(-1), notAfter, RandomNumberGenerator.GetBytes(16));
-        return Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
-            new
-            {
-                outcome = "Issued",
-                certificate = Convert.ToBase64String(issued.RawData),
-                authority = Convert.ToBase64String(_authority.RawData),
-                identity = Identity,
-                serial = issued.SerialNumber,
-                notAfter,
-                endpoint = Endpoint
-            }));
+        return Encoding.UTF8.GetBytes(
+            $$"""{"outcome":"Issued","certificate":"{{Convert.ToBase64String(issued.RawData)}}","authority":"{{Convert.ToBase64String(_authority.RawData)}}","identity":"{{Identity}}","serial":"{{issued.SerialNumber}}","notAfter":"{{notAfter:O}}","endpoint":"{{Endpoint}}"}""");
     }
 
     sealed class authority_handler(an_enrollment_authority authority) : HttpMessageHandler

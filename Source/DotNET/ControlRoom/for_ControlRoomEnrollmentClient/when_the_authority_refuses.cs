@@ -11,14 +11,19 @@ public class when_the_authority_refuses : an_enrollment_authority
 {
     ControlRoomCredentials? _refused;
 
-    async Task Because()
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden, "\"Rejected\"")]
+    [InlineData(HttpStatusCode.BadRequest, "\"InvalidRequest\"")]
+    [InlineData(HttpStatusCode.Forbidden, "1")]
+    [InlineData(HttpStatusCode.BadRequest, "2")]
+    async Task should_not_enroll_and_not_keep_the_key(HttpStatusCode status, string outcome)
     {
-        _answer = _ => new(HttpStatusCode.Forbidden);
+        _answer = _ => Refusal(status, outcome);
         _refused = await _client.Redeem(_code, CancellationToken.None);
         await _client.Redeem(_code, CancellationToken.None);
-    }
 
-    [Fact] void should_not_enroll() => _refused.ShouldBeNull();
-    [Fact] void should_not_keep_the_key() => _requestedKeys[1].ShouldNotEqual(_requestedKeys[0]);
+        _refused.ShouldBeNull();
+        _requestedKeys[1].ShouldNotEqual(_requestedKeys[0]);
+    }
 }
 #endif

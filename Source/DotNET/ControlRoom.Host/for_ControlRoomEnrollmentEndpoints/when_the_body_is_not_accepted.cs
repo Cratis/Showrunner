@@ -23,7 +23,7 @@ public class when_the_body_is_not_accepted : enrollment_endpoints
         var body = new { enrollmentId = "one", secret = "secret", csr = Convert.ToBase64String(Request()), padding = new string('x', 16 * 1024) };
         _tooLargeWithLength = await Answer(new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
         _tooLargeWithoutLength = await Answer(JsonContent.Create(body));
-        _notJson = await Answer(new StringContent("{}", Encoding.UTF8, "text/plain"));
+        _notJson = await Answer(new StringContent(JsonSerializer.Serialize(new { body.enrollmentId, body.secret, body.csr }), Encoding.UTF8, "text/plain"));
     }
 
     [Fact] void should_refuse_a_large_body_with_a_length() => _tooLargeWithLength.ShouldEqual((HttpStatusCode.BadRequest, 2));

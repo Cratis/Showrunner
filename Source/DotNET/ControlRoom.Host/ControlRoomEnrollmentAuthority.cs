@@ -29,7 +29,7 @@ public class ControlRoomEnrollmentAuthority(IControlRoomAuthority authority, ICo
     public async Task<ControlRoomIssuance> Redeem(string enrollmentId, string secret, byte[] certificateRequest, CancellationToken cancellationToken)
     {
         // The request is checked before the code is spent, so a bad request does not burn it.
-        if (!ControlRoomCertificateAuthority.CanIssue(authority.GetAuthority(), certificateRequest))
+        if (!ControlRoomCertificateAuthority.CanIssue(authority.GetAuthority(), certificateRequest, timeProvider.GetUtcNow()))
         {
             return ControlRoomIssuance.Refused(2);
         }
@@ -61,7 +61,7 @@ public class ControlRoomEnrollmentAuthority(IControlRoomAuthority authority, ICo
             return ControlRoomIssuance.Refused(1);
         }
 
-        return ControlRoomCertificateAuthority.CanIssue(root, certificateRequest) ? await Issue(certificateRequest, identity, cancellationToken) : ControlRoomIssuance.Refused(2);
+        return ControlRoomCertificateAuthority.CanIssue(root, certificateRequest, timeProvider.GetUtcNow()) ? await Issue(certificateRequest, identity, cancellationToken) : ControlRoomIssuance.Refused(2);
     }
 
     async Task<ControlRoomIssuance> Issue(byte[] certificateRequest, string identity, CancellationToken cancellationToken)

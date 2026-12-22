@@ -1,12 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Security;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Text.Json;
 
 namespace Cratis.Showrunner.ControlRoom;
@@ -17,7 +17,8 @@ namespace Cratis.Showrunner.ControlRoom;
 /// </summary>
 /// <remarks>
 /// An authority answers a retry of an issuance only for the same key. The key of an attempt is therefore kept in memory until the authority issues or
-/// refuses, so a lost answer is recovered by calling the same instance again. A process that restarts before then loses the key.
+/// refuses, for at most seven days, so a lost answer is recovered by calling the same instance again. A process that restarts before then loses the key.
+/// An answer that is not the authority's own, such as one from a proxy, is no answer.
 /// </remarks>
 /// <param name="timeProvider">The <see cref="TimeProvider"/>.</param>
 public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
@@ -28,7 +29,7 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
     const int MaximumBytes = 64 * 1024;
     static readonly TimeSpan _timeout = TimeSpan.FromSeconds(30);
 
-    readonly ConcurrentDictionary<string, byte[]> _pendingKeys = new(StringComparer.Ordinal);
+    readonly ControlRoomPendingKeys _pendingKeys = new();
     readonly Func<RemoteCertificateValidationCallback, X509Certificate2?, HttpMessageHandler> _createHandler = CreateHandler;
 
     /// <summary>
@@ -54,11 +55,14 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
             return null;
         }
 
-        var attempt = $"redeem:{code.AuthorityFingerprint}:{code.EnrollmentId}";
-        using var key = PendingKey(attempt);
+
+        // The secret is part of the attempt, so a wrong one never costs the key of the right one. Only its hash is kept.
+        var attempt = $"redeem:{code.AuthorityFingerprint}:{code.EnrollmentId}:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code.Secret)))}";
+        var (key, pending) = _pendingKeys.Get(attempt, timeProvider.GetUtcNow());
+        using var disposing = key;
         var csr = new CertificateRequest("CN=chronicle-federation-peer", key, HashAlgorithmName.SHA256).CreateSigningRequest();
-        var issuance = await Post(endpoint, RedeemRoute, authority, null, new { enrollmentId = code.EnrollmentId, secret = code.Secret, csr = Convert.ToBase64String(csr) }, attempt, cancellationToken);
-        return issuance is null ? null : Complete(attempt, Credentials(issuance, key, authority, code.AuthorityFingerprint));
+        var issuance = await Post(endpoint, RedeemRoute, authority, null, new { enrollmentId = code.EnrollmentId, secret = code.Secret, csr = Convert.ToBase64String(csr) }, () => _pendingKeys.Forget(attempt, pending), cancellationToken);
+        return issuance is null ? null : Complete(attempt, pending, Credentials(issuance, key, authority, code.AuthorityFingerprint));
     }
 
     /// <summary>
@@ -72,12 +76,13 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
         using var authority = current.LoadAuthority();
         using var certificate = current.LoadCertificate();
         var attempt = $"renew:{ControlRoomChain.Fingerprint(authority)}:{certificate.SerialNumber}";
-        using var key = PendingKey(attempt);
+        var (key, pending) = _pendingKeys.Get(attempt, timeProvider.GetUtcNow());
+        using var disposing = key;
         var csr = new CertificateRequest("CN=chronicle-federation-peer", key, HashAlgorithmName.SHA256).CreateSigningRequest();
-        var issuance = await Post(new Uri(current.Endpoint), RenewRoute, authority, certificate, new { csr = Convert.ToBase64String(csr) }, attempt, cancellationToken);
+        var issuance = await Post(new Uri(current.Endpoint), RenewRoute, authority, certificate, new { csr = Convert.ToBase64String(csr) }, () => _pendingKeys.Forget(attempt, pending), cancellationToken);
         return issuance is null || issuance.Identity != current.Identity
             ? null
-            : Complete(attempt, Credentials(issuance, key, authority, ControlRoomChain.Fingerprint(authority)));
+            : Complete(attempt, pending, Credentials(issuance, key, authority, ControlRoomChain.Fingerprint(authority)));
     }
 
     static SocketsHttpHandler CreateHandler(RemoteCertificateValidationCallback validate, X509Certificate2? client)
@@ -144,31 +149,28 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
             issuance.Endpoint);
     }
 
-    static bool Issued(JsonElement outcome) =>
-        outcome.ValueKind == JsonValueKind.Number ? outcome.TryGetInt32(out var number) && number == 0 : outcome.ValueKind == JsonValueKind.String && outcome.GetString() == "Issued";
+    static bool Issued(JsonElement outcome) => Is(outcome, 0, "Issued");
+
+    static bool Refused(HttpStatusCode status, JsonElement outcome) =>
+        status == HttpStatusCode.Forbidden ? Is(outcome, 1, "Rejected") : Is(outcome, 2, "InvalidRequest");
+
+    // Chronicle sends the name of the outcome, the bundled authority its number.
+    static bool Is(JsonElement outcome, int value, string name) => outcome.ValueKind switch
+    {
+        JsonValueKind.Number => outcome.TryGetInt32(out var number) && number == value,
+        JsonValueKind.String => outcome.GetString() == name,
+        _ => false
+    };
 
     static bool Unreachable(Exception exception, CancellationToken cancellationToken) =>
         exception is HttpRequestException or AuthenticationException or IOException or InvalidOperationException or CryptographicException
         || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested);
 
-    ECDsa PendingKey(string attempt)
-    {
-        var pkcs8 = _pendingKeys.GetOrAdd(attempt, _ =>
-        {
-            using var created = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-            return created.ExportPkcs8PrivateKey();
-        });
-
-        var key = ECDsa.Create();
-        key.ImportPkcs8PrivateKey(pkcs8, out _);
-        return key;
-    }
-
-    ControlRoomCredentials? Complete(string attempt, ControlRoomCredentials? credentials)
+    ControlRoomCredentials? Complete(string attempt, object pending, ControlRoomCredentials? credentials)
     {
         if (credentials is not null)
         {
-            _pendingKeys.TryRemove(attempt, out _);
+            _pendingKeys.Forget(attempt, pending);
         }
 
         return credentials;
@@ -208,7 +210,7 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
         }
     }
 
-    async Task<Issuance?> Post(Uri endpoint, string route, X509Certificate2 authority, X509Certificate2? client, object request, string attempt, CancellationToken cancellationToken)
+    async Task<Issuance?> Post(Uri endpoint, string route, X509Certificate2 authority, X509Certificate2? client, object request, Action refused, CancellationToken cancellationToken)
     {
         // One deadline covers the headers and the body.
         using var deadline = new CancellationTokenSource(_timeout, timeProvider);
@@ -229,20 +231,25 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
                 Content = System.Net.Http.Json.JsonContent.Create(request, options: JsonSerializerOptions.Web)
             };
             using var response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, linked.Token);
-            if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.BadRequest)
-            {
-                // The authority refused, so a retry needs no key.
-                _pendingKeys.TryRemove(attempt, out _);
-                return null;
-            }
-
-            if (response.StatusCode != HttpStatusCode.OK
+            if (response.StatusCode is not (HttpStatusCode.OK or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest)
                 || await ReadLimited(response.Content, linked.Token) is not { } bytes)
             {
                 return null;
             }
 
-            return JsonSerializer.Deserialize<Issuance>(bytes, JsonSerializerOptions.Web);
+            var issuance = JsonSerializer.Deserialize<Issuance>(bytes, JsonSerializerOptions.Web);
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                return issuance;
+            }
+
+            // Only the authority's own refusal ends the attempt. Anything else may hide a certificate that was issued, so the key is kept.
+            if (issuance is not null && Refused(response.StatusCode, issuance.Outcome))
+            {
+                refused();
+            }
+
+            return null;
         }
         catch (Exception ex) when (Unreachable(ex, cancellationToken) || ex is JsonException)
         {

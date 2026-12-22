@@ -104,18 +104,24 @@ public static class ControlRoomCertificateAuthority
     }
 
     /// <summary>
-    /// Checks whether an authority can issue a certificate for a request: the request is valid, its key is strong enough and its key algorithm is the
-    /// authority's own.
+    /// Checks whether an authority can issue a certificate for a request: the authority is valid, the request is valid, its key is strong enough and
+    /// both keys are ECDSA, which is what the authority signs with.
     /// </summary>
     /// <param name="authority">The authority certificate.</param>
     /// <param name="certificateRequest">The PKCS#10 certificate request.</param>
+    /// <param name="now">The time to issue at.</param>
     /// <returns>True when the authority can issue a certificate for the request.</returns>
-    internal static bool CanIssue(X509Certificate2 authority, byte[] certificateRequest)
+    internal static bool CanIssue(X509Certificate2 authority, byte[] certificateRequest, DateTimeOffset now)
     {
+        if (now < new DateTimeOffset(authority.NotBefore) || now >= new DateTimeOffset(authority.NotAfter))
+        {
+            return false;
+        }
+
         try
         {
             var loaded = CertificateRequest.LoadSigningRequest(certificateRequest, HashAlgorithmName.SHA256);
-            return IsStrong(loaded) && HasKeyAlgorithmOf(authority, loaded);
+            return IsStrong(loaded) && AreEcdsa(authority, loaded);
         }
         catch (Exception ex) when (ex is CryptographicException or ArgumentException)
         {
@@ -123,8 +129,12 @@ public static class ControlRoomCertificateAuthority
         }
     }
 
-    static bool HasKeyAlgorithmOf(X509Certificate2 authority, CertificateRequest request) =>
-        string.Equals(request.PublicKey.Oid.Value, authority.PublicKey.Oid.Value, StringComparison.Ordinal);
+    static bool AreEcdsa(X509Certificate2 authority, CertificateRequest request)
+    {
+        using var issuing = authority.GetECDsaPublicKey();
+        using var requested = request.PublicKey.GetECDsaPublicKey();
+        return issuing is not null && requested is not null;
+    }
 
     static bool IsStrong(CertificateRequest request)
     {
@@ -150,9 +160,9 @@ public static class ControlRoomCertificateAuthority
             throw new InvalidControlRoomCertificateRequest("the key must be ECDSA with at least 256 bits or RSA with at least 2048 bits");
         }
 
-        if (!HasKeyAlgorithmOf(authority, loaded))
+        if (!AreEcdsa(authority, loaded))
         {
-            throw new InvalidControlRoomCertificateRequest("the key must use the same algorithm as the key of the authority");
+            throw new InvalidControlRoomCertificateRequest("the key of the request and the key of the authority must both be ECDSA");
         }
 
         var request = new CertificateRequest(new X500DistinguishedName(subject), loaded.PublicKey, HashAlgorithmName.SHA256);

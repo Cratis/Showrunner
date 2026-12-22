@@ -51,7 +51,9 @@ export const defaultNotesLabels: NotesLabels = {
         noMatches: 'No slice matches.',
         noneActive: 'No slice is active on this screen.',
         chosen: '{count} chosen',
-        remove: 'Remove {slice}'
+        remove: 'Remove {slice}',
+        added: 'Added {slice}',
+        removed: 'Removed {slice}'
     },
     component: {
         title: 'Give feedback on a component',

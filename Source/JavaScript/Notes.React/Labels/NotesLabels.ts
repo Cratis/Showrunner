@@ -96,6 +96,10 @@ export interface NotesLabels {
         chosen: string;
         /** The accessible name of a chosen slice's remove button. `{slice}` is the slice. */
         remove: string;
+        /** Announced when a slice is chosen. `{slice}` is the slice. */
+        added?: string;
+        /** Announced when a chosen slice is removed. `{slice}` is the slice. */
+        removed?: string;
     };
 
     /** The dialog that gives feedback on a picked component. */

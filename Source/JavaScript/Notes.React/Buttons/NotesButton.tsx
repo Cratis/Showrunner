@@ -3,7 +3,7 @@
 
 import { Button, IconButton } from '@cratis/components/Common';
 import { DialogHeaderContext } from '@cratis/components/Dialogs';
-import { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { FocusEvent, KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { ChevronIcon, FeedbackIcon } from '../Icons.js';
 import { useNotesContext } from '../Provider/NotesContext.js';
 import { menuItems, nextMenuIndex, NotesMenuAction } from './menuItems.js';
@@ -60,8 +60,15 @@ export const NotesButton = ({ size = 'large', dialog, className }: NotesButtonPr
     }
 
     const items = menuItems(labels, notes.isPicking);
+    const focusToggle = () => root.current?.querySelector<HTMLElement>('[data-notes-toggle]')?.focus();
     const choose = (action: NotesMenuAction) => {
         setIsOpen(false);
+
+        // Pointing opens no dialog to take focus, and the item that has it goes away with the menu.
+        if (action === 'component') {
+            focusToggle();
+        }
+
         switch (action) {
             case 'slices': return notes.giveFeedbackOnSlices(dialog);
             case 'screen': return notes.giveFeedbackOnScreen(dialog);
@@ -75,11 +82,11 @@ export const NotesButton = ({ size = 'large', dialog, className }: NotesButtonPr
             event.preventDefault();
             event.stopPropagation();
             setIsOpen(false);
-            root.current?.querySelector<HTMLElement>('[data-notes-toggle]')?.focus();
+            focusToggle();
             return;
         }
 
-        const elements = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+        const elements = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'));
         const next = nextMenuIndex(event.key, elements.indexOf(document.activeElement as HTMLElement), elements.length);
         if (next !== undefined) {
             event.preventDefault();
@@ -87,8 +94,17 @@ export const NotesButton = ({ size = 'large', dialog, className }: NotesButtonPr
         }
     };
 
+    // Only focus that lands somewhere else dismisses. Nothing receives it when the window loses focus, and browsers that
+    // do not focus a clicked button give it to nothing or to an ancestor, which must not close the menu before the click.
+    const onBlur = (event: FocusEvent<HTMLSpanElement>) => {
+        const next = event.relatedTarget;
+        if (next && !event.currentTarget.contains(next) && !next.contains(event.currentTarget)) {
+            setIsOpen(false);
+        }
+    };
+
     return (
-        <span ref={root} className={['notes-button', className].filter(Boolean).join(' ')} data-size={size}>
+        <span ref={root} className={['notes-button', className].filter(Boolean).join(' ')} data-size={size} onBlur={onBlur}>
             {size === 'small'
                 ? <IconButton variant='ghost' icon={<FeedbackIcon />} aria-label={labels.button.giveFeedback} tooltip={labels.button.giveFeedback} onClick={() => notes.giveFeedback(dialog)} />
                 : <Button variant='outline' icon={<FeedbackIcon />} label={labels.button.giveFeedback} onClick={() => notes.giveFeedback(dialog)} />}

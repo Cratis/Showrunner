@@ -19,5 +19,6 @@ describe('when moving in the menu', () => {
     it('should go up', () => nextMenuIndex('ArrowUp', 2, 4)!.should.equal(1));
     it('should wrap up', () => nextMenuIndex('ArrowUp', 0, 4)!.should.equal(3));
     it('should go to the first and last', () => [nextMenuIndex('Home', 2, 4), nextMenuIndex('End', 1, 4)].should.deep.equal([0, 3]));
+    it('should not move when no item can take focus', () => (nextMenuIndex('ArrowDown', -1, 0) === undefined).should.be.true);
     it('should ignore other keys', () => (nextMenuIndex('a', 1, 4) === undefined).should.be.true);
 });

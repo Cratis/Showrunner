@@ -40,17 +40,15 @@ public record StartTour(TourId Tour)
     /// Handles the command.
     /// </summary>
     /// <param name="start">Who is starting the tour and whether they already had.</param>
-    /// <returns>The <see cref="TourStarted"/> event, or nothing when the person had already started the tour.</returns>
-    public IEnumerable<EventForEventSourceId> Handle(TourStart start)
+    /// <param name="eventLog">The log where the tour events are recorded.</param>
+    /// <returns>A task that completes when the event log has settled the append, if there is anything to record.</returns>
+#pragma warning disable ARCCHR0007 // Arc cannot enroll keyed events. An immediate keyed append makes a concurrent repeat a successful no-op.
+    public async Task Handle(TourStart start, IEventLog eventLog)
+#pragma warning restore ARCCHR0007
     {
-        if (start.AlreadyStarted)
+        if (!start.AlreadyStarted)
         {
-            yield break;
+            await TourEventAppender.Append(eventLog, this, start.Viewer, Tour, new TourStarted(Tour, start.Viewer));
         }
-
-        yield return new EventForEventSourceId(ViewerId.For(start.Viewer), new TourStarted(Tour, start.Viewer))
-        {
-            Subject = ViewerId.SubjectOf(start.Viewer)
-        };
     }
 }

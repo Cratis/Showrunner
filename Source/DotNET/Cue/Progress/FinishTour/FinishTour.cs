@@ -38,22 +38,20 @@ public record FinishTour(TourId Tour)
     /// Handles the command.
     /// </summary>
     /// <param name="decision">The person and what they already recorded.</param>
-    /// <returns>The finish event, preceded by a start if needed, or nothing when already finished.</returns>
-    public IEnumerable<EventForEventSourceId> Handle(TourFinish decision)
+    /// <param name="eventLog">The log where the tour events are recorded.</param>
+    /// <returns>A task that completes when the event log has settled the append, if there is anything to record.</returns>
+#pragma warning disable ARCCHR0007 // Arc cannot enroll keyed events. An immediate keyed append makes a concurrent repeat a successful no-op.
+    public async Task Handle(TourFinish decision, IEventLog eventLog)
+#pragma warning restore ARCCHR0007
     {
         if (decision.AlreadyFinished)
         {
-            yield break;
+            return;
         }
 
-        var id = ViewerId.For(decision.Viewer);
-        var subject = ViewerId.SubjectOf(decision.Viewer);
-
-        if (!decision.Started)
-        {
-            yield return new EventForEventSourceId(id, new TourStarted(Tour, decision.Viewer)) { Subject = subject };
-        }
-
-        yield return new EventForEventSourceId(id, new TourFinished(Tour)) { Subject = subject };
+        var finished = new TourFinished(Tour);
+        await TourEventAppender.Append(eventLog, this, decision.Viewer, Tour, decision.Started
+            ? [finished]
+            : [new TourStarted(Tour, decision.Viewer), finished]);
     }
 }

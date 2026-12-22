@@ -16,8 +16,8 @@
         <CratisProxiesSkipCommandNameInRoute>true</CratisProxiesSkipCommandNameInRoute>
         <CratisProxiesUseSourceFileAsOutputFile>true</CratisProxiesUseSourceFileAsOutputFile>
 
-        <!-- Arc 23 turned read protection On by default. StartTour reads the viewer's tours through a service in Provide(), which
-             On refuses; Off keeps what ran before the upgrade until that read is moved into a read model parameter. -->
+        <!-- StartTour, FinishTour, DismissTour and ReportTourPosition depend on Off: they append directly to Chronicle
+             so repeated tour milestones can be settled by idempotency keys, which Arc cannot enroll in a unit of work. -->
         <CratisReadProtection>Off</CratisReadProtection>
     </PropertyGroup>
 

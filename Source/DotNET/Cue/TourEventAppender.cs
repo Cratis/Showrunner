@@ -1,0 +1,71 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using System.Text;
+using Cratis.Arc.Chronicle.Commands;
+using Cratis.Chronicle.Auditing;
+using Cratis.Chronicle.EventSequences;
+using Cratis.Chronicle.EventSequences.Concurrency;
+
+namespace Cratis.Showrunner.Cue;
+
+/// <summary>
+/// Appends the facts that record a person's tour progress directly, since Arc cannot enroll keyed events.
+/// </summary>
+internal static class TourEventAppender
+{
+    internal static async Task Append(IEventLog eventLog, object command, ViewerSubject viewer, TourId tour, params object[] events)
+    {
+        var viewerId = ViewerId.For(viewer);
+        EventSourceId source = viewerId;
+        var subject = new Subject(viewerId.Value);
+
+        // Chronicle takes the correlation and identity from the current command flow. Add the sequence-specific
+        // causation that Arc also attaches per returned event, using its public, PII-aware command properties.
+        var properties = CommandCausation.PropertiesFor(command.GetType(), command);
+        properties[CommandCausation.EventSequenceIdProperty] = eventLog.Id;
+        var causation = new Causation(DateTimeOffset.Now, CommandCausation.Type, properties);
+        var batch = events.Select(@event => new EventForEventSourceId(source, @event, causation)
+        {
+            Subject = subject,
+            IdempotencyKey = @event is TourStarted or TourFinished or TourDismissed
+                ? KeyFor(viewerId, tour, @event.GetType().GetEventType().Id)
+                : null
+        });
+
+        // The key settles races. An application concurrency strategy must not impose a competing tail check.
+        var result = await eventLog.AppendMany(batch, concurrencyScopes: new Dictionary<EventSourceId, ConcurrencyScope>
+        {
+            [source] = ConcurrencyScope.None
+        });
+
+        // Arc observes failed immediate appends on the transaction owner. Also fail here so a nested command
+        // reports its own failure and a conflict cannot pass through AppendManyResult.IsSuccess by itself.
+        if (!result.IsSuccess || result.HasIdempotencyConflicts)
+        {
+            throw new InvalidOperationException("Chronicle refused to record the tour progress.");
+        }
+    }
+
+    static IdempotencyKey KeyFor(ViewerId viewerId, TourId tour, EventTypeId eventType)
+    {
+        // Permanent once released: lowercase SHA-256 of the three UTF-8 fields in this order, each prefixed
+        // with its four-byte big-endian byte length. Changing this would stop deduplication against stored keys.
+        using var input = new MemoryStream();
+        WriteField(input, viewerId.Value);
+        WriteField(input, tour.Value);
+        WriteField(input, eventType.Value);
+        return new(Convert.ToHexStringLower(SHA256.HashData(input.GetBuffer().AsSpan(0, (int)input.Length))));
+    }
+
+    static void WriteField(Stream stream, string value)
+    {
+        var bytes = Encoding.UTF8.GetBytes(value);
+        Span<byte> length = stackalloc byte[sizeof(int)];
+        BinaryPrimitives.WriteInt32BigEndian(length, bytes.Length);
+        stream.Write(length);
+        stream.Write(bytes);
+    }
+}

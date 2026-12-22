@@ -24,7 +24,7 @@ public class an_enrollment_ledger : Specification
     {
         _eventStore = new();
         _time = new();
-        _ledger = new(_eventStore, _time);
+        _ledger = new(new HostControlRoomEventStores(_eventStore), _time);
     }
 
     protected Task Enrollment(TimeSpan lifetime) =>

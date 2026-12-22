@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Security.Cryptography.X509Certificates;
-using Cratis.Chronicle;
 using Cratis.Showrunner.ControlRoom.Host;
 using Cratis.Showrunner.ControlRoom.Plane.Events;
 using Microsoft.Extensions.Options;
@@ -14,10 +13,10 @@ namespace Cratis.Showrunner.ControlRoom.Plane.Authority;
 /// certificate from it, and knows an environment by what was recorded about it.
 /// </summary>
 /// <param name="keyStore">Where the authority is kept.</param>
-/// <param name="eventStore">The event store the environments are recorded in.</param>
+/// <param name="eventStores">Where the environments are recorded.</param>
 /// <param name="options">The <see cref="ControlRoomPlaneOptions"/>.</param>
 /// <param name="timeProvider">The clock.</param>
-public class ControlRoomAuthority(IControlRoomKeyStore keyStore, IEventStore eventStore, IOptions<ControlRoomPlaneOptions> options, TimeProvider timeProvider) : IControlRoomAuthority, IDisposable
+public class ControlRoomAuthority(IControlRoomKeyStore keyStore, IControlRoomEventStores eventStores, IOptions<ControlRoomPlaneOptions> options, TimeProvider timeProvider) : IControlRoomAuthority, IDisposable
 {
     static readonly TimeSpan _renewServerCertificateWhenLeft = TimeSpan.FromDays(30);
     readonly Lock _gate = new();
@@ -63,6 +62,7 @@ public class ControlRoomAuthority(IControlRoomKeyStore keyStore, IEventStore eve
             return null;
         }
 
+        var eventStore = await eventStores.Get();
         var eventTypes = new[] { typeof(ControlRoomEnrollmentRedeemed), typeof(ControlRoomEnvironmentRevoked) }.Select(eventStore.EventTypes.GetEventTypeFor).ToArray();
         var events = await eventStore.EventLog.GetForEventSourceIdAndEventTypes(new EventSourceId(identity), eventTypes);
         return events.Count > 0 && events[^1].Content is ControlRoomEnrollmentRedeemed ? identity : null;

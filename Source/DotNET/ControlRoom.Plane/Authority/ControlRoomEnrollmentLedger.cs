@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Security.Cryptography;
-using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Showrunner.ControlRoom.Host;
 using Cratis.Showrunner.ControlRoom.Plane.Environments;
@@ -14,9 +13,9 @@ namespace Cratis.Showrunner.ControlRoom.Plane.Authority;
 /// The enrollments of environments, kept as events: a code is single use because the fact that it was redeemed is appended under a key that only one
 /// caller can append.
 /// </summary>
-/// <param name="eventStore">The event store the environments are recorded in.</param>
+/// <param name="eventStores">Where the environments are recorded.</param>
 /// <param name="timeProvider">The clock.</param>
-public class ControlRoomEnrollmentLedger(IEventStore eventStore, TimeProvider timeProvider) : IControlRoomEnrollments
+public class ControlRoomEnrollmentLedger(IControlRoomEventStores eventStores, TimeProvider timeProvider) : IControlRoomEnrollments
 {
     /// <inheritdoc/>
     public async Task<string?> Claim(string enrollmentId, string secret, CancellationToken cancellationToken)
@@ -27,6 +26,7 @@ public class ControlRoomEnrollmentLedger(IEventStore eventStore, TimeProvider ti
             return null;
         }
 
+        var eventStore = await eventStores.Get();
         var eventTypes = new[] { typeof(ControlRoomEnrollmentCreated), typeof(ControlRoomEnrollmentRedeemed), typeof(ControlRoomEnvironmentRevoked) }.Select(eventStore.EventTypes.GetEventTypeFor).ToArray();
         var events = (await eventStore.EventLog.GetForEventSourceIdAndEventTypes(new EventSourceId(environment), eventTypes)).Select(_ => _.Content).ToArray();
 
@@ -54,6 +54,7 @@ public class ControlRoomEnrollmentLedger(IEventStore eventStore, TimeProvider ti
     /// <inheritdoc/>
     public async Task Issued(string identity, string serial, DateTimeOffset notAfter, CancellationToken cancellationToken)
     {
+        var eventStore = await eventStores.Get();
         var result = await eventStore.EventLog.Append(new EventSourceId(identity), new ControlRoomCertificateIssued(serial, notAfter));
         if (!result.IsSuccess)
         {

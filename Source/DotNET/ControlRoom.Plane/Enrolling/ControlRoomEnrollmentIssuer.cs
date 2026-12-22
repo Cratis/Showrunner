@@ -1,8 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using Cratis.Chronicle;
 using Cratis.Showrunner.ControlRoom.Host;
+using Cratis.Showrunner.ControlRoom.Plane.Authority;
 using Cratis.Showrunner.ControlRoom.Plane.Environments;
 using Cratis.Showrunner.ControlRoom.Plane.Events;
 using Microsoft.Extensions.Options;
@@ -14,10 +14,10 @@ namespace Cratis.Showrunner.ControlRoom.Plane.Enrolling;
 /// in it, so that one paste enrolls both.
 /// </summary>
 /// <param name="authority">The <see cref="IControlRoomAuthority"/>.</param>
-/// <param name="eventStore">The event store the environments are recorded in.</param>
+/// <param name="eventStores">Where the environments are recorded.</param>
 /// <param name="options">The <see cref="ControlRoomPlaneOptions"/>.</param>
 /// <param name="timeProvider">The clock.</param>
-public class ControlRoomEnrollmentIssuer(IControlRoomAuthority authority, IEventStore eventStore, IOptions<ControlRoomPlaneOptions> options, TimeProvider timeProvider)
+public class ControlRoomEnrollmentIssuer(IControlRoomAuthority authority, IControlRoomEventStores eventStores, IOptions<ControlRoomPlaneOptions> options, TimeProvider timeProvider)
 {
     /// <summary>
     /// Makes an enrollment, without recording it. The caller appends the returned event to the environment's stream.
@@ -54,6 +54,7 @@ public class ControlRoomEnrollmentIssuer(IControlRoomAuthority authority, IEvent
         }
 
         var (created, issued) = Make(environment, label, kernelCode);
+        var eventStore = await eventStores.Get();
         var result = await eventStore.EventLog.Append(new EventSourceId(environment), created);
         return result.IsSuccess ? issued : throw new InvalidOperationException("The enrollment was not recorded, so it is not handed out.");
     }

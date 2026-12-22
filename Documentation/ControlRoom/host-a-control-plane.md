@@ -30,6 +30,10 @@ builder.WebHost.ConfigureKestrel((context, kestrel) =>
 
 The server certificate is issued from the authority for the host of `Endpoint`, and it is issued again when less than thirty days are left. Run one replica of the control plane: tunnels are held in the process that accepted them, and a connected environment that sees the server certificate change reconnects.
 
+## Where its facts live
+
+An environment redeeming its code or opening its tunnel has no tenant, so the control plane keeps its facts in one event store: the host's own by default. A host with tenants registers an `IControlRoomEventStores` that answers with the namespace its operators work in, and the commands and queries of the people operating then run there too.
+
 ## The certificate authority
 
 The authority is made the first time it is needed and kept, with its private key, in an `IControlRoomKeyStore`, so that every process and every restart answers with the same one. Two stores come with it:

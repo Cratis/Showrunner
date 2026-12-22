@@ -4,7 +4,7 @@
 #if DEBUG
 using System.Security.Claims;
 using Cratis.Arc.Identity;
-using Cratis.Chronicle;
+using Cratis.Showrunner.ControlRoom.Plane.Authority;
 using Cratis.Showrunner.ControlRoom.Host;
 using Cratis.Showrunner.ControlRoom.Plane.Enrolling;
 using Cratis.Showrunner.ControlRoom.Plane.Environments;
@@ -41,7 +41,7 @@ public class a_control_room_command<TCommand> : Specification
         _scenario.Services.AddArcAuthorizationPolicy<AdmitOperators>(ControlRoomPlane.Policy);
         _scenario.Services.AddSingleton(_sessions);
         _scenario.Services.AddTransient<ControlRoomOperator>();
-        _scenario.Services.AddSingleton(new ControlRoomEnrollmentIssuer(authority, Substitute.For<IEventStore>(), Options.Create(new ControlRoomPlaneOptions { Endpoint = "https://tunnel.example.com" }), new FixedTime()));
+        _scenario.Services.AddSingleton(new ControlRoomEnrollmentIssuer(authority, Substitute.For<IControlRoomEventStores>(), Options.Create(new ControlRoomPlaneOptions { Endpoint = "https://tunnel.example.com" }), new FixedTime()));
     }
 
     void Destroy() => _scenario.Dispose();

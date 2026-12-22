@@ -3,7 +3,7 @@
 
 #if DEBUG
 using Cratis.Showrunner.ControlRoom.Plane.given;
-using Cratis.Chronicle;
+using Cratis.Showrunner.ControlRoom.Plane.Authority;
 using Cratis.Showrunner.ControlRoom;
 using Cratis.Showrunner.ControlRoom.Host;
 using Cratis.Showrunner.ControlRoom.Plane.Environments;
@@ -29,7 +29,7 @@ public class when_making_an_enrollment : Specification
         using var root = ControlRoomCertificateAuthority.CreateAuthority("Specifications", DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
         authority.GetAuthority().Returns(new System.Security.Cryptography.X509Certificates.X509Certificate2(root.RawData));
         _fingerprint = ControlRoomChain.Fingerprint(root);
-        var issuer = new ControlRoomEnrollmentIssuer(authority, Substitute.For<IEventStore>(), Options.Create(new ControlRoomPlaneOptions { Endpoint = "https://tunnel.example.com" }), _time);
+        var issuer = new ControlRoomEnrollmentIssuer(authority, Substitute.For<IControlRoomEventStores>(), Options.Create(new ControlRoomPlaneOptions { Endpoint = "https://tunnel.example.com" }), _time);
         (_created, _issued) = issuer.Make("fossekall", "Fossekall", "cfe1.kernel");
         ControlRoomEnrollmentBundle.TryParse(_issued.Bundle, out _bundle);
         ControlRoomEnrollmentCode.TryParse(_bundle.ControlRoom, out _code);

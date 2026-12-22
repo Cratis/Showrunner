@@ -23,7 +23,7 @@ public class a_control_room_authority : Specification
         _eventStore = new();
         _time = new();
         _keys = new InMemoryKeys();
-        _authority = new(_keys, _eventStore, Options.Create(Plane), _time);
+        _authority = new(_keys, new HostControlRoomEventStores(_eventStore), Options.Create(Plane), _time);
     }
 
     void Destroy() => _authority.Dispose();

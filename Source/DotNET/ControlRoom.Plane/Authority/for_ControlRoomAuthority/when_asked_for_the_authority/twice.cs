@@ -15,7 +15,7 @@ public class twice : given.a_control_room_authority
     void Because()
     {
         _first = ControlRoomChain.Fingerprint(_authority.GetAuthority());
-        using var another = new ControlRoomAuthority(_keys, _eventStore, Microsoft.Extensions.Options.Options.Create(Plane), _time);
+        using var another = new ControlRoomAuthority(_keys, new HostControlRoomEventStores(_eventStore), Microsoft.Extensions.Options.Options.Create(Plane), _time);
         _fromAnotherProcess = ControlRoomChain.Fingerprint(another.GetAuthority());
     }
 

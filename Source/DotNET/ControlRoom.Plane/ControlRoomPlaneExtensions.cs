@@ -55,6 +55,7 @@ public static class ControlRoomPlaneExtensions
                 : options.AuthorityNamespace;
             return new KubernetesControlRoomKeyStore(kubernetes, options.AuthorityName, namespaceName);
         });
+        services.TryAddSingleton<IControlRoomEventStores, HostControlRoomEventStores>();
         services.TryAddSingleton<ControlRoomAuthority>();
         services.TryAddSingleton<IControlRoomAuthority>(serviceProvider => serviceProvider.GetRequiredService<ControlRoomAuthority>());
         services.TryAddSingleton<IControlRoomEnrollments, ControlRoomEnrollmentLedger>();

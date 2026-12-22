@@ -12,6 +12,8 @@ namespace Cratis.Showrunner.StageManager.Performances;
 /// <param name="client">The Kubernetes client.</param>
 public class ClusterResources(IKubernetesClient client) : IClusterResources
 {
+    const string RestartedAt = "kubectl.kubernetes.io/restartedAt";
+
     /// <inheritdoc/>
     public async Task<string?> GetConfigMapValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken)
     {
@@ -58,6 +60,7 @@ public class ClusterResources(IKubernetesClient client) : IClusterResources
 
         desired.Metadata.ResourceVersion = existing.Metadata.ResourceVersion;
         KeepAnnotationsOfOthers(desired, existing);
+        KeepRestart(desired, existing);
         if (desired is V1Service service && existing is V1Service current)
         {
             // The cluster IP is assigned once and cannot be changed.
@@ -171,4 +174,33 @@ public class ClusterResources(IKubernetesClient client) : IClusterResources
 
         desired.Metadata.Annotations = annotations;
     }
+
+    /// <summary>
+    /// Keeps the time of the last rolling restart. A restart is a change of this pod template annotation, so dropping it would
+    /// roll the pods out once more. Every other annotation on the pod template follows what the operator renders.
+    /// </summary>
+    /// <param name="desired">The object the operator renders.</param>
+    /// <param name="existing">The object in the cluster.</param>
+    static void KeepRestart(IKubernetesObject<V1ObjectMeta> desired, IKubernetesObject<V1ObjectMeta> existing)
+    {
+        if (PodTemplateOf(desired) is not { } template
+            || PodTemplateOf(existing)?.Metadata?.Annotations is not { } annotations
+            || !annotations.TryGetValue(RestartedAt, out var restartedAt))
+        {
+            return;
+        }
+
+        template.Metadata ??= new();
+        template.Metadata.Annotations = new Dictionary<string, string>(template.Metadata.Annotations ?? new Dictionary<string, string>(), StringComparer.Ordinal)
+        {
+            [RestartedAt] = restartedAt
+        };
+    }
+
+    static V1PodTemplateSpec? PodTemplateOf(IKubernetesObject<V1ObjectMeta> resource) => resource switch
+    {
+        V1Deployment deployment => deployment.Spec?.Template,
+        V1StatefulSet statefulSet => statefulSet.Spec?.Template,
+        _ => null
+    };
 }

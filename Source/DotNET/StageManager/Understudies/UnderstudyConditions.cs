@@ -42,4 +42,9 @@ public static class UnderstudyConditions
     /// The keys bucket holds the rules key backups need, and the inputs of the key backups are in hand.
     /// </summary>
     public const string KeyBackupsReady = "KeyBackupsReady";
+
+    /// <summary>
+    /// The Vault snapshot that was asked for can be taken. Only present while a snapshot is asked for.
+    /// </summary>
+    public const string VaultSnapshotAccepted = "VaultSnapshotAccepted";
 }

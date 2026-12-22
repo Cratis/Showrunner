@@ -176,7 +176,7 @@ public class UnderstudyReconciler(
         if (keysReady)
         {
             await cluster.ApplyAsync(UnderstudyWorkload.KeysCronJob(understudy, production, options), cancellationToken);
-            await RequestVaultSnapshotAsync(understudy, production, cancellationToken);
+            await RequestVaultSnapshotAsync(understudy, production, status, cancellationToken);
         }
 
         if (understudy.Spec.Suspend)
@@ -390,7 +390,7 @@ public class UnderstudyReconciler(
         }
     }
 
-    async Task RequestVaultSnapshotAsync(Understudy understudy, Production production, CancellationToken cancellationToken)
+    async Task RequestVaultSnapshotAsync(Understudy understudy, Production production, UnderstudyStatusBuilder status, CancellationToken cancellationToken)
     {
         var annotations = understudy.Metadata.Annotations;
         if (annotations is null || !annotations.TryGetValue(UnderstudyMetadata.VaultSnapshotAnnotation, out var request) || string.IsNullOrEmpty(request))
@@ -398,13 +398,20 @@ public class UnderstudyReconciler(
             return;
         }
 
-        if (string.Equals(understudy.Status.LastVaultSnapshotRequest, request, StringComparison.Ordinal))
+        if (UnderstudyWorkload.HasVaultWithoutSnapshots(production))
         {
+            // Vault answers a snapshot request only with Raft storage, so a job here could only fail.
+            status.Set(UnderstudyConditions.VaultSnapshotAccepted, false, "FileStorage", "The Vault of this Production runs in the Development tier, whose file storage cannot take a snapshot. No snapshot is taken. The key backups still run.");
             return;
         }
 
-        await cluster.TryCreateAsync(UnderstudyWorkload.VaultSnapshotJob(understudy, production, options, request), cancellationToken);
-        understudy.Status.LastVaultSnapshotRequest = request;
+        if (!string.Equals(understudy.Status.LastVaultSnapshotRequest, request, StringComparison.Ordinal))
+        {
+            await cluster.TryCreateAsync(UnderstudyWorkload.VaultSnapshotJob(understudy, production, options, request), cancellationToken);
+            understudy.Status.LastVaultSnapshotRequest = request;
+        }
+
+        status.Set(UnderstudyConditions.VaultSnapshotAccepted, true, "Accepted", $"The Vault snapshot asked for with '{request}' was given a job. The events of this Understudy and the log of the job say how it went.");
     }
 
     async Task<JobOutcome> ReportJobsAsync(Understudy understudy, Production production, List<CatalogEntry> data, List<CatalogEntry> keys, CancellationToken cancellationToken)

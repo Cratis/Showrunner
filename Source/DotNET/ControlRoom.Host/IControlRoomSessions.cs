@@ -32,6 +32,13 @@ public interface IControlRoomSessions
     ControlRoomSessionInfo? Get(string environment);
 
     /// <summary>
+    /// Closes the connection of an environment, for example when it is revoked. It may connect again only if it is still allowed to.
+    /// </summary>
+    /// <param name="environment">The environment.</param>
+    /// <returns><see langword="true"/> when it was connected.</returns>
+    bool Disconnect(string environment);
+
+    /// <summary>
     /// Sends a request down the tunnel of an environment and waits for the answer. The request carries a grant signed for exactly this request.
     /// </summary>
     /// <param name="environment">The id of the environment.</param>

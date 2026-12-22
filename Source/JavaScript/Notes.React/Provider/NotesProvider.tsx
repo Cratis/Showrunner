@@ -83,7 +83,7 @@ export const NotesProvider = ({ enabled = false, labels, knownSlices = [], child
     }), [store]);
 
     const whileOpen = useCallback(async <TResult,>(open: () => Promise<[DialogResult, TResult?]>, announceSent = true) => {
-        if (busy.current) {
+        if (!isAvailable || busy.current) {
             return;
         }
 
@@ -96,7 +96,7 @@ export const NotesProvider = ({ enabled = false, labels, knownSlices = [], child
         } finally {
             busy.current = false;
         }
-    }, [resolvedLabels]);
+    }, [isAvailable, resolvedLabels]);
 
     const value = useMemo<NotesContextValue>(() => ({
         isProvided: true,
@@ -108,7 +108,7 @@ export const NotesProvider = ({ enabled = false, labels, knownSlices = [], child
         giveFeedbackOnScreen: dialog => void whileOpen(() => showFeedbackDialog({ context: capture(dialog), about: 'screen' })),
         giveFeedbackOnSlices: dialog => void whileOpen(() => showSlicesDialog({ context: capture(dialog), knownSlices })),
         pointAtSomething: dialog => {
-            if (busy.current || picker.isPicking) {
+            if (!isAvailable || busy.current || picker.isPicking) {
                 return;
             }
 

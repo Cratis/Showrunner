@@ -14,6 +14,7 @@ public class a_direct_connection : Specification
     protected BoxOfficeProductOptions _options;
     protected IDirectEnrollment _enrollment;
     protected InMemoryDirectLinkRecord _record;
+    protected IControlRoomRegistration _controlRooms;
     protected DirectConnection _connection;
 
     protected void Redeems() =>
@@ -30,8 +31,9 @@ public class a_direct_connection : Specification
         _options = new() { Direct = new() { Enabled = true } };
         _enrollment = Substitute.For<IDirectEnrollment, IDirectEnrollmentVerifiesAfterRedeeming>();
         _record = new();
+        _controlRooms = Substitute.For<IControlRoomRegistration>();
         var wrapped = Options.Create(_options);
-        _connection = new(_enrollment, _record, new(wrapped, TimeProvider.System), wrapped, Microsoft.Extensions.Logging.Abstractions.NullLogger<DirectConnection>.Instance);
+        _connection = new(_enrollment, _record, new(wrapped, TimeProvider.System), wrapped, Microsoft.Extensions.Logging.Abstractions.NullLogger<DirectConnection>.Instance, _controlRooms);
     }
 }
 #endif

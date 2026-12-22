@@ -89,7 +89,7 @@ A split button. Props: `size` (`'large'` shows icon and text, `'small'` the icon
 | **Point at something…** | Starts the Components picker. The picked component stays highlighted. The dialog then offers **Describe it** and **Change it**. | `GiveNoteOnComponent`, `SuggestComponentPropertyChange` |
 | **My feedback** | The user's notes with their status, from the `MyNotes` observable query, each of which can be withdrawn. | `WithdrawNote` |
 
-The drop-down is an accessible menu: arrows, Home and End move and skip items that are switched off. Escape closes it and gives focus back to the toggle, as does choosing **Point at something…**. It also closes when focus moves elsewhere on the page. In the slices dialog, screen readers are told when a slice is added or removed; in the component dialog, focus stays on the **Describe it** / **Change it** switch.
+The drop-down is an accessible menu. It opens with focus on the first item. Arrow keys, Home and End move between items and skip those that are switched off. Escape closes the menu and returns focus to the toggle, as does choosing **Point at something…**. Tab closes the menu and moves to the next control after the toggle. Shift+Tab closes it and moves to the control before the toggle. The menu also closes when focus moves elsewhere on the page. Near a side of the page, the menu lines up with the other edge of the button so it stays visible. In the slices dialog, screen readers are told when a slice is added or removed; in the component dialog, focus stays on the **Describe it** / **Change it** switch.
 
 ### Point at something
 

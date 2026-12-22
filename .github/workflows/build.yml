@@ -129,6 +129,8 @@ jobs:
         run: yarn test
       - name: Test the release-notes capture action
         run: node --test .github/actions/playbill-capture/capture.test.mjs .github/actions/playbill-capture/aggregate.test.mjs .github/actions/playbill-capture/materialize.test.mjs
+      - name: Test the npm publish script
+        run: node --test scripts/publish-tarballs.test.mjs
 
       - name: Build
         run: yarn build

@@ -67,6 +67,7 @@ public static partial class UnderstudyValidator
         if (spec.Keys is { } keys)
         {
             problems.AddRange(ValidateKeys(spec, keys));
+            problems.AddRange(ValidateVaultCaBundle(keys.VaultCaBundle));
         }
 
         return problems;
@@ -163,6 +164,25 @@ public static partial class UnderstudyValidator
         if (string.IsNullOrWhiteSpace(keys.VaultTokenSecret.Name))
         {
             yield return new("VaultTokenMissing", "keys.vaultTokenSecret names no Secret.");
+        }
+    }
+
+    static IEnumerable<UnderstudyProblem> ValidateVaultCaBundle(UnderstudyVaultCaBundle? bundle)
+    {
+        if (bundle is null)
+        {
+            yield break;
+        }
+
+        var hasSecret = !string.IsNullOrWhiteSpace(bundle.SecretName);
+        var hasConfigMap = !string.IsNullOrWhiteSpace(bundle.ConfigMapName);
+        if (hasSecret && hasConfigMap)
+        {
+            yield return new("VaultCaBundleAmbiguous", "Give keys.vaultCaBundle.secretName or configMapName, not both.");
+        }
+        else if (!hasSecret && !hasConfigMap)
+        {
+            yield return new("VaultCaBundleMissing", "keys.vaultCaBundle must name a Secret or ConfigMap.");
         }
     }
 }

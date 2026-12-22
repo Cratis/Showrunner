@@ -183,7 +183,10 @@ public static class UnderstudyJobRunner
     {
         var spec = configuration.KeysStorage ?? throw new InvalidOperationException("The job has no keys bucket.");
         using var certificate = KeyEncryptor.CertificateFromPem(Required(environment, UnderstudyJobEnvironment.KeysCertificate));
-        using var vault = new VaultHttpKeyReader(new() { BaseAddress = new Uri(configuration.VaultAddress) }, Required(environment, UnderstudyJobEnvironment.VaultToken));
+        using var bundle = environment.TryGetValue(UnderstudyJobEnvironment.VaultCaBundle, out var bundlePath)
+            ? VaultCaBundle.FromPem(await File.ReadAllTextAsync(bundlePath, cancellationToken))
+            : null;
+        using var vault = VaultHttpKeyReader.Connect(new Uri(configuration.VaultAddress), Required(environment, UnderstudyJobEnvironment.VaultToken), bundle);
         var storage = factory.Create(SettingsOf(spec, UnderstudyJobEnvironment.KeysStoragePrefix, environment));
         try
         {

@@ -24,6 +24,10 @@ public class UnderstudyCluster(IKubernetesClient client, IClusterResources resou
         resources.GetSecretValueAsync(@namespace, name, key, cancellationToken);
 
     /// <inheritdoc/>
+    public Task<string?> GetConfigMapValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken) =>
+        resources.GetConfigMapValueAsync(@namespace, name, key, cancellationToken);
+
+    /// <inheritdoc/>
     public Task ApplyAsync<TResource>(TResource desired, CancellationToken cancellationToken)
         where TResource : IKubernetesObject<V1ObjectMeta> =>
         resources.ApplyAsync(desired, cancellationToken);

@@ -16,6 +16,7 @@ public static class UnderstudyWorkload
     const string WorkVolume = "work";
     const string BackupsVolume = "backups";
     const string LegacyVolume = "legacy-backups";
+    const string VaultCaVolume = "vault-ca";
     const string WorkPath = "/work";
 
     /// <summary>
@@ -144,7 +145,7 @@ public static class UnderstudyWorkload
             mounts.Add(new() { Name = LegacyVolume, MountPath = UnderstudyJobEnvironment.LegacyVolumePath, ReadOnlyProperty = true });
         }
 
-        return new()
+        var job = new V1JobSpec
         {
             BackoffLimit = 0,
             Template = new()
@@ -180,6 +181,24 @@ public static class UnderstudyWorkload
                 }
             }
         };
+        MountVaultCaBundle(job.Template.Spec, kind, understudy.Spec.Keys?.VaultCaBundle);
+        return job;
+    }
+
+    static void MountVaultCaBundle(V1PodSpec pod, string kind, UnderstudyVaultCaBundle? bundle)
+    {
+        if (bundle is null || (kind != UnderstudyJobKinds.Keys && kind != UnderstudyJobKinds.VaultSnapshot))
+        {
+            return;
+        }
+
+        var item = new V1KeyToPath { Key = bundle.KeyOrDefault(), Path = UnderstudyVaultCaBundle.DefaultKey };
+        pod.Volumes.Add(!string.IsNullOrWhiteSpace(bundle.SecretName)
+            ? new() { Name = VaultCaVolume, Secret = new() { SecretName = bundle.SecretName, Items = [item] } }
+            : new() { Name = VaultCaVolume, ConfigMap = new() { Name = bundle.ConfigMapName, Items = [item] } });
+        var container = pod.Containers[0];
+        container.VolumeMounts.Add(new() { Name = VaultCaVolume, MountPath = UnderstudyJobEnvironment.VaultCaBundleDirectory, ReadOnlyProperty = true });
+        container.Env.Add(new() { Name = UnderstudyJobEnvironment.VaultCaBundle, Value = $"{UnderstudyJobEnvironment.VaultCaBundleDirectory}/{UnderstudyVaultCaBundle.DefaultKey}" });
     }
 
     static List<V1EnvVar> Environment(Understudy understudy, Production production, string kind)

@@ -71,7 +71,7 @@ public class KeyBackupJob(
                 {
                     taken.Add(await BackupNamespaceAsync(configuration, new(eventStore.Name, @namespace), takenAt, cancellationToken));
                 }
-                catch (Exception exception) when (exception is not OperationCanceledException)
+                catch (Exception exception) when (exception is not (OperationCanceledException or VaultNotTrusted))
                 {
                     // The message of an exception here could echo what Vault answered, so only its type is reported.
                     failed.Add(new(eventStore.Name, @namespace, $"The keys could not be backed up ({exception.GetType().Name})."));

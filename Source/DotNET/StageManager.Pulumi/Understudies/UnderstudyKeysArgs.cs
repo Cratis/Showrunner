@@ -56,6 +56,11 @@ public sealed class UnderstudyKeysArgs
     public required SecretReferenceArgs VaultTokenSecret { get; init; }
 
     /// <summary>
+    /// Gets the optional bundle of additional CA certificates for an HTTPS Vault. It names an existing object.
+    /// </summary>
+    public UnderstudyVaultCaBundleArgs? VaultCaBundle { get; init; }
+
+    /// <summary>
     /// Builds the spec of the key backups.
     /// </summary>
     /// <param name="storageCredentialsSecretName">The name of the Secret holding the keys bucket credentials, if any.</param>
@@ -67,5 +72,6 @@ public sealed class UnderstudyKeysArgs
             .Put("maxAgeDays", MaxAgeDays)
             .Put("storage", Storage.ToSpec(storageCredentialsSecretName))
             .Put("certificateSecret", SpecExtensions.Reference(certificateSecret.Name, certificateSecret.Key))
-            .Put("vaultTokenSecret", SpecExtensions.Reference(VaultTokenSecret.Name, VaultTokenSecret.Key));
+            .Put("vaultTokenSecret", SpecExtensions.Reference(VaultTokenSecret.Name, VaultTokenSecret.Key))
+            .Put("vaultCaBundle", VaultCaBundle?.ToSpec());
 }

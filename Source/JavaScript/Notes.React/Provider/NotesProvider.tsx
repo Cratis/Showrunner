@@ -74,6 +74,17 @@ export const NotesProvider = ({ enabled = false, labels, knownSlices = [], child
     const [ComponentDialogWrapper, showComponentDialog] = useDialog<FeedbackGiven, Parameters<typeof ComponentFeedbackDialog>[0]>(ComponentFeedbackDialog);
     const [MyFeedbackDialogWrapper, showMyFeedbackDialog] = useDialog<object, object>(MyFeedbackDialog);
     const picker = useComponentPicker({ resolve: resolveComponentContext });
+    const { cancel: cancelPicking } = picker;
+    const isAvailableNow = useRef(isAvailable);
+
+    // A pick can outlast the right to give feedback, for instance when the user signs out while pointing at something.
+    // Stopping the picker gives the page its clicks back; a pick already made reads the ref before it opens the dialog.
+    useEffect(() => {
+        isAvailableNow.current = isAvailable;
+        if (!isAvailable) {
+            cancelPicking();
+        }
+    }, [isAvailable, cancelPicking]);
 
     const capture = useCallback((dialog?: DialogHeaderContext) => buildNoteContext({
         snapshot: store?.getSnapshot() ?? emptySnapshot,
@@ -114,7 +125,7 @@ export const NotesProvider = ({ enabled = false, labels, knownSlices = [], child
 
             const context = capture(dialog);
             void picker.start().then(picked => {
-                if (picked) {
+                if (picked && isAvailableNow.current) {
                     void whileOpen(() => showComponentDialog({ context, picked }));
                 }
             });

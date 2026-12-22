@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('./publish-tarballs.cjs', import.meta.url));
 
-// Stands in for npm on the PATH, so nothing here can reach the registry.
+// Stands in for npm. The script under test runs with a PATH that holds only this and the archive tools, so the real npm
+// can never be reached.
 const fakeNpm = `#!${process.execPath}
 const [command, target, ...flags] = process.argv.slice(2);
 const listed = name => process.env[name].split(',').filter(_ => _.length > 0);
@@ -36,12 +37,15 @@ const packages = {
     office: { dependencies: { base: '1.0.0' } },
 };
 
+const locate = tool => process.env.PATH.split(delimiter).map(_ => join(_, tool)).find(existsSync);
+
 function publish(t, { failing = [], published = [], corrupt = [], withoutTarball = [] } = {}) {
     const directory = mkdtempSync(join(tmpdir(), 'publish-tarballs-'));
     t.after(() => rmSync(directory, { recursive: true, force: true }));
     const bin = join(directory, 'bin');
     mkdirSync(bin);
     writeFileSync(join(bin, 'npm'), fakeNpm, { mode: 0o755 });
+    for (const tool of ['tar', 'gzip']) symlinkSync(locate(tool), join(bin, tool));
 
     for (const [name, manifest] of Object.entries(packages)) {
         const content = join(directory, 'content', name);
@@ -55,7 +59,7 @@ function publish(t, { failing = [], published = [], corrupt = [], withoutTarball
 
     const calls = join(directory, 'calls');
     const { status } = spawnSync(process.execPath, [script, directory], {
-        env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, CALLS: calls, FAILING: failing.join(','), PUBLISHED: published.join(',') },
+        env: { ...process.env, PATH: bin, CALLS: calls, FAILING: failing.join(','), PUBLISHED: published.join(',') },
     });
     const attempts = existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n').map(_ => JSON.parse(_)) : [];
     return { status, attempts, names: attempts.map(_ => _.name) };

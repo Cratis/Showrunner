@@ -59,6 +59,7 @@ builder.Services.AddHostedService<BackupDownloadWorker>();
 builder.Services.AddSingleton<UnderstudyReconciler>();
 
 // The control room: the operator connects out to its control plane and answers typed, granted requests down that one connection.
+builder.Services.AddSingleton(ControlRoomOptions.From(builder.Configuration));
 builder.Services.AddSingleton<IControlRoomCluster, ControlRoomCluster>();
 builder.Services.AddSingleton<ControlRoomEnrollmentClient>();
 builder.Services.AddSingleton<ControlRoomEnrollments>();

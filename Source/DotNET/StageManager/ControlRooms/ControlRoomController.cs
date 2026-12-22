@@ -11,12 +11,14 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 /// </summary>
 /// <param name="enrollments">The <see cref="ControlRoomEnrollments"/>.</param>
 /// <param name="tunnels">The <see cref="ControlRoomTunnels"/>.</param>
+/// <param name="options">The <see cref="ControlRoomOptions"/>.</param>
 /// <param name="cluster">The <see cref="IControlRoomCluster"/>.</param>
 /// <param name="timeProvider">The <see cref="TimeProvider"/>.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
 public class ControlRoomController(
     ControlRoomEnrollments enrollments,
     ControlRoomTunnels tunnels,
+    ControlRoomOptions options,
     IControlRoomCluster cluster,
     TimeProvider timeProvider,
     ILogger<ControlRoomController> logger) : IEntityController<ControlRoom>
@@ -31,6 +33,15 @@ public class ControlRoomController(
         {
             var now = timeProvider.GetUtcNow();
             var status = entity.Status ??= new();
+            if (!options.Enabled)
+            {
+                status.Conditions = [];
+                Set(status, ControlRoomConditions.SpecValid, true, "Disabled", "Control rooms are turned off in this operator. Set controlRooms.enabled in the chart to use them.", now);
+                status.Connected = false;
+                await cluster.UpdateStatus(entity, cancellationToken);
+                return ReconciliationResult<ControlRoom>.Success(entity, _whenSettled);
+            }
+
             var problem = Validate(entity.Spec);
             status.Conditions = [];
             Set(status, ControlRoomConditions.SpecValid, problem is null, problem is null ? "Valid" : "Invalid", problem ?? string.Empty, now);

@@ -19,6 +19,15 @@ internal static partial class DirectConnectionLogging
     [LoggerMessage(LogLevel.Information, "The link to Chronicle is established and verified; the setup page is closed")]
     internal static partial void Connected(this ILogger<DirectConnection> logger);
 
+    [LoggerMessage(LogLevel.Information, "The control room of the pasted bundle was set up and enrolls itself with the operator")]
+    internal static partial void ControlRoomRegistered(this ILogger<DirectConnection> logger);
+
+    [LoggerMessage(LogLevel.Warning, "The pasted bundle has a control room, and this product does not set one up; that part was left alone")]
+    internal static partial void ControlRoomNotSupported(this ILogger<DirectConnection> logger);
+
+    [LoggerMessage(LogLevel.Error, "The control room of the pasted bundle could not be set up: {ExceptionType}")]
+    internal static partial void ControlRoomNotRegistered(this ILogger<DirectConnection> logger, string exceptionType);
+
     [LoggerMessage(LogLevel.Warning, "An endpoint that is not on the pinned host was refused")]
     internal static partial void EndpointRefused(this ILogger<DirectConnection> logger);
 

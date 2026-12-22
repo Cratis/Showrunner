@@ -18,6 +18,8 @@
   href: Payments/toc.yml
 - name: Herald
   href: Herald/toc.yml
+- name: Control room
+  href: ControlRoom/toc.yml
 - name: Operations
   href: Operations/toc.yml
 - name: Stage Manager

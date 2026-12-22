@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <AssemblyName>Cratis.Showrunner.ControlRoom.Plane</AssemblyName>
+        <RootNamespace>Cratis.Showrunner.ControlRoom.Plane</RootNamespace>
+        <PackageId>Cratis.Showrunner.ControlRoom.Plane</PackageId>
+        <Description>The control room control plane as a product part: the certificate authority and its custody, enrollments, environments, liveness and the audited restart of a workload, as Chronicle events, read models and Arc commands and queries on top of the control room tunnel. A host such as Cratis Direct adds it and shows the packaged user interface.</Description>
+        <PackageTags>cratis;showrunner;controlroom;tunnel;operations;arc;chronicle;event-sourcing</PackageTags>
+
+        <!-- The TypeScript proxies for the commands and queries are generated into the @cratis/showrunner.controlroom npm
+             package. The Cratis.Showrunner.ControlRoom.Plane namespace segments are skipped so a slice in
+             Cratis.Showrunner.ControlRoom.Plane.<Feature>.<Slice> lands in <Feature>/<Slice>/. Release builds skip generation
+             (-p:CratisProxiesSkip=true) so generation only runs from the Debug build. -->
+        <CratisProxiesOutputPath>$(MSBuildThisFileDirectory)../../JavaScript/ControlRoom</CratisProxiesOutputPath>
+        <CratisProxiesSegmentsToSkip>4</CratisProxiesSegmentsToSkip>
+        <CratisProxiesSkipOutputDeletion>true</CratisProxiesSkipOutputDeletion>
+        <CratisProxiesSkipCommandNameInRoute>true</CratisProxiesSkipCommandNameInRoute>
+        <CratisProxiesUseSourceFileAsOutputFile>true</CratisProxiesUseSourceFileAsOutputFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Cratis.Arc" />
+        <PackageReference Include="Cratis.Arc.Chronicle" />
+        <PackageReference Include="KubernetesClient" />
+        <PackageReference Include="YamlDotNet" />
+        <PackageReference Include="Cratis.Arc.ProxyGenerator.Build">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../ControlRoom.Host/ControlRoom.Host.csproj" />
+    </ItemGroup>
+</Project>

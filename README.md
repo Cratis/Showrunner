@@ -69,6 +69,7 @@ Choose the backend packages for the part you are hosting, then add its TypeScrip
 | `Cratis.Showrunner.Herald.Contracts` | NuGet | Herald's event contracts: the facts recorded when an email was sent, failed or bounced |
 | `Cratis.Showrunner.Herald` | NuGet | Herald's backend — templates, strict rendering, images, SMTP and folder transports, queued delivery with retries, recorded in the application's Chronicle event store |
 | `cratis/showrunner-operator-image`, `cratis/showrunner-operator` | Docker Hub, Helm (OCI) | Stage Manager, the Kubernetes operator: the container image and, in a separate repository, the Helm chart released with the same version |
+| `Cratis.Showrunner.ControlRoom.Plane` | NuGet | The control room control plane — authority, enrollments, environments, liveness and restart over a tunnel environments open outward |
 | `Cratis.Showrunner.Usher.Contracts` | NuGet | Usher's event contracts, for hosts that react to what Usher records |
 | `Cratis.Showrunner.Cue` | NuGet | Cue's backend — records which guided tours each person has started, built on Arc and Chronicle |
 | `Cratis.Showrunner.Playbill` | NuGet | Playbill's backend — embeds an application's release notes at build time, serves them under `/.cratis/playbill/v1` and records which releases each person has seen, built on Arc and Chronicle |
@@ -91,6 +92,8 @@ Choose the backend packages for the part you are hosting, then add its TypeScrip
 | `@cratis/showrunner.marquee` | npm | Generated TypeScript proxies for Marquee's receiving commands and queries |
 | `@cratis/showrunner.marquee.authoring` | npm | Generated TypeScript proxies for Marquee's authoring commands and query |
 | `@cratis/showrunner.marquee.react` | npm | The Marquee drop-in React component: banners and dialogs for a product's announcements, built on `@cratis/arc.react` and `@cratis/components` |
+| `@cratis/showrunner.controlroom` | npm | Generated TypeScript proxies for the control plane's commands and queries |
+| `@cratis/showrunner.controlroom.react` | npm | React components for operating environments, built on `@cratis/arc.react` and `@cratis/components` |
 | `@cratis/showrunner.usher` | npm | Generated TypeScript proxies for Usher's commands and queries |
 | `@cratis/showrunner.usher.react` | npm | React components for Usher, built on `@cratis/arc.react` and `@cratis/components` |
 | `@cratis/showrunner.notes` | npm | Generated TypeScript proxies for Notes' commands and queries |

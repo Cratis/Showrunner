@@ -78,6 +78,12 @@
             "path": "./Source/JavaScript/Playbill.React"
         },
         {
+            "path": "./Source/JavaScript/ControlRoom"
+        },
+        {
+            "path": "./Source/JavaScript/ControlRoom.React"
+        },
+        {
             "path": "./Source/JavaScript/Usher"
         },
         {

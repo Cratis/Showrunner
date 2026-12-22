@@ -206,7 +206,7 @@ dotnet_diagnostic.ORLEANS0010.severity = none
 # type per file.
 # A reducer's Reduce(event, current) dispatches on the event's type even when the transition never reads it, so unused
 # parameters are reported for non-public methods only: a public method's parameters are its dispatch contract.
-[Source/DotNET/{Usher,BoxOffice.Catalog,GuestList.Authoring,GuestList,Marquee.Authoring,Marquee,Notes,Notes.Collecting}/**.cs]
+[Source/DotNET/{Usher,BoxOffice.Catalog,GuestList.Authoring,GuestList,Marquee.Authoring,Marquee,Notes,Notes.Collecting,ControlRoom.Plane}/**.cs]
 dotnet_code_quality_unused_parameters = non_public
 dotnet_diagnostic.SA1402.severity = none
 dotnet_diagnostic.SA1649.severity = none

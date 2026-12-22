@@ -28,6 +28,9 @@ All packages are released under one semantic version. Stage Manager's image and 
 | `cratis/showrunner-watchdog-image` | Docker Hub | The container image the watchdog CronJob runs (`watchdog cluster`, `watchdog test-alert`) | [Operations](./Operations/index.md) |
 | `cratis/showrunner-operator-image`, `cratis/showrunner-operator` | Docker Hub, Helm (OCI) | Stage Manager, the Kubernetes operator: the container image and, in a separate repository, the Helm chart released with the same version | [Stage Manager](./StageManager/index.md) |
 | `Cratis.Showrunner.StageManager.Pulumi` | NuGet | Typed Pulumi components that declare a Stage Manager `Production`, `Performance` and `Understudy`, with the Kubernetes Secrets they name, from a C# Pulumi program | [Declare Stage Manager resources with Pulumi](./StageManager/pulumi.md) |
+| `Cratis.Showrunner.ControlRoom` | NuGet | The control room protocol: the tunnel's frames, signed grants, the enrollment code and bundle, and the environment's enrollment client | [Control room](./ControlRoom/index.md) |
+| `Cratis.Showrunner.ControlRoom.Host` | NuGet | The control plane's tunnel endpoint, sessions and enrollment endpoints | [Control room](./ControlRoom/index.md) |
+| `Cratis.Showrunner.ControlRoom.Plane` | NuGet | The control plane as a product part: authority custody, enrollments and environments as events and read models, commands and queries | [Control room](./ControlRoom/index.md) |
 | `Cratis.Showrunner.Usher.Contracts` | NuGet | Usher's event contracts, for hosts that react to what Usher records | [Usher](./Usher/index.md) |
 | `Cratis.Showrunner.Cue` | NuGet | Cue's backend — records which guided tours each person has started, built on Arc and Chronicle | [Cue](./Cue/index.md) |
 | `Cratis.Showrunner.Playbill` | NuGet | Playbill's backend — embeds an application's release notes at build time, serves them under `/.cratis/playbill/v1` and records which releases each person has seen, built on Arc and Chronicle | [Playbill](./Playbill/index.md) |
@@ -51,6 +54,8 @@ All packages are released under one semantic version. Stage Manager's image and 
 | `@cratis/showrunner.marquee` | npm | Generated TypeScript proxies for Marquee's receiving commands and queries | [Marquee](./Marquee/index.md) |
 | `@cratis/showrunner.marquee.authoring` | npm | Generated TypeScript proxies for Marquee's authoring commands and query | [Marquee](./Marquee/index.md) |
 | `@cratis/showrunner.marquee.react` | npm | The Marquee drop-in React component: banners and dialogs for a product's announcements, built on `@cratis/arc.react` and `@cratis/components` | [Marquee](./Marquee/index.md) |
+| `@cratis/showrunner.controlroom` | npm | Generated TypeScript proxies for the control plane's commands and queries | [Control room](./ControlRoom/index.md) |
+| `@cratis/showrunner.controlroom.react` | npm | React components for the environments, their enrollment, liveness and restart | [Control room](./ControlRoom/index.md) |
 | `@cratis/showrunner.usher` | npm | Generated TypeScript proxies for Usher's commands and queries | [Usher](./Usher/index.md) |
 | `@cratis/showrunner.usher.react` | npm | React components for Usher, built on `@cratis/arc.react` and `@cratis/components` | [Usher](./Usher/index.md) |
 | `@cratis/showrunner.notes` | npm | Generated TypeScript proxies for Notes' commands and queries | [Notes](./Notes/index.md) |

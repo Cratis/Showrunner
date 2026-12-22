@@ -22,6 +22,17 @@ export interface NotesButtonProps {
     className?: string;
 }
 
+// The menu lines up with the end of the button. Near a side of the page where it does not fit, it lines up with the start,
+// which holds for both writing directions. Measured rather than CSS anchor positioning, which not every browser has.
+const keepOnPage = (menu: HTMLUListElement | null) => {
+    if (menu) {
+        const { left, right } = menu.getBoundingClientRect();
+        if (left < 0 || right > document.documentElement.clientWidth) {
+            menu.dataset.align = 'start';
+        }
+    }
+};
+
 /**
  * The feedback button, a split button. Its main action gives feedback on what the user is looking at; its drop-down offers
  * feedback on specific slices, on this screen, on a component the user points at, and the user's own feedback. It
@@ -86,6 +97,13 @@ export const NotesButton = ({ size = 'large', dialog, className }: NotesButtonPr
             return;
         }
 
+        // The items are not tab stops, so the browser's own Tab or Shift+Tab continues from the toggle.
+        if (event.key === 'Tab') {
+            focusToggle();
+            setIsOpen(false);
+            return;
+        }
+
         const elements = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'));
         const next = nextMenuIndex(event.key, elements.indexOf(document.activeElement as HTMLElement), elements.length);
         if (next !== undefined) {
@@ -118,10 +136,10 @@ export const NotesButton = ({ size = 'large', dialog, className }: NotesButtonPr
                 data-notes-toggle=''
                 onClick={() => setIsOpen(open => !open)} />
             {isOpen && (
-                <ul id={menuId} className='notes-button__menu' role='menu' aria-label={labels.button.moreOptions} onKeyDown={onMenuKeyDown}>
+                <ul ref={keepOnPage} id={menuId} className='notes-button__menu' role='menu' aria-label={labels.button.moreOptions} onKeyDown={onMenuKeyDown}>
                     {items.map(item => (
                         <li key={item.action} role='none'>
-                            <button type='button' role='menuitem' className='notes-button__item' disabled={item.disabled} onClick={() => choose(item.action)}>
+                            <button type='button' role='menuitem' tabIndex={-1} className='notes-button__item' disabled={item.disabled} onClick={() => choose(item.action)}>
                                 {item.label}
                             </button>
                         </li>

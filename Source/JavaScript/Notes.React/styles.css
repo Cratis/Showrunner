@@ -36,6 +36,12 @@
     box-shadow: var(--cratis-overlay-shadow, 0 4px 12px rgb(0 0 0 / 0.15));
 }
 
+/* Set when the menu opens and would fall outside the page. */
+.notes-button__menu[data-align='start'] {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+}
+
 .notes-button__item {
     display: block;
     inline-size: 100%;

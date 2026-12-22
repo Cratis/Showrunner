@@ -190,7 +190,7 @@ A helper container next to every node initializes Vault once (the first node), k
 | Mode | Meaning |
 | --- | --- |
 | `KubernetesSecret` (default) | The helper unseals each node with the key in `<name>-vault-keys` |
-| `CloudKeyService` | A cloud key service unseals Vault: `cloud.provider` is `Aws` (`region`, `kmsKeyId`), `Azure` (`vaultName`, `keyName`, optionally `tenantId`) or `Google` (`project`, `region`, `keyRing`, `cryptoKey`), in `cloud.settings`. `cloud.credentialsSecretName` is a Secret whose keys become the provider's environment variables; leave it empty to use workload identity |
+| `CloudKeyService` | A cloud key service unseals Vault: `cloud.provider` is `Aws` (`region`, `kmsKeyId`, optionally `endpoint`), `Azure` (`vaultName`, `keyName`, optionally `tenantId`) or `Google` (`project`, `region`, `keyRing`, `cryptoKey`), in `cloud.settings`. `cloud.credentialsSecretName` is a Secret whose keys become the provider's environment variables; leave it empty to use workload identity |
 | `TransitVault` | A second Vault outside the cluster unseals it: `transit.address`, `transit.keyName`, `transit.mountPath` (default `transit`) and `transit.tokenSecretRef` |
 
 ```yaml
@@ -209,6 +209,10 @@ vault:
 ```
 
 With a cloud key service or a transit Vault, Vault is initialized with a recovery key, which the helper keeps in `<name>-vault-keys`. Settings that end up in the Vault configuration may only hold letters, digits and `. _ : / @ = , + - ` and spaces.
+
+Use the optional AWS `endpoint` for emulators and private endpoints. It must be an absolute HTTP or HTTPS URL with a host and no user info, query or fragment.
+
+Restart tests check that managed Vault comes back unsealed with AWS KMS through LocalStack and with a transit Vault. Azure Key Vault and Google Cloud KMS have not been tested against the real services. Test a restart before relying on either.
 
 Only a token is supported for an external Vault, because Chronicle authenticates with `VAULT_TOKEN`.
 

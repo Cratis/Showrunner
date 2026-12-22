@@ -6,7 +6,9 @@ A `ControlRoom` is how an environment lets a control plane such as Cratis Direct
 
 Stage Manager does not activate `ControlRoom` resources by default. On install or upgrade, existing resources stay inactive until an operator administrator opts in. Creating or editing a `ControlRoom` cannot enable it.
 
-Set `controlRoom.enabled: true` in the [operator chart values](./helm-values.md#operator) or pass `--set controlRoom.enabled=true` when you install or upgrade the chart. For an operator deployed without the chart, set `ControlRoom__Enabled=true` in its environment. The setting applies to all `ControlRoom` resources watched by this operator. While it is off, Stage Manager does not enroll, open tunnels or update ControlRoom status; previously reported status is left unchanged.
+Set `controlRoom.enabled: true` in the [operator chart values](./helm-values.md#operator) or pass `--set controlRoom.enabled=true` when you install or upgrade the chart. For an operator deployed without the chart, set `ControlRoom__Enabled=true` in its environment. The setting applies to all `ControlRoom` resources watched by this operator. While it is off, Stage Manager does not enroll, open tunnels or update ControlRoom status; previously reported status is left unchanged, so a room may still show `Connected`.
+
+Certificates are not renewed while the setting is off. If a room's certificate expires in that time, enabling the setting again reports `CertificateExpired`, and the room needs a new enrollment code.
 
 ## What it needs
 

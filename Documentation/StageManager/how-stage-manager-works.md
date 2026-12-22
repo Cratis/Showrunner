@@ -9,7 +9,7 @@ This page explains how the Stage Manager operator is put together, so that what 
 
 Stage Manager is a single operator process. It watches the custom resources of the `showrunner.cratis.io` API group, version `v1alpha1`, and reconciles them. The custom resource definitions are generated from the C# types of the operator. There is no hand-written CRD.
 
-Four kinds have a reconciler: `Performance`, `Production`, `Understudy` and `ControlRoom`. `Restore`, `Rehearsal` and `BackstagePass` are schema only. You can create and read them, and nothing acts on them. See the [overview](./index.md).
+Four kinds have a reconciler: `Performance`, `Production`, `Understudy` and `ControlRoom`. `ControlRoom` is reconciled only when an operator administrator [enables it](./control-room.md#enable-controlroom-in-stage-manager). `Restore`, `Rehearsal` and `BackstagePass` are schema only. You can create and read them, and nothing acts on them. See the [overview](./index.md).
 
 Each reconciler works out what the resource should be, creates or updates the Kubernetes resources for it and writes the result to the status of the resource. The operator is allowed to do this only where the chart grants it. See [what the operator may do](./install.md#what-the-operator-may-do).
 

@@ -65,6 +65,31 @@ public class when_configuring_the_operator : Specification
             Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    async Task should_look_for_rooms_to_connect_when_enabled()
+    {
+        var cluster = Substitute.For<IControlRoomCluster>();
+        var listed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        cluster.ListControlRooms(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            listed.TrySetResult();
+            return Array.Empty<ControlRoom>();
+        });
+        await using var services = Services("true", cluster);
+        var tunnels = services.GetRequiredService<ControlRoomTunnels>();
+        await tunnels.StartAsync(CancellationToken.None);
+        try
+        {
+            await Task.WhenAny(tunnels.ExecuteTask!, listed.Task).WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            await tunnels.StopAsync(CancellationToken.None);
+        }
+
+        listed.Task.IsCompletedSuccessfully.ShouldBeTrue();
+    }
+
     static ControlRoom Room() => new()
     {
         Metadata = new() { Name = "direct", NamespaceProperty = "shop" },

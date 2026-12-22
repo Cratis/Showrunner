@@ -30,6 +30,16 @@ public interface IUnderstudyCluster
     Task<string?> GetSecretValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reads one value from the data of a ConfigMap.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="name">The name of the ConfigMap.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The value, or null when the ConfigMap or the key does not exist.</returns>
+    Task<string?> GetConfigMapValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Creates the resource, or replaces it when it exists.
     /// </summary>
     /// <typeparam name="TResource">The type of resource.</typeparam>

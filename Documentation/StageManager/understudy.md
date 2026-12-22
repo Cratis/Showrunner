@@ -94,6 +94,26 @@ When `keys` is set, a second CronJob reads the Production's encryption keys from
 
 An Understudy that reports to the operator through a Chronicle can set `keys.certificateFromOperator: true` instead of bringing a certificate. The operator publishes the public recovery certificate it holds for the environment as a `RecoveryCertificatePublished` fact to the inbox of that Chronicle, and the Stage Manager keeps the newest one in the certificate Secret, which it creates under the name `<understudy>-recovery-certificate` when `certificateSecret` names none. Only the public certificate crosses the link; the operator keeps the private key in escrow. If no certificate has arrived or the Chronicle cannot be reached, the Secret stays as it was and the keys keep being encrypted to the certificate they were.
 
+### Trust a private CA for Vault
+
+When Vault uses HTTPS with a private CA, set `keys.vaultCaBundle` to give the keys CronJob and Vault snapshot Job additional trusted CA certificates. System trust still applies, and the Vault certificate must always match the hostname. The bundle must include the self-signed root; it can also include intermediates and comments, but no private keys.
+
+Add this to the Understudy's existing `spec.keys` settings:
+
+```yaml
+spec:
+  keys:
+    vaultCaBundle:
+      configMapName: vault-ca
+      key: ca.crt
+```
+
+Use `secretName` instead of `configMapName` to read the bundle from a Secret. Name exactly one source in the Understudy's namespace. The key defaults to `ca.crt`. For a ConfigMap, put the PEM text in `data`, not `binaryData`.
+
+The operator reports `VaultCaBundleNotFound` on `KeyBackupsReady` when the source or key is missing and `VaultCaBundleInvalid` when the PEM is malformed or lacks a root. For an HTTP Vault, the operator still checks the bundle, but no TLS takes place.
+
+To rotate the CA, put the old and new CA certificates in the bundle, switch Vault to the new certificate, then remove the old CA. Each new job reads the current bundle.
+
 ### One Chronicle, several products
 
 A Chronicle that holds the event stores of products owned by different organizations is connected to each product on its own. Name each other product as a route under `reporting.routes`, with the `eventStores` it owns and the `inboxSequence` its requests arrive in. The backups of those event stores are reported to that route, and only that route may download their files. The destination named by `reporting.eventStore` keeps everything else: the other event stores, the system databases and the key backups.

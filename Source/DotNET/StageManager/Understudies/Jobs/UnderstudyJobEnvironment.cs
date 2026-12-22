@@ -49,6 +49,16 @@ public static class UnderstudyJobEnvironment
     public const string VaultToken = "UNDERSTUDY_VAULT_TOKEN";
 
     /// <summary>
+    /// The path to the optional file containing the Vault CA bundle.
+    /// </summary>
+    public const string VaultCaBundle = "UNDERSTUDY_VAULT_CA_BUNDLE";
+
+    /// <summary>
+    /// The directory the volume holding the Vault CA bundle is mounted at, read-only.
+    /// </summary>
+    public const string VaultCaBundleDirectory = "/vault-ca";
+
+    /// <summary>
     /// The customer's public certificate in PEM form.
     /// </summary>
     public const string KeysCertificate = "UNDERSTUDY_KEYS_CERTIFICATE";

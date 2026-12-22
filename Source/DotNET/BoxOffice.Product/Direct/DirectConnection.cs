@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.DependencyInjection;
+using Cratis.Showrunner.ControlRoom;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -21,13 +22,15 @@ namespace Cratis.Showrunner.BoxOffice.Product.Direct;
 /// <param name="limiter">The <see cref="AttemptLimiter"/>.</param>
 /// <param name="options">The <see cref="BoxOfficeProductOptions"/>.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
+/// <param name="controlRooms">The <see cref="IControlRoomRegistration"/> that sets up the control room, when the product has one.</param>
 [Singleton]
 public class DirectConnection(
     IDirectEnrollment enrollment,
     IDirectLinkRecord record,
     AttemptLimiter limiter,
     IOptions<BoxOfficeProductOptions> options,
-    ILogger<DirectConnection> logger) : IDisposable
+    ILogger<DirectConnection> logger,
+    IControlRoomRegistration? controlRooms = null) : IDisposable
 {
     /// <summary>
     /// The longest enrollment code that is considered.
@@ -137,11 +140,20 @@ public class DirectConnection(
     async Task<DirectAttemptResult?> Redeem(string code, string? endpoint, CancellationToken cancellationToken)
     {
         var typed = string.IsNullOrWhiteSpace(endpoint) ? null : endpoint.Trim();
-        var result = await enrollment.Redeem(new(code, typed, Settings.ExpectedEndpointHost), cancellationToken);
+
+        // One pasted code can enroll the whole environment: a bundle carries the code of the Chronicle kernel and the code of the control room.
+        // A plain code is the kernel's alone.
+        if (!ControlRoomEnrollmentBundle.TryParse(code, out var bundle) || bundle.Kernel.Length == 0)
+        {
+            return DirectAttemptResult.CodeRefused;
+        }
+
+        var result = await enrollment.Redeem(new(bundle.Kernel, typed, Settings.ExpectedEndpointHost), cancellationToken);
         if (result.Outcome == DirectRedemption.Redeemed)
         {
             await record.Redeemed(result.Endpoint, cancellationToken);
             logger.Redeemed();
+            await SetUpControlRoom(bundle, cancellationToken);
             return null;
         }
 
@@ -152,6 +164,31 @@ public class DirectConnection(
             DirectRedemption.EndpointNotAllowed => DirectAttemptResult.EndpointRefused,
             _ => DirectAttemptResult.CodeRefused
         };
+    }
+
+    async Task SetUpControlRoom(ControlRoomEnrollmentBundle bundle, CancellationToken cancellationToken)
+    {
+        if (!bundle.HasControlRoom)
+        {
+            return;
+        }
+
+        if (controlRooms is null)
+        {
+            logger.ControlRoomNotSupported();
+            return;
+        }
+
+        try
+        {
+            await controlRooms.Register(bundle.ControlRoom, bundle.Tunnel, cancellationToken);
+            logger.ControlRoomRegistered();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The link to Chronicle is made and must not be undone by this. Nothing of the exception is logged beyond its type, as it may carry the code.
+            logger.ControlRoomNotRegistered(exception.GetType().Name);
+        }
     }
 
     async Task<DirectAttemptResult> Connect(bool afterRedeeming, CancellationToken cancellationToken)

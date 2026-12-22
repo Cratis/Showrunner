@@ -19,5 +19,6 @@
     <ItemGroup>
         <ProjectReference Include="../BoxOffice.Contracts/BoxOffice.Contracts.csproj" />
         <ProjectReference Include="../BoxOffice/BoxOffice.csproj" />
+        <ProjectReference Include="../ControlRoom/ControlRoom.csproj" />
     </ItemGroup>
 </Project>

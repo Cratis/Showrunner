@@ -32,6 +32,11 @@ function isPublished(name, version) {
 // Reads what a consumer installs with the package from the tarball itself, so it matches what npm would publish.
 // Returns undefined when the manifest cannot be read.
 function readDependencies(name, filename) {
+    if (!filename) {
+        console.log(`publish-order.txt names no tarball for '${name}'`);
+        return undefined;
+    }
+
     const result = spawn('tar', ['-xzOf', path.resolve(directory, filename), 'package/package.json']);
     if (result.status !== 0) {
         console.log(result.error?.message ?? result.stderr.toString().trim());
@@ -52,23 +57,23 @@ function readDependencies(name, filename) {
 }
 
 const failed = [];
-// The packages that failed and everything that depends on them, including dependents that are already published.
+// The packages that failed or could not be read and everything that depends on them, including packages that are
+// already published: those are not failures, but what depends on them must not be published either.
 const blocked = new Set();
 for (const line of lines) {
     const [name, version, filename] = line.split('\t');
     const dependencies = readDependencies(name, filename);
-    if (!dependencies) {
-        console.log(`Skipping '${name}' - its dependencies could not be read from ${filename}`);
-        failed.push(name);
-        blocked.add(name);
-        continue;
-    }
-
-    const blockedDependencies = dependencies.filter(_ => blocked.has(_));
-    if (blockedDependencies.length > 0) blocked.add(name);
+    const blockedDependencies = dependencies?.filter(_ => blocked.has(_)) ?? [];
+    if (!dependencies || blockedDependencies.length > 0) blocked.add(name);
 
     if (isPublished(name, version)) {
         console.log(`Skipping '${name}' - version ${version} is already published`);
+        continue;
+    }
+
+    if (!dependencies) {
+        console.log(`Skipping '${name}' - its dependencies could not be read`);
+        failed.push(name);
         continue;
     }
 

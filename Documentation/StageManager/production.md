@@ -210,7 +210,7 @@ vault:
 
 With a cloud key service or a transit Vault, Vault is initialized with a recovery key, which the helper keeps in `<name>-vault-keys`. Settings that end up in the Vault configuration may only hold letters, digits and `. _ : / @ = , + - ` and spaces.
 
-Use the optional AWS `endpoint` for emulators and private endpoints. It must be an absolute HTTP or HTTPS URL with a host and no user info, query or fragment.
+Use the optional AWS `endpoint` for emulators and private endpoints. It must be an absolute HTTP or HTTPS URL with a host and no user info, query or fragment. Vault sends its seal key to this address to be encrypted, so use HTTPS for anything but a local emulator.
 
 Restart tests check that managed Vault comes back unsealed with AWS KMS through LocalStack and with a transit Vault. Azure Key Vault and Google Cloud KMS have not been tested against the real services. Test a restart before relying on either.
 

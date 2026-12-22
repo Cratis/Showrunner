@@ -48,6 +48,8 @@ run_job() { # job name
 
 cleanup() {
   kubectl delete namespace broken --ignore-not-found --wait=false >/dev/null 2>&1 || true
+  # Nothing owns the jobs run_job created, so nothing else removes them before the next run needs their names.
+  kubectl -n "$namespace" delete job first second third --ignore-not-found >/dev/null 2>&1 || true
   # The operator created the CronJob, not Helm, so uninstalling the chart leaves it.
   kubectl -n "$namespace" delete cronjob "$cronjob" --ignore-not-found >/dev/null 2>&1 || true
   helm uninstall "$release" --namespace "$namespace" >/dev/null 2>&1 || true

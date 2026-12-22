@@ -147,11 +147,17 @@ internal static partial class ProductionVaultValidator
         }
     }
 
-    // The character allowlist excludes query and fragment delimiters. Inspect the authority to also reject an empty user info component.
-    static bool IsSafeAwsEndpoint(string value) =>
-        !string.IsNullOrEmpty(value) && SafeValue.Match(value).Length == value.Length &&
-        Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme is "http" or "https") &&
-        uri.IsWellFormedOriginalString() && uri.Host.Length > 0 && !uri.GetLeftPart(UriPartial.Authority).Contains('@');
+    static bool IsSafeAwsEndpoint(string value)
+    {
+        if (string.IsNullOrEmpty(value) || SafeValue.Match(value).Length != value.Length || !IsHttpAddress(value))
+        {
+            return false;
+        }
+
+        // The character allowlist excludes query and fragment delimiters. Inspect the authority to also reject an empty user info component.
+        var uri = new Uri(value, UriKind.Absolute);
+        return uri.IsWellFormedOriginalString() && uri.Host.Length > 0 && !uri.GetLeftPart(UriPartial.Authority).Contains('@');
+    }
 
     static bool IsHttpAddress(string address) =>
         Uri.TryCreate(address, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);

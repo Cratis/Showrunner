@@ -5,7 +5,6 @@ using System.Security.Cryptography;
 using Cratis.Showrunner.StageManager.Integration.given;
 using Cratis.Showrunner.StageManager.Productions;
 using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Configurations;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Cratis.Showrunner.StageManager.Integration.for_ManagedVault.when_restarting_with_auto_unseal;

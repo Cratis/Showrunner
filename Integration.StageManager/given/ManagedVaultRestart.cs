@@ -17,7 +17,9 @@ namespace Cratis.Showrunner.StageManager.Integration.given;
 /// </summary>
 internal static class ManagedVaultRestart
 {
-    // Pin a patch of the operator's default Vault 1.18 series for both containers.
+    /// <summary>
+    /// The Vault image of both containers, a pinned patch of the operator's default 1.18 series.
+    /// </summary>
     internal const string Image = "hashicorp/vault:1.18.5";
     internal const string LocalAddress = "http://127.0.0.1:8200";
 

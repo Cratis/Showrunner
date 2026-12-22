@@ -1,0 +1,112 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Cratis.Showrunner.ControlRoom.Host;
+
+/// <summary>
+/// Maps the control plane's enrollment authority: the routes an environment's control room redeems its code and renews its certificate on.
+/// </summary>
+public static class ControlRoomEnrollmentEndpoints
+{
+    const int MaximumBytes = 16 * 1024;
+
+    /// <summary>
+    /// Registers the enrollment authority. The caller registers an <see cref="IControlRoomAuthority"/>, an <see cref="IControlRoomEnrollments"/> and the
+    /// <see cref="ControlRoomAuthorityOptions"/>.
+    /// </summary>
+    /// <param name="services">The <see cref="IServiceCollection"/>.</param>
+    /// <returns>The <see cref="IServiceCollection"/>, for chaining.</returns>
+    public static IServiceCollection AddControlRoomEnrollment(this IServiceCollection services)
+    {
+        services.AddSingleton<ControlRoomEnrollmentAuthority>();
+        return services;
+    }
+
+    /// <summary>
+    /// Maps the routes <c>/federation/enrollment/authority</c>, <c>/federation/enrollment/redeem</c> and <c>/federation/enrollment/renew</c>, which are the ones an
+    /// environment's control room expects of any authority whose code it holds.
+    /// </summary>
+    /// <param name="endpoints">The <see cref="IEndpointRouteBuilder"/>.</param>
+    /// <returns>The <see cref="IEndpointRouteBuilder"/>, for chaining.</returns>
+    public static IEndpointRouteBuilder MapControlRoomEnrollment(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet("/federation/enrollment/authority", (IControlRoomAuthority authority) => Results.Bytes(authority.GetAuthority().RawData, "application/pkix-cert"));
+        endpoints.MapPost(
+            "/federation/enrollment/redeem",
+            async (HttpContext http, ControlRoomEnrollmentAuthority enrollment) =>
+            {
+                var body = await Read<RedeemBody>(http);
+                if (body is null || body.EnrollmentId is null || body.Secret is null || Decode(body.Csr) is not { } csr)
+                {
+                    return Respond(ControlRoomIssuance.Refused(2));
+                }
+
+                return Respond(await enrollment.Redeem(body.EnrollmentId, body.Secret, csr, http.RequestAborted));
+            });
+        endpoints.MapPost(
+            "/federation/enrollment/renew",
+            async (HttpContext http, ControlRoomEnrollmentAuthority enrollment) =>
+            {
+                var body = await Read<RenewBody>(http);
+                if (body is null || Decode(body.Csr) is not { } csr)
+                {
+                    return Respond(ControlRoomIssuance.Refused(2));
+                }
+
+                var certificate = http.Connection.ClientCertificate ?? await http.Connection.GetClientCertificateAsync(http.RequestAborted);
+                return Respond(await enrollment.Renew(certificate, csr, http.RequestAborted));
+            });
+        return endpoints;
+    }
+
+    static IResult Respond(ControlRoomIssuance issuance)
+    {
+        var status = issuance.Outcome switch
+        {
+            0 => StatusCodes.Status200OK,
+            1 => StatusCodes.Status403Forbidden,
+            _ => StatusCodes.Status400BadRequest
+        };
+        return Results.Json(issuance, JsonSerializerOptions.Web, statusCode: status);
+    }
+
+    static byte[]? Decode(string? value)
+    {
+        try
+        {
+            return value is null ? null : Convert.FromBase64String(value);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    static async Task<T?> Read<T>(HttpContext http)
+        where T : class
+    {
+        if (http.Request.ContentLength is null or > MaximumBytes)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await http.Request.ReadFromJsonAsync<T>(JsonSerializerOptions.Web, http.RequestAborted);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    sealed record RedeemBody(string? EnrollmentId, string? Secret, string? Csr);
+
+    sealed record RenewBody(string? Csr);
+}

@@ -102,7 +102,7 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
 
     static ControlRoomCredentials? Credentials(Issuance issuance, ECDsa key, X509Certificate2 authority, string authorityFingerprint)
     {
-        if (issuance.Outcome != 0 || ControlRoomChain.Fingerprint(authority) != authorityFingerprint)
+        if (!Issued(issuance.Outcome) || ControlRoomChain.Fingerprint(authority) != authorityFingerprint)
         {
             return null;
         }
@@ -124,6 +124,9 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
             new DateTimeOffset(certificate.NotAfter),
             issuance.Endpoint);
     }
+
+    static bool Issued(JsonElement outcome) =>
+        outcome.ValueKind == JsonValueKind.Number ? outcome.TryGetInt32(out var number) && number == 0 : outcome.ValueKind == JsonValueKind.String && outcome.GetString() == "Issued";
 
     static bool Unreachable(Exception exception, CancellationToken cancellationToken) =>
         exception is HttpRequestException or AuthenticationException or IOException or InvalidOperationException or CryptographicException
@@ -193,7 +196,7 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
     }
 
     sealed record Issuance(
-        int Outcome,
+        JsonElement Outcome,
         string Certificate,
         string Authority,
         string Identity,

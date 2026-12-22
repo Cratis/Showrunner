@@ -45,3 +45,22 @@ spec:
 ## What the operator may do for it
 
 The chart grants it the `controlrooms` resources, reading and writing the Secrets named by the resource in the namespace of the resource, listing deployments and stateful sets in the managed namespaces, and updating a deployment's pod template to restart it. Nothing else.
+
+## The control plane's end
+
+A control plane hosts the other end with the `Cratis.Showrunner.ControlRoom.Host` package. It owns a certificate authority of its own, held outside any Chronicle kernel, and the code a control room redeems comes from it.
+
+```csharp
+builder.Services.AddControlRoomHost();
+builder.Services.AddControlRoomEnrollment();
+builder.Services.AddSingleton(ControlRoomAuthorityOptions.For("https://direct.example.com"));
+// Your implementations of IControlRoomAuthority (the authority certificate, the tunnel's server certificate, and which identity is which environment, refusing a revoked one)
+// and IControlRoomEnrollments (single-use codes and a record of what was issued).
+
+app.MapControlRoomEnrollment();
+app.MapControlRoomTunnel();
+```
+
+- `ControlRoomCertificateAuthority` creates the authority and issues the environments' client certificates and the tunnel's server certificate. The authority only signs leaf certificates.
+- The authority answers redemption and renewal on the same routes Chronicle's federation authority does, so a control room redeems a code the same way whichever one handed it out. A code is spent once, and a request that is not valid does not spend it.
+- A renewal is refused once the identity is no longer allowed to open a tunnel, so revoking an enrollment ends both.

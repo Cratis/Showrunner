@@ -15,7 +15,7 @@ public class when_an_answer_stalls_after_the_headers : an_enrollment_authority
     async Task Because()
     {
         _answer = _ => new(HttpStatusCode.OK) { Content = new StreamContent(new stalled_stream(_clock.Expire)) };
-        _stalled = await _client.Redeem(_code, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+        _stalled = await _client.Redeem(_code, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System);
         _answer = Complete;
         _redeemed = await _client.Redeem(_code, CancellationToken.None);
     }

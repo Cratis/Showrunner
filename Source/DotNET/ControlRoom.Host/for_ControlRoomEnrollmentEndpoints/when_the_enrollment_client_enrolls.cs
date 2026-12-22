@@ -17,7 +17,7 @@ public class when_the_enrollment_client_enrolls : enrollment_endpoints
         _renewed = _redeemed is null ? null : await _client.Renew(_redeemed, CancellationToken.None);
     }
 
-    [Fact] void should_redeem_the_code() => _redeemed?.Identity.ShouldEqual(Identity);
+    [Fact] void should_redeem_the_code() => (_redeemed?.Identity).ShouldEqual(Identity);
     [Fact] void should_get_a_certificate() => _redeemed.ShouldNotBeNull();
     [Fact] void should_renew_the_certificate() => _renewed.ShouldNotBeNull();
 }

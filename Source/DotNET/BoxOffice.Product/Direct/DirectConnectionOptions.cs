@@ -37,6 +37,21 @@ public class DirectConnectionOptions
     public string ExpectedEndpointHost { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the address of the link to Cratis Direct, such as <c>https://link.cratis.direct</c>, when the deployment decides it. The code must
+    /// carry this address's host, and the page does not ask for it. When empty the page offers a field, which shows the address of Cratis Direct as its
+    /// placeholder and, left empty, uses the address the code carries. Set it in configuration or the environment, for example
+    /// <c>BoxOfficeProduct__Direct__LinkEndpoint</c> where the options are bound from it.
+    /// </summary>
+    public string LinkEndpoint { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the address of the control plane's tunnel, such as <c>https://tunnel.cratis.direct</c>, when the deployment decides it. A bundle's
+    /// control room must carry this address, and the page does not ask for it. When empty the page offers a field, which shows the address of Cratis
+    /// Direct as its placeholder and, left empty, uses the address the bundle carries.
+    /// </summary>
+    public string TunnelEndpoint { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the page may open again once the link has been closed or is stuck, which
     /// only happens when the link is also unrecoverable.
     /// </summary>
@@ -63,4 +78,18 @@ public class DirectConnectionOptions
     /// when a pasted bundle carries one. The Stage Manager's control room declares that Secret and redeems what is written to it.
     /// </summary>
     public string ControlRoomEnrollmentSecret { get; set; } = "direct-enrollment";
+
+    /// <summary>
+    /// Gets the host the link is pinned to: <see cref="ExpectedEndpointHost"/>, or else the host of <see cref="LinkEndpoint"/>.
+    /// </summary>
+    /// <returns>The host, or empty for none.</returns>
+    public string PinnedHost()
+    {
+        if (ExpectedEndpointHost.Length > 0)
+        {
+            return ExpectedEndpointHost;
+        }
+
+        return Uri.TryCreate(LinkEndpoint, UriKind.Absolute, out var link) ? link.IdnHost : string.Empty;
+    }
 }

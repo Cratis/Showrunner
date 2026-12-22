@@ -84,7 +84,7 @@ public class ControlRoomController(
 
     static string? Validate(ControlRoomSpec spec)
     {
-        if (!Uri.TryCreate(spec.Endpoint, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttps)
+        if (!string.IsNullOrWhiteSpace(spec.Endpoint) && (!Uri.TryCreate(spec.Endpoint, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttps))
         {
             return "The endpoint must be an https address.";
         }

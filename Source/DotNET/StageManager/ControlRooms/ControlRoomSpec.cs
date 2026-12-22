@@ -11,8 +11,7 @@ public class ControlRoomSpec
     /// <summary>
     /// Gets or sets the address of the control plane's tunnel, which the operator connects out to. Nothing is ever opened in this environment.
     /// </summary>
-    [Required]
-    [Description("The address of the control plane to connect out to.")]
+    [Description("The address of the control plane to connect out to. Optional: the enrollment code carries the address of the authority that issued it, and that is used when this is empty.")]
     public string Endpoint { get; set; } = string.Empty;
 
     /// <summary>

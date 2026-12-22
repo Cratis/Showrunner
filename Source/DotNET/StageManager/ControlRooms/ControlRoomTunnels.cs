@@ -200,7 +200,7 @@ public class ControlRoomTunnels(
         using var authority = credentials.LoadAuthority();
         X509Certificate2? controlPlane = null;
         using var handler = CreateHandler(client, authority, timeProvider, certificate => controlPlane = certificate);
-        using var channel = GrpcChannel.ForAddress(runner.ControlRoom.Spec.Endpoint, new GrpcChannelOptions { HttpHandler = handler, DisposeHttpClient = false });
+        using var channel = GrpcChannel.ForAddress(string.IsNullOrWhiteSpace(runner.ControlRoom.Spec.Endpoint) ? credentials.Endpoint : runner.ControlRoom.Spec.Endpoint, new GrpcChannelOptions { HttpHandler = handler, DisposeHttpClient = false });
         var tunnel = channel.CreateGrpcService<IControlRoomTunnel>();
 
         var outgoing = Channel.CreateUnbounded<TunnelFrame>(new() { SingleReader = true });

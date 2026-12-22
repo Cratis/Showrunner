@@ -6,14 +6,14 @@ using Cratis.Showrunner.BoxOffice.Product.Direct.for_DirectConnection.given;
 
 namespace Cratis.Showrunner.BoxOffice.Product.Direct.for_DirectConnection.when_attempting;
 
-public class a_manually_typed_endpoint_without_a_pinned_host : a_direct_connection
+public class a_typed_endpoint_that_is_not_https : a_direct_connection
 {
     DirectAttemptResult _result;
 
     async Task Because()
     {
         Redeems();
-        _result = await _connection.Attempt(Code, "https://attacker.example.net", CancellationToken.None);
+        _result = await _connection.Attempt(Code, "http://link.example.com", CancellationToken.None);
     }
 
     [Fact] void should_refuse_the_endpoint() => _result.ShouldEqual(DirectAttemptResult.EndpointRefused);

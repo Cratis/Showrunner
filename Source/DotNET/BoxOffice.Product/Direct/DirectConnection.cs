@@ -73,11 +73,26 @@ public class DirectConnection(
     /// <param name="endpoint">A manually typed endpoint, or empty to use the one the code carries.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
     /// <returns>The <see cref="DirectAttemptResult"/>.</returns>
-    public async Task<DirectAttemptResult> Attempt(string? code, string? endpoint, CancellationToken cancellationToken)
+    public async Task<DirectAttemptResult> Attempt(string? code, string? endpoint, CancellationToken cancellationToken) =>
+        await Attempt(code, endpoint, null, cancellationToken);
+
+    /// <summary>
+    /// Makes an attempt, as the page does.
+    /// </summary>
+    /// <param name="code">The pasted code, or null when the link is already redeemed.</param>
+    /// <param name="endpoint">A manually typed link endpoint, or empty to use the one the code carries. Ignored when the deployment sets <see cref="DirectConnectionOptions.LinkEndpoint"/>.</param>
+    /// <param name="tunnel">A manually typed tunnel endpoint, or empty to use the one the bundle carries. Ignored when the deployment sets <see cref="DirectConnectionOptions.TunnelEndpoint"/>.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
+    /// <returns>The <see cref="DirectAttemptResult"/>.</returns>
+    public async Task<DirectAttemptResult> Attempt(string? code, string? endpoint, string? tunnel, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken);
         try
         {
+            // What the deployment decides is used, and the person is not asked for it. A configured link pins the host the code must carry.
+            endpoint = Settings.LinkEndpoint.Length > 0 ? null : endpoint;
+            tunnel = Settings.TunnelEndpoint.Length > 0 ? Settings.TunnelEndpoint : tunnel;
+
             var state = await Read(cancellationToken);
             if (state.Stage == DirectLinkStage.Closed)
             {
@@ -89,7 +104,7 @@ public class DirectConnection(
                 return DirectAttemptResult.NoCode;
             }
 
-            if (state.Stage == DirectLinkStage.NotConfigured && !EndpointAllowed(endpoint))
+            if (state.Stage == DirectLinkStage.NotConfigured && !(EndpointAllowed(endpoint) && TunnelAllowed(tunnel)))
             {
                 logger.EndpointRefused();
                 return DirectAttemptResult.EndpointRefused;
@@ -104,7 +119,7 @@ public class DirectConnection(
             var redeemed = state.Stage == DirectLinkStage.NotConfigured;
             if (redeemed)
             {
-                var refused = await Redeem(code!.Trim(), endpoint, cancellationToken);
+                var refused = await Redeem(code!.Trim(), endpoint, tunnel, cancellationToken);
                 if (refused is not null)
                 {
                     return refused.Value;
@@ -118,6 +133,22 @@ public class DirectConnection(
             _gate.Release();
         }
     }
+
+    static bool Https(string value, out Uri uri) =>
+        Uri.TryCreate(value.Trim(), UriKind.Absolute, out uri!) && uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0;
+
+    static bool TunnelAllowed(string? tunnel) => string.IsNullOrWhiteSpace(tunnel) || Https(tunnel, out _);
+
+    /// <summary>
+    /// The tunnel address of a bundle must be the one that was typed or configured, when there is one.
+    /// </summary>
+    /// <param name="carried">The address the bundle carries.</param>
+    /// <param name="expected">The address that was typed or configured, or empty.</param>
+    /// <returns>Whether they are the same.</returns>
+    static bool TunnelMatches(string carried, string? expected) =>
+        string.IsNullOrWhiteSpace(expected) ||
+        carried.Length == 0 ||
+        (Https(carried, out var carriedUri) && Https(expected, out var expectedUri) && carriedUri.Authority.Equals(expectedUri.Authority, StringComparison.OrdinalIgnoreCase));
 
     async Task<DirectLinkState> Read(CancellationToken cancellationToken)
     {
@@ -137,7 +168,7 @@ public class DirectConnection(
         return await record.Read(cancellationToken);
     }
 
-    async Task<DirectAttemptResult?> Redeem(string code, string? endpoint, CancellationToken cancellationToken)
+    async Task<DirectAttemptResult?> Redeem(string code, string? endpoint, string? tunnel, CancellationToken cancellationToken)
     {
         var typed = string.IsNullOrWhiteSpace(endpoint) ? null : endpoint.Trim();
 
@@ -148,12 +179,19 @@ public class DirectConnection(
             return DirectAttemptResult.CodeRefused;
         }
 
-        var result = await enrollment.Redeem(new(bundle.Kernel, typed, Settings.ExpectedEndpointHost), cancellationToken);
+        // A control room that is not at the address the deployment or the person expects is refused before anything is spent.
+        if (bundle.HasControlRoom && !TunnelMatches(bundle.Tunnel, tunnel))
+        {
+            logger.EndpointRefused();
+            return DirectAttemptResult.EndpointRefused;
+        }
+
+        var result = await enrollment.Redeem(new(bundle.Kernel, typed, Settings.PinnedHost()), cancellationToken);
         if (result.Outcome == DirectRedemption.Redeemed)
         {
             await record.Redeemed(result.Endpoint, cancellationToken);
             logger.Redeemed();
-            await SetUpControlRoom(bundle, cancellationToken);
+            await SetUpControlRoom(bundle, tunnel, cancellationToken);
             return null;
         }
 
@@ -166,7 +204,7 @@ public class DirectConnection(
         };
     }
 
-    async Task SetUpControlRoom(ControlRoomEnrollmentBundle bundle, CancellationToken cancellationToken)
+    async Task SetUpControlRoom(ControlRoomEnrollmentBundle bundle, string? typedTunnel, CancellationToken cancellationToken)
     {
         if (!bundle.HasControlRoom)
         {
@@ -181,7 +219,7 @@ public class DirectConnection(
 
         try
         {
-            await controlRooms.Register(bundle.ControlRoom, bundle.Tunnel, cancellationToken);
+            await controlRooms.Register(bundle.ControlRoom, bundle.Tunnel.Length > 0 ? bundle.Tunnel : typedTunnel?.Trim() ?? string.Empty, cancellationToken);
             logger.ControlRoomRegistered();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -207,6 +245,12 @@ public class DirectConnection(
         return DirectAttemptResult.Connected;
     }
 
+    /// <summary>
+    /// A typed link endpoint can only confirm the address the code carries, which the kernel checks, so it needs to be an https address and, when the
+    /// deployment pins a host, on that host.
+    /// </summary>
+    /// <param name="endpoint">The typed endpoint, or empty.</param>
+    /// <returns>Whether it is allowed.</returns>
     bool EndpointAllowed(string? endpoint)
     {
         if (string.IsNullOrWhiteSpace(endpoint))
@@ -214,11 +258,7 @@ public class DirectConnection(
             return true;
         }
 
-        var pinned = Settings.ExpectedEndpointHost;
-        return pinned.Length > 0 &&
-            Uri.TryCreate(endpoint.Trim(), UriKind.Absolute, out var uri) &&
-            uri.Scheme == Uri.UriSchemeHttps &&
-            uri.UserInfo.Length == 0 &&
-            string.Equals(uri.IdnHost, pinned, StringComparison.OrdinalIgnoreCase);
+        var pinned = Settings.PinnedHost();
+        return Https(endpoint, out var uri) && (pinned.Length == 0 || string.Equals(uri.IdnHost, pinned, StringComparison.OrdinalIgnoreCase));
     }
 }

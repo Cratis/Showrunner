@@ -2,6 +2,8 @@
 
 A `ControlRoom` is how an environment lets a control plane such as Cratis Direct see whether it is running and ask it to do things, without opening anything. Stage Manager connects **out** to the control plane and keeps one connection open. The control plane sends typed requests down it and Stage Manager answers them. No Service, ingress or port is created for it.
 
+The control plane side is [Control room](../ControlRoom/index.md).
+
 Control rooms are off until you turn them on with `controlRooms.enabled: true` in the chart (the setting `ControlRooms__Enabled`). While it is off the operator enrolls nothing and opens no connection, and a `ControlRoom` resource only says so in its status.
 
 ## What it needs

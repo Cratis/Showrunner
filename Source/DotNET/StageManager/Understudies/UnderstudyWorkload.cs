@@ -106,6 +106,15 @@ public static class UnderstudyWorkload
     /// <returns>True when it has a Vault.</returns>
     public static bool HasVault(Production production) => !string.Equals(production.Spec.Vault.Mode, "None", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Whether the Production runs a Vault whose storage cannot take a snapshot. The storage of an external Vault is not known, so it is not ruled out.
+    /// </summary>
+    /// <param name="production">The Production.</param>
+    /// <returns><see langword="true"/> when a snapshot can never be taken.</returns>
+    public static bool HasVaultWithoutSnapshots(Production production) =>
+        string.Equals(production.Spec.Vault.Mode, ProductionModes.Managed, StringComparison.OrdinalIgnoreCase) &&
+        !production.Spec.Vault.Managed.IsProductionTier();
+
     static V1CronJob CronJob(Understudy understudy, string name, string kind, string schedule, V1JobSpec job) => new()
     {
         ApiVersion = "batch/v1",

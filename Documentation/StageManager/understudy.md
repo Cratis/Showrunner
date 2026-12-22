@@ -114,6 +114,18 @@ The operator reports `VaultCaBundleNotFound` on `KeyBackupsReady` when the sourc
 
 To rotate the CA, put the old and new CA certificates in the bundle, switch Vault to the new certificate, then remove the old CA. Each new job reads the current bundle.
 
+### Take a snapshot of the whole Vault
+
+Set `keys`, then annotate the Understudy to take one snapshot of the whole Vault:
+
+```shell
+kubectl annotate understudy <name> showrunner.cratis.io/vault-snapshot="$(date -u +%Y-%m-%dT%H:%M:%SZ)" --overwrite
+```
+
+Any value works. Changing the value starts one Job. Leaving it as it is starts nothing more. The snapshot is encrypted for the same certificate as the key backups and stored in the keys bucket as `VaultSnapshot.cms`. It contains everything in the Vault, not only the keys of one namespace.
+
+A snapshot needs a Vault with Raft storage, and a token in `vaultTokenSecret` with `read` on `sys/storage/raft/snapshot`. A Managed Vault in the `Development` tier uses file storage, so the request is refused with `VaultSnapshotAccepted` false and the reason `FileStorage`. The key backups of that Vault still run.
+
 ### One Chronicle, several products
 
 A Chronicle that holds the event stores of products owned by different organizations is connected to each product on its own. Name each other product as a route under `reporting.routes`, with the `eventStores` it owns and the `inboxSequence` its requests arrive in. The backups of those event stores are reported to that route, and only that route may download their files. The destination named by `reporting.eventStore` keeps everything else: the other event stores, the system databases and the key backups.
@@ -131,6 +143,7 @@ A Chronicle that holds the event stores of products owned by different organizat
 | `Scheduled` | The CronJobs exist |
 | `BackupsHealthy` | The latest runs succeeded and are recent enough |
 | `KeyBackupsReady` | Key backups are configured safely, when `keys` is set |
+| `VaultSnapshotAccepted` | A job was started for the requested Vault snapshot. Present only while the snapshot annotation is set and key backups are ready. It does not say that the snapshot succeeded |
 
 The operator records Kubernetes events for the facts of a run (`UnderstudyBackupTaken`, `BackupFailed` and so on) and serves Prometheus metrics at `/metrics` on the port of `metrics.port` in the chart (`showrunner_understudy_*`). The metrics are labelled with the Production, the type of backup and the outcome, never with a tenant or a person.
 

@@ -38,7 +38,7 @@ public static class VaultCloudProviders
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string[]> Optional = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
-        [Aws] = [],
+        [Aws] = ["endpoint"],
         [Azure] = ["tenantId"],
         [Google] = []
     };

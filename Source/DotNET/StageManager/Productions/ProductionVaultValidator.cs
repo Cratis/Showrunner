@@ -105,6 +105,10 @@ internal static partial class ProductionVaultValidator
             {
                 problems.Add(new($"vault.managed.unseal.cloud.settings.{name} is not a setting of {cloud.Provider}; use {string.Join(", ", known)}."));
             }
+            else if (name == "endpoint")
+            {
+                ValidateAwsEndpoint(value, problems);
+            }
             else if (!string.IsNullOrEmpty(value) && !SafeValue.IsMatch(value))
             {
                 problems.Add(new($"vault.managed.unseal.cloud.settings.{name} holds a character that is not allowed."));
@@ -134,6 +138,20 @@ internal static partial class ProductionVaultValidator
             problems.Add(new("vault.managed.unseal.transit.tokenSecretRef must name the Secret holding the token for the transit Vault."));
         }
     }
+
+    static void ValidateAwsEndpoint(string value, List<ProductionProblem> problems)
+    {
+        if (!IsSafeAwsEndpoint(value))
+        {
+            problems.Add(new("vault.managed.unseal.cloud.settings.endpoint must be an absolute HTTP or HTTPS URL with a host, no user info, query or fragment, and only characters allowed in Vault settings."));
+        }
+    }
+
+    // The character allowlist excludes query and fragment delimiters. Inspect the authority to also reject an empty user info component.
+    static bool IsSafeAwsEndpoint(string value) =>
+        !string.IsNullOrEmpty(value) && SafeValue.Match(value).Length == value.Length &&
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme is "http" or "https") &&
+        uri.IsWellFormedOriginalString() && uri.Host.Length > 0 && !uri.GetLeftPart(UriPartial.Authority).Contains('@');
 
     static bool IsHttpAddress(string address) =>
         Uri.TryCreate(address, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);

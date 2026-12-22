@@ -27,7 +27,7 @@ public class when_the_vault_is_invalid : Specification
         _cloudWithUnknownSetting = Validate(spec => Managed(spec).Unseal = new()
         {
             Mode = ProductionVaultUnseal.CloudKeyService,
-            Cloud = new() { Provider = VaultCloudProviders.Aws, Settings = new Dictionary<string, string> { ["region"] = "eu-west-1", ["kmsKeyId"] = "k", ["endpoint"] = "x" } }
+            Cloud = new() { Provider = VaultCloudProviders.Aws, Settings = new Dictionary<string, string> { ["region"] = "eu-west-1", ["kmsKeyId"] = "k", ["keyAlias"] = "x" } }
         });
         _cloudWithInjection = Validate(spec => Managed(spec).Unseal = new()
         {
@@ -59,7 +59,7 @@ public class when_the_vault_is_invalid : Specification
     [Fact] void should_refuse_an_unknown_tier() => _unknownTier.Single().ShouldContain("vault.managed.tier");
     [Fact] void should_refuse_an_unknown_unseal_mode() => _unknownUnseal.Single().ShouldContain("vault.managed.unseal.mode");
     [Fact] void should_name_every_missing_cloud_setting() => _cloudWithoutSettings.Count.ShouldEqual(2);
-    [Fact] void should_refuse_a_setting_the_provider_does_not_have() => _cloudWithUnknownSetting.Single().ShouldContain("settings.endpoint is not a setting of Aws");
+    [Fact] void should_refuse_a_setting_the_provider_does_not_have() => _cloudWithUnknownSetting.Single().ShouldContain("settings.keyAlias is not a setting of Aws");
     [Fact] void should_refuse_a_value_that_could_end_its_string() => _cloudWithInjection.Single().ShouldContain("settings.region holds a character that is not allowed");
     [Fact] void should_require_a_token_for_a_transit_vault() => _transitWithoutToken.Single().ShouldContain("transit.tokenSecretRef");
 }

@@ -9,13 +9,17 @@ namespace Cratis.Showrunner.StageManager.Productions.for_ManagedVault;
 public class when_unsealing_with_a_cloud_key_service : Specification
 {
     string _aws;
+    string _awsWithEndpoint;
     string _azure;
     string _google;
     V1StatefulSet _vault;
 
     void Because()
     {
-        _aws = Configure(VaultCloudProviders.Aws, new() { ["region"] = "eu-west-1", ["kmsKeyId"] = "arn:aws:kms:eu-west-1:111122223333:key/abc-123" }, "aws-credentials", out _vault);
+        var awsSettings = new Dictionary<string, string> { ["region"] = "eu-west-1", ["kmsKeyId"] = "arn:aws:kms:eu-west-1:111122223333:key/abc-123" };
+        _aws = Configure(VaultCloudProviders.Aws, awsSettings, "aws-credentials", out _vault);
+        awsSettings["endpoint"] = "http://kms:4566";
+        _awsWithEndpoint = Configure(VaultCloudProviders.Aws, awsSettings, "aws-credentials", out _);
         _azure = Configure(VaultCloudProviders.Azure, new() { ["vaultName"] = "keys", ["keyName"] = "unseal", ["tenantId"] = "tenant-1" }, string.Empty, out _);
         _google = Configure(VaultCloudProviders.Google, new() { ["project"] = "p", ["region"] = "global", ["keyRing"] = "ring", ["cryptoKey"] = "key" }, string.Empty, out _);
     }
@@ -36,6 +40,8 @@ public class when_unsealing_with_a_cloud_key_service : Specification
 
     [Fact] void should_seal_with_aws_kms() => _aws.ShouldContain("seal \"awskms\"");
     [Fact] void should_name_the_aws_key() => _aws.ShouldContain("kms_key_id = \"arn:aws:kms:eu-west-1:111122223333:key/abc-123\"");
+    [Fact] void should_leave_the_default_aws_endpoint_implicit() => _aws.Contains("endpoint", StringComparison.Ordinal).ShouldBeFalse();
+    [Fact] void should_configure_the_aws_endpoint_when_given() => _awsWithEndpoint.ShouldContain("endpoint = \"http://kms:4566\"");
     [Fact] void should_seal_with_azure_key_vault() => _azure.ShouldContain("seal \"azurekeyvault\"");
     [Fact] void should_name_the_azure_key() => _azure.ShouldContain("key_name = \"unseal\"");
     [Fact] void should_name_the_azure_tenant() => _azure.ShouldContain("tenant_id = \"tenant-1\"");

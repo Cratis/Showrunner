@@ -392,7 +392,9 @@ public static class ManagedVault
                 var settings = unseal.Cloud.Settings;
                 return unseal.Cloud.Provider switch
                 {
-                    VaultCloudProviders.Aws => Seal("awskms", [("region", Setting(settings, "region")), ("kms_key_id", Setting(settings, "kmsKeyId"))]),
+                    VaultCloudProviders.Aws => Seal(
+                        "awskms",
+                        [("region", Setting(settings, "region")), ("kms_key_id", Setting(settings, "kmsKeyId")), ("endpoint", Setting(settings, "endpoint"))]),
                     VaultCloudProviders.Azure => Seal(
                         "azurekeyvault",
                         [("tenant_id", Setting(settings, "tenantId")), ("vault_name", Setting(settings, "vaultName")), ("key_name", Setting(settings, "keyName"))]),

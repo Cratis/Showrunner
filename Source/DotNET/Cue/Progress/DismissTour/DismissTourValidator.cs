@@ -1,0 +1,19 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+using Microsoft.Extensions.Options;
+
+namespace Cratis.Showrunner.Cue.Progress.DismissTour;
+
+/// <summary>
+/// Validates <see cref="DismissTour"/>.
+/// </summary>
+public class DismissTourValidator : CommandValidator<DismissTour>
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DismissTourValidator"/> class.
+    /// </summary>
+    /// <param name="options">The <see cref="CueOptions"/>, naming the tours the application has.</param>
+    public DismissTourValidator(IOptions<CueOptions> options) =>
+        RuleFor(_ => _.Tour).MustBeATourTheApplicationHas(options);
+}

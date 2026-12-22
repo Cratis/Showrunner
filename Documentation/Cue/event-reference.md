@@ -1,9 +1,9 @@
 ---
 title: Event reference
-description: The TourStarted event Cue records when a person first starts a guided tour, the properties it carries and how it is kept as personal data in the event log.
+description: The four events Cue records for guided tours, the properties each event carries and how Cue groups them by person in Chronicle for reading and erasure.
 ---
 
-Cue appends one event.
+Cue appends four events to record what a person has done with a guided tour.
 
 ## TourStarted
 
@@ -16,10 +16,40 @@ A person started a guided tour. Only the first start of a tour is a fact: starti
 
 The event is appended under an event source derived from the person's subject, `cue-viewer-` followed by a SHA-256 hash of the subject, so the subject itself is not stored in the event source id. The compliance subject is the same value, so erasing the person erases what Cue holds about them.
 
+## TourPositionReached
+
+A person reached a line in a chapter. Each new position replaces the previous position in the read model. For an unstarted tour, `TourStarted` comes first.
+
+| Property | Meaning |
+| --- | --- |
+| `Tour` | The name of the tour. |
+| `Chapter` | The stable name of the chapter within the tour. |
+| `Line` | The zero-based line within the chapter. |
+
+## TourFinished
+
+A person finished a tour. A tour counts as finished once: finishing it again records nothing, and two machines finishing at the same moment still show one finish. For an unstarted tour, `TourStarted` comes first. Recording a position later does not clear the finish.
+
+| Property | Meaning |
+| --- | --- |
+| `Tour` | The name of the tour. |
+
+## TourDismissed
+
+A person dismissed the offer to start a tour. A dismissal counts once: dismissing again records nothing. A dismissal does not start the tour.
+
+| Property | Meaning |
+| --- | --- |
+| `Tour` | The name of the tour. |
+
+The position, finish and dismissal events use the same event source and compliance subject as `TourStarted`. They carry no personal data in the payload.
+
 ## Reading it
 
 `StartedTours` is the person's history: one read model per person, with the tours in the order they first started them. It is built from `TourStarted` and nothing else, and counts a tour once however often it was started.
 
+`ViewerProgress` reads all four events. It gives the last recorded position and whether the person started or finished each tour or dismissed its offer. `StartedTour.ByMe` observes this model for the signed-in person.
+
 ## Changing it
 
-The event has one generation. A change to its shape is a new event type beside it, not a change to this one, so that the history already recorded keeps meaning what it meant.
+Each event has one generation. A change to an event’s shape is a new event type beside it, not a change to the existing type, so that the history already recorded keeps meaning what it meant.

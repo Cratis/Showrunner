@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Microsoft.Extensions.Options;
+
 namespace Cratis.Showrunner.Cue.Tours;
 
 /// <summary>
@@ -15,7 +17,7 @@ internal static class TourRules
     /// <param name="rule">The tour rule builder.</param>
     /// <param name="options">The options naming the tours the application has.</param>
     /// <returns>The rule builder for continuation.</returns>
-    public static IRuleBuilderOptions<T, TourId> MustBeATourTheApplicationHas<T>(this IRuleBuilder<T, TourId> rule, CueOptions options) =>
-        rule.Must(tour => !string.IsNullOrWhiteSpace(tour) && options.Has(tour))
+    public static IRuleBuilderOptions<T, string> MustBeATourTheApplicationHas<T>(this IRuleBuilder<T, string> rule, IOptions<CueOptions> options) =>
+        rule.Must(tour => !string.IsNullOrWhiteSpace(tour) && options.Value.Has(tour))
             .WithMessage("The tour must be one of the guided tours the application has.");
 }

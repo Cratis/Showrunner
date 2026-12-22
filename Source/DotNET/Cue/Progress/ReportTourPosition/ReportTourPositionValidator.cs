@@ -16,7 +16,7 @@ public class ReportTourPositionValidator : CommandValidator<ReportTourPosition>
     /// <param name="options">The <see cref="CueOptions"/>, naming the tours the application has.</param>
     public ReportTourPositionValidator(IOptions<CueOptions> options)
     {
-        RuleFor(_ => _.Tour).MustBeATourTheApplicationHas(options.Value);
+        RuleFor(_ => _.Tour).MustBeATourTheApplicationHas(options);
         RuleFor(_ => _.Chapter).Must(chapter => chapter is not null && !string.IsNullOrWhiteSpace(chapter))
             .WithMessage("The chapter must be named.");
         RuleFor(_ => _.Line).GreaterThanOrEqualTo(0);

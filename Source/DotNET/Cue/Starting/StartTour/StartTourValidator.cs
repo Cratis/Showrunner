@@ -16,5 +16,5 @@ public class StartTourValidator : CommandValidator<StartTour>
     /// <param name="options">The <see cref="CueOptions"/>, naming the tours the application has.</param>
     public StartTourValidator(IOptions<CueOptions> options) =>
         RuleFor(_ => _.Tour)
-            .MustBeATourTheApplicationHas(options.Value);
+            .MustBeATourTheApplicationHas(options);
 }

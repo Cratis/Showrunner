@@ -15,5 +15,5 @@ public class FinishTourValidator : CommandValidator<FinishTour>
     /// </summary>
     /// <param name="options">The <see cref="CueOptions"/>, naming the tours the application has.</param>
     public FinishTourValidator(IOptions<CueOptions> options) =>
-        RuleFor(_ => _.Tour).MustBeATourTheApplicationHas(options.Value);
+        RuleFor(_ => _.Tour).MustBeATourTheApplicationHas(options);
 }

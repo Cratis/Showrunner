@@ -3,48 +3,71 @@
 
 #if DEBUG
 using Cratis.Arc.Chronicle.Commands;
-using Cratis.Arc.Identity;
+using Cratis.Chronicle.Auditing;
 using Cratis.Chronicle.Identities;
 using Cratis.Showrunner.Cue.given;
 using Cratis.Showrunner.Cue.Progress.FinishTour;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Cratis.Showrunner.Cue.when_recording_tour_progress;
 
 /// <summary>
 /// Immediately appended events carry the same context as returned events from the command.
 /// </summary>
-[Collection(ChronicleSpecs.Collection)]
-public class command_metadata
+public class command_metadata : a_progressing_viewer<FinishTour>
 {
-    [Fact]
-    async Task should_record_the_command_context_on_both_events()
+    readonly BaseIdentityProvider _provider = new();
+    readonly Identity _identity = new(People.Me.Value, "Tour viewer");
+    IReadOnlyList<AppendedEvent> _events;
+    string _sequenceId;
+
+    IEnumerable<Causation> CommandCauses => _events.Select(@event => @event.Context.Causation.Last(cause => cause.Type == CommandCausation.Type));
+
+    async Task Because()
     {
-        using var scenario = new CommandScenario<FinishTour>();
-        scenario.Services.AddCue();
-        scenario.Services.AddSingleton<ICurrentPrincipalAccessor>(new FixedPrincipal(People.SignedInAs(People.Me)));
-        var provider = new BaseIdentityProvider();
-        var identity = new Identity(People.Me.Value, "Tour viewer");
-        provider.SetCurrentIdentity(identity);
-        var tour = new TourId("event-modeling");
-
-        var result = await scenario.Execute(new FinishTour(tour));
-
-        result.ShouldBeSuccessful();
-        var events = await scenario.EventLog.GetFromSequenceNumber(EventSequenceNumber.First);
-        events.Count.ShouldEqual(2);
-        foreach (var @event in events)
+        // The in-process event log reads the identity from this execution flow.
+        _provider.SetCurrentIdentity(_identity);
+        try
         {
-            var context = @event.Context;
-            context.CorrelationId.ShouldEqual(result.CorrelationId);
-            context.CausedBy.ShouldEqual(identity);
-            context.EventSourceId.Value.ShouldEqual(ViewerId.For(People.Me).Value);
-            context.Subject.ShouldEqual(ViewerId.SubjectOf(People.Me));
-            var cause = context.Causation.Last(cause => cause.Type == CommandCausation.Type);
-            cause.Properties[CommandCausation.CommandTypeFullNameProperty].ShouldEqual(typeof(FinishTour).FullName);
-            cause.Properties[CommandCausation.EventSequenceIdProperty].ShouldEqual(scenario.EventLog.Id.Value);
-            cause.Properties["tour"].ShouldEqual(tour.Value);
+            _result = await _scenario.Execute(new FinishTour(EventModeling));
         }
+        finally
+        {
+            _provider.ClearCurrentIdentity();
+        }
+        _sequenceId = _scenario.EventLog.Id.Value;
+        _events = await _scenario.EventLog.GetFromSequenceNumber(EventSequenceNumber.First);
     }
+
+    [Fact] void should_succeed() => _result.ShouldBeSuccessful();
+
+    [Fact] void should_record_two_events() => _events.Count.ShouldEqual(2);
+
+    [Fact]
+    void should_record_the_correlation_on_each_event() =>
+        _events.Select(@event => @event.Context.CorrelationId).ShouldEqual(Enumerable.Repeat(_result.CorrelationId, _events.Count));
+
+    [Fact]
+    void should_record_the_identity_on_each_event() =>
+        _events.Select(@event => @event.Context.CausedBy).ShouldEqual(Enumerable.Repeat(_identity, _events.Count));
+
+    [Fact]
+    void should_record_the_source_on_each_event() =>
+        _events.Select(@event => @event.Context.EventSourceId.Value).ShouldEqual(Enumerable.Repeat(ViewerId.For(People.Me).Value, _events.Count));
+
+    [Fact]
+    void should_record_the_compliance_subject_on_each_event() =>
+        _events.Select(@event => @event.Context.Subject).ShouldEqual(Enumerable.Repeat(ViewerId.SubjectOf(People.Me), _events.Count));
+
+    [Fact]
+    void should_record_the_command_type_in_each_causation() =>
+        CommandCauses.Select(cause => cause.Properties[CommandCausation.CommandTypeFullNameProperty]).ShouldEqual(Enumerable.Repeat(typeof(FinishTour).FullName, _events.Count));
+
+    [Fact]
+    void should_record_the_event_sequence_in_each_causation() =>
+        CommandCauses.Select(cause => cause.Properties[CommandCausation.EventSequenceIdProperty]).ShouldEqual(Enumerable.Repeat(_sequenceId, _events.Count));
+
+    [Fact]
+    void should_record_the_tour_in_each_causation() =>
+        CommandCauses.Select(cause => cause.Properties["tour"]).ShouldEqual(Enumerable.Repeat(EventModeling.Value, _events.Count));
 }
 #endif

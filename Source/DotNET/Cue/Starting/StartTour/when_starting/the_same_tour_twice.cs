@@ -2,36 +2,27 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
-using Cratis.Arc.Identity;
-using Cratis.Showrunner.Cue.given;
-using Microsoft.Extensions.DependencyInjection;
+using Cratis.Showrunner.Cue.Starting.StartTour.when_starting.given;
 
 namespace Cratis.Showrunner.Cue.Starting.StartTour.when_starting;
 
 /// <summary>
-/// Starting a tour twice appends nothing the second time.
+/// An earlier unkeyed start still counts.
 /// </summary>
-[Collection(ChronicleSpecs.Collection)]
-public class the_same_tour_twice
+public class the_same_tour_twice : an_unkeyed_tour_history
 {
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    async Task should_leave_earlier_unkeyed_starts_unchanged(int earlierStarts)
+    IReadOnlyList<AppendedEvent> _stored;
+
+    protected override int EarlierStarts => 1;
+
+    async Task Because()
     {
-        using var scenario = new CommandScenario<StartTour>().EnableDecisionReads();
-        scenario.Services.AddCue();
-        scenario.Services.AddSingleton<ICurrentPrincipalAccessor>(new FixedPrincipal(People.SignedInAs(People.Me)));
-        var tour = new TourId("event-modeling");
-        var earlier = new TourStarted(tour, People.Me);
-        var seeded = await scenario.EventLog.AppendMany(ViewerId.For(People.Me), Enumerable.Repeat(earlier, earlierStarts));
-        seeded.IsSuccess.ShouldBeTrue();
-
-        var result = await scenario.Execute(new StartTour(tour));
-
-        result.ShouldBeSuccessful();
-        var stored = await scenario.EventLog.GetFromSequenceNumber(EventSequenceNumber.First);
-        stored.Select(@event => @event.Content).ShouldEqual(Enumerable.Repeat(earlier, earlierStarts));
+        _result = await _scenario.Execute(new StartTour(EventModeling));
+        _stored = await _scenario.EventLog.GetFromSequenceNumber(EventSequenceNumber.First);
     }
+
+    [Fact] void should_succeed() => _result.ShouldBeSuccessful();
+
+    [Fact] void should_leave_the_unkeyed_history_unchanged() => _stored.Select(@event => @event.Content).ShouldEqual(_earlier);
 }
 #endif

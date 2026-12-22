@@ -2,29 +2,26 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
-using Cratis.Arc.Identity;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Showrunner.Cue.given;
 using Cratis.Showrunner.Cue.Starting.StartTour;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Cratis.Showrunner.Cue.when_recording_tour_progress;
 
 /// <summary>
 /// A command fails rather than recording or silently skipping a milestone if its key identifies a different fact.
 /// </summary>
-[Collection(ChronicleSpecs.Collection)]
-public class a_key_that_already_identifies_a_different_event
+public class a_key_that_already_identifies_a_different_event : a_starting_viewer
 {
-    [Fact]
-    async Task should_fail_without_writing_another_event()
+    readonly TourStarted _existing = new("another-tour", People.Me);
+    readonly StartTour _command = new("chapter-é");
+    IReadOnlyList<AppendedEvent> _stored;
+
+    protected override IEnumerable<string> Tours => [];
+
+    async Task Establish()
     {
-        using var scenario = new CommandScenario<StartTour>();
-        scenario.Services.AddCue();
-        scenario.Services.AddSingleton<ICurrentPrincipalAccessor>(new FixedPrincipal(People.SignedInAs(People.Me)));
-        var viewerId = ViewerId.For(People.Me);
-        var existing = new TourStarted("another-tour", People.Me);
-        var seeded = await scenario.EventLog.AppendMany([new EventForEventSourceId(viewerId, existing)
+        var seeded = await _scenario.EventLog.AppendMany([new EventForEventSourceId(ViewerId.For(People.Me), _existing)
         {
             Subject = ViewerId.SubjectOf(People.Me),
             // The released key for person-1 / chapter-é / TourStarted, independently calculated. An altered
@@ -32,14 +29,19 @@ public class a_key_that_already_identifies_a_different_event
             IdempotencyKey = new("c859eb22633255c2bb1dd5ad75e65b920c2ce711fc8740f423f062772868af61")
         }]);
         seeded.IsSuccess.ShouldBeTrue();
-        var command = new StartTour("chapter-é");
-        (await scenario.Validate(command)).ShouldBeSuccessful();
-
-        var result = await scenario.Execute(command);
-
-        result.HasExceptions.ShouldBeTrue();
-        var stored = await scenario.EventLog.GetFromSequenceNumber(EventSequenceNumber.First);
-        stored.Single().Content.ShouldEqual(existing);
+        (await _scenario.Validate(_command)).ShouldBeSuccessful();
     }
+
+    async Task Because()
+    {
+        _result = await _scenario.Execute(_command);
+        _stored = await _scenario.EventLog.GetFromSequenceNumber(EventSequenceNumber.First);
+    }
+
+    [Fact]
+    void should_fail_with_a_content_conflict() =>
+        _result.ExceptionMessages.ShouldContain(message => message.Contains($"{nameof(IdempotencyKeyConflict)}={IdempotencyConflictReason.Content}", StringComparison.Ordinal));
+
+    [Fact] void should_leave_only_the_existing_event() => _stored.Single().Content.ShouldEqual(_existing);
 }
 #endif

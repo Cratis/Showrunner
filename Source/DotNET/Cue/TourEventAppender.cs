@@ -9,6 +9,7 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.Auditing;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventSequences.Concurrency;
+using Cratis.Chronicle.Events.Constraints;
 
 namespace Cratis.Showrunner.Cue;
 
@@ -46,9 +47,44 @@ internal static class TourEventAppender
         // reports its own failure and a conflict cannot pass through AppendManyResult.IsSuccess by itself.
         if (!result.IsSuccess || result.HasIdempotencyConflicts)
         {
-            throw new InvalidOperationException("Chronicle refused to record the tour progress.");
+            var reasons = string.Join(", ", FailureReasons(result).Distinct());
+            throw new InvalidOperationException($"Chronicle refused to record the tour progress: {reasons}.");
         }
     }
+
+    static IEnumerable<string> FailureReasons(AppendManyResult result)
+    {
+        foreach (var conflict in result.IdempotencyConflicts)
+        {
+            yield return $"{nameof(IdempotencyKeyConflict)}={conflict.Reason}";
+        }
+        foreach (var violation in result.ConstraintViolations)
+        {
+            yield return $"{nameof(ConstraintViolation)}={violation.ConstraintType}";
+        }
+        if (result.HasConcurrencyViolations)
+        {
+            yield return nameof(ConcurrencyViolation);
+        }
+        foreach (var error in result.Errors)
+        {
+            yield return $"{nameof(AppendError)}={SafeErrorCode(error.Value)}";
+        }
+    }
+
+    // AppendError can also carry free text from Chronicle. Only known codes are safe to copy to the command exception.
+    static string SafeErrorCode(string value) => value switch
+    {
+        nameof(AppendError.EventSourceIsBeingMerged) or
+        nameof(AppendError.AppendOutcomeUnknown) or
+        nameof(AppendError.SchedulesDelivering) or
+        nameof(AppendError.SchedulesRefused) or
+        nameof(AppendError.SchedulesNotSupported) or
+        nameof(AppendError.SequenceNumberCollisionsPersisted) or
+        nameof(AppendError.CompensatedEventNotFound) or
+        nameof(AppendError.EventTypeDoesNotCompensateEventType) => value,
+        _ => nameof(AppendError.Unknown)
+    };
 
     static IdempotencyKey KeyFor(ViewerId viewerId, TourId tour, EventTypeId eventType)
     {

@@ -52,6 +52,8 @@ The event store server must run Chronicle 19.91.0 or later, which supports keyed
 
 Cue saves these events immediately, including positions. If an application runs a Cue command inside another command that later fails, the Cue events are not rolled back. An outer command with read protection `On` refuses these immediate appends.
 
+If you call `StartTour.Handle`, `FinishTour.Handle`, `DismissTour.Handle`, or `ReportTourPosition.Handle` directly, this is a breaking change: pass an `IEventLog` and the executing `CommandContext` after the existing decision parameter. Each method now returns `Task` instead of `IEnumerable<EventForEventSourceId>`. Await the task; the handler writes the events itself.
+
 ## Reading it
 
 `StartedTours` is the person's history: one read model per person, with the tours in the order they first started them. It is built from `TourStarted` and nothing else, and counts a tour once however often it was started.

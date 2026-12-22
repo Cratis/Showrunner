@@ -16,8 +16,9 @@ public sealed class CloudKeyServiceArgs
     public required CloudProvider Provider { get; init; }
 
     /// <summary>
-    /// Gets the settings of the provider's seal. Aws: <c>region</c> and <c>kmsKeyId</c>. Azure: <c>vaultName</c>, <c>keyName</c>
-    /// and optionally <c>tenantId</c>. Google: <c>project</c>, <c>region</c>, <c>keyRing</c> and <c>cryptoKey</c>.
+    /// Gets the settings of the provider's seal. Aws: <c>region</c>, <c>kmsKeyId</c> and optionally <c>endpoint</c> (an HTTP or HTTPS URL
+    /// for emulators or private endpoints). Azure: <c>vaultName</c>, <c>keyName</c> and optionally <c>tenantId</c>.
+    /// Google: <c>project</c>, <c>region</c>, <c>keyRing</c> and <c>cryptoKey</c>.
     /// </summary>
     public IDictionary<string, Input<string>> Settings { get; init; } = new Dictionary<string, Input<string>>(StringComparer.Ordinal);
 

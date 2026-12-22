@@ -29,6 +29,11 @@ public class a_my_tours_query : Specification
     /// </summary>
     protected IEnumerable<string> Tours => ((IEnumerable<StartedTour>)_result.Data).Select(tour => tour.Id.Value);
 
+    /// <summary>
+    /// Gets the tours and progress returned for the person.
+    /// </summary>
+    protected IEnumerable<StartedTour> Answer => (IEnumerable<StartedTour>)_result.Data;
+
     void Establish()
     {
         _scenario = new();

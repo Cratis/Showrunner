@@ -17,7 +17,7 @@ public class ProductionVaultCloudKeyService
     /// <summary>
     /// Gets or sets the settings of the provider's seal.
     /// </summary>
-    [Description("Aws: region and kmsKeyId. Azure: vaultName, keyName and optionally tenantId. Google: project, region, keyRing and cryptoKey.")]
+    [Description("Aws: region, kmsKeyId and optionally endpoint (an http or https URL for emulators or private endpoints). Azure: vaultName, keyName and optionally tenantId. Google: project, region, keyRing and cryptoKey.")]
     public IDictionary<string, string> Settings { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>

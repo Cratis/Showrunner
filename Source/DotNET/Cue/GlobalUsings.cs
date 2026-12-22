@@ -7,6 +7,7 @@ global using Cratis.Arc.Commands.ModelBound;
 global using Cratis.Arc.Validation;
 global using Cratis.Chronicle.Events;
 global using Cratis.Concepts;
+global using Cratis.Showrunner.Cue.Progress;
 global using Cratis.Showrunner.Cue.Starting;
 global using Cratis.Showrunner.Cue.Tours;
 global using Cratis.Showrunner.Cue.Viewers;

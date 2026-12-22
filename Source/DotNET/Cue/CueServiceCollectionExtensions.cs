@@ -29,6 +29,7 @@ public static class CueServiceCollectionExtensions
         // Whoever signs in is told apart by their subject claim, unless the application says otherwise.
         services.TryAddTransient<ISignedInViewer, SignedInViewer>();
         services.TryAddTransient<IViewerTours, ViewerTours>();
+        services.TryAddTransient<IViewerTourProgress, ViewerTourProgress>();
         return services;
     }
 }

@@ -42,7 +42,13 @@ export const ComponentFeedbackDialog = ({ context, picked, initialMode = 'descri
     const [noteId] = useState(() => Guid.create());
     const [mode, setMode] = useState<ComponentFeedbackMode>(initialMode);
     const component = useMemo(() => toNotePickedComponent(picked, context.location), [picked, context]);
-    const switchMode = <ComponentModeSwitch mode={mode} onChange={setMode} />;
+    // Each mode is its own dialog, so choosing one replaces the switch; the new one takes the focus the old one had.
+    const focusSwitch = useRef(false);
+    const chooseMode = (chosen: ComponentFeedbackMode) => {
+        focusSwitch.current = true;
+        setMode(chosen);
+    };
+    const switchMode = <ComponentModeSwitch mode={mode} onChange={chooseMode} focusRequest={focusSwitch} />;
     const summary = <ContextSummary text={format(labels.component.about, { component: picked.id ? `${picked.component} (${picked.id})` : picked.component })}>
         <span className='notes-context-summary__text'>{describeContext(context, labels)}</span>
     </ContextSummary>;

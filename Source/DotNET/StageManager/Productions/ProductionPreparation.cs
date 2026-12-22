@@ -73,8 +73,32 @@ public class ProductionPreparation(IProductionCluster cluster)
             supported,
             supported ? spec.Vault.Mode : "VaultNotSupported",
             supported ? VaultDescription(spec.Vault) : $"vault.mode {spec.Vault.Mode} is not supported; use None, Managed or External.");
+        WarnAboutPlainHttpUnseal(spec.Vault, status);
         return supported;
     }
+
+    static void WarnAboutPlainHttpUnseal(ProductionVault vault, ProductionStatusBuilder status)
+    {
+        if (vault.Mode != ProductionModes.Managed || UnsealAddress(vault.Managed.Unseal) is not { } unseal || !Uri.TryCreate(unseal.Address, UriKind.Absolute, out var address))
+        {
+            return;
+        }
+
+        // The message names the field and never its value: the status is read by more people than the spec.
+        var encrypted = address.Scheme == Uri.UriSchemeHttps;
+        status.Set(
+            ProductionConditions.VaultUnsealOverTls,
+            encrypted,
+            encrypted ? "Https" : "PlainHttp",
+            encrypted ? $"{unseal.Field} uses HTTPS." : $"{unseal.Field} uses plain HTTP, so Vault's seal requests are not encrypted. Use HTTPS for anything but a local emulator.");
+    }
+
+    static (string Field, string Address)? UnsealAddress(ProductionVaultUnseal unseal) => unseal.Mode switch
+    {
+        ProductionVaultUnseal.CloudKeyService when unseal.Cloud.Settings.TryGetValue("endpoint", out var endpoint) => ("vault.managed.unseal.cloud.settings.endpoint", endpoint),
+        ProductionVaultUnseal.TransitVault => ("vault.managed.unseal.transit.address", unseal.Transit.Address),
+        _ => null
+    };
 
     static string VaultDescription(ProductionVault vault) => vault.Mode switch
     {

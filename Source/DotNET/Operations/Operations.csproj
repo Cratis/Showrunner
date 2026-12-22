@@ -24,5 +24,7 @@
         <PackageReference Include="KubernetesClient" />
         <PackageReference Include="MailKit" />
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+        <!-- Lifts the vulnerable version KubernetesClient pulls in (see Directory.Packages.props). -->
+        <PackageReference Include="YamlDotNet" />
     </ItemGroup>
 </Project>

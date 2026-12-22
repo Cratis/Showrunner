@@ -43,16 +43,21 @@ public class ControlRoomSessions(IControlRoomAuthority authority, TimeProvider t
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(request.Timeout);
         var answer = session.Expect(requestId, timeout.Token);
-        await session.Outbound.Writer.WriteAsync(
-            new()
-            {
-                Kind = TunnelFrameKind.Request,
-                RequestId = requestId,
-                Operation = request.Operation,
-                Payload = request.Payload.ToArray(),
-                Grant = grant
-            },
-            cancellationToken);
+        var frame = new TunnelFrame
+        {
+            Kind = TunnelFrameKind.Request,
+            RequestId = requestId,
+            Operation = request.Operation,
+            Payload = request.Payload.ToArray(),
+            Grant = grant
+        };
+
+        // A closed queue means the tunnel went away between the lookup and now. The wait is always cleaned up, whatever happens.
+        if (!session.Outbound.Writer.TryWrite(frame))
+        {
+            session.Forget(requestId);
+            return ControlRoomAnswer.NotConnected;
+        }
 
         try
         {
@@ -78,12 +83,25 @@ public class ControlRoomSessions(IControlRoomAuthority authority, TimeProvider t
     {
         var now = timeProvider.GetUtcNow();
         var session = new ControlRoomSession(new(environment, identity, hello, now, now));
-        if (_sessions.TryGetValue(environment, out var previous))
+
+        // One atomic swap: what was there is the one that is closed, whatever else is opening or closing at the same time.
+        ControlRoomSession? previous;
+        while (true)
         {
-            previous.Close();
+            if (_sessions.TryAdd(environment, session))
+            {
+                previous = null;
+                break;
+            }
+
+            if (_sessions.TryGetValue(environment, out var existing) && _sessions.TryUpdate(environment, session, existing))
+            {
+                previous = existing;
+                break;
+            }
         }
 
-        _sessions[environment] = session;
+        previous?.Close();
         Connected?.Invoke(session.Info);
         return session;
     }
@@ -95,9 +113,10 @@ public class ControlRoomSessions(IControlRoomAuthority authority, TimeProvider t
     internal void Close(ControlRoomSession session)
     {
         session.Close();
-        if (_sessions.TryGetValue(session.Info.Environment, out var current) && ReferenceEquals(current, session))
+
+        // Removes the entry only while it still is this session, so a tunnel that was opened in its place is never removed with it.
+        if (((ICollection<KeyValuePair<string, ControlRoomSession>>)_sessions).Remove(new(session.Info.Environment, session)))
         {
-            _sessions.TryRemove(session.Info.Environment, out _);
             Disconnected?.Invoke(session.Info);
         }
     }

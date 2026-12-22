@@ -17,6 +17,11 @@ understudy:
 # The watchdog. The operator schedules it as a CronJob in its own namespace and publishes what it finds as facts; nothing else creates it.
 # It checks what the cluster runs (pods, nodes, volumes, certificates, ...) and leaves a report that the operator reads. It runs a natively compiled
 # job, so a short interval costs next to nothing. It is off unless enabled.
+# Control rooms: whether the operator enrolls ControlRoom resources and keeps their outbound tunnel open. Off until turned on, because a control
+# room lets its control plane restart workloads in the namespaces it names.
+controlRooms:
+  enabled: false
+
 watchdog:
   enabled: false
   # How often it looks: whole minutes up to 59 (5m) or whole hours up to 23 (2h).

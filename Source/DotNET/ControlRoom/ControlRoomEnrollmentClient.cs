@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Authentication;
 using System.Security.Cryptography;
@@ -21,6 +22,7 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
     const string RenewRoute = "/federation/enrollment/renew";
     const int MaximumBytes = 64 * 1024;
     static readonly TimeSpan _timeout = TimeSpan.FromSeconds(30);
+    readonly ConcurrentDictionary<string, ECDsa> _pendingKeys = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Redeems a code for a certificate.
@@ -37,10 +39,25 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
             return null;
         }
 
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        // The key of an attempt is kept until the authority has given a definitive answer. When the answer is lost the authority may already have issued for
+        // this key, and a retry with the same key is how it recognizes the request and hands the same certificate out again.
+        var key = _pendingKeys.GetOrAdd(code.EnrollmentId, _ => ECDsa.Create(ECCurve.NamedCurves.nistP256));
         var csr = new CertificateRequest("CN=chronicle-federation-peer", key, HashAlgorithmName.SHA256).CreateSigningRequest();
         var issuance = await Post(endpoint, RedeemRoute, authority, null, new { enrollmentId = code.EnrollmentId, secret = code.Secret, csr = Convert.ToBase64String(csr) }, cancellationToken);
-        return issuance is null ? null : Credentials(issuance, key, authority, code.AuthorityFingerprint);
+        if (issuance is null)
+        {
+            return null;
+        }
+
+        _pendingKeys.TryRemove(code.EnrollmentId, out _);
+        try
+        {
+            return Credentials(issuance, key, authority, code.AuthorityFingerprint);
+        }
+        finally
+        {
+            key.Dispose();
+        }
     }
 
     /// <summary>
@@ -180,9 +197,13 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
                 VersionPolicy = HttpVersionPolicy.RequestVersionExact,
                 Content = System.Net.Http.Json.JsonContent.Create(request, options: JsonSerializerOptions.Web)
             };
-            using var response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+
+            // One deadline covers the headers and the body, so an answer that stalls after its headers does not hold the reconciliation.
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(_timeout);
+            using var response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
             if (response.StatusCode is not (HttpStatusCode.OK or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest)
-                || await ReadLimited(response.Content, cancellationToken) is not { } bytes)
+                || await ReadLimited(response.Content, deadline.Token) is not { } bytes)
             {
                 return null;
             }

@@ -20,12 +20,14 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 /// <param name="cluster">The <see cref="IControlRoomCluster"/>.</param>
 /// <param name="enrollments">The <see cref="ControlRoomEnrollments"/>.</param>
 /// <param name="dispatcher">The <see cref="ControlRoomDispatcher"/>.</param>
+/// <param name="options">The <see cref="ControlRoomOptions"/>.</param>
 /// <param name="timeProvider">The <see cref="TimeProvider"/>.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
 public class ControlRoomTunnels(
     IControlRoomCluster cluster,
     ControlRoomEnrollments enrollments,
     ControlRoomDispatcher dispatcher,
+    ControlRoomOptions options,
     TimeProvider timeProvider,
     ILogger<ControlRoomTunnels> logger) : BackgroundService
 {
@@ -63,6 +65,11 @@ public class ControlRoomTunnels(
     /// <inheritdoc/>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (!options.Enabled)
+        {
+            return;
+        }
+
         using var timer = new PeriodicTimer(_look, timeProvider);
         do
         {

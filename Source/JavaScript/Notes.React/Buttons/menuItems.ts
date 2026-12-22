@@ -41,10 +41,14 @@ export function menuItems(labels: NotesLabels, isPicking: boolean): NotesMenuIte
  * Gets which item a key moves to in an open drop-down.
  * @param key The key.
  * @param current The index of the item that has focus; -1 when none has.
- * @param count How many items there are.
- * @returns The index to move focus to; undefined when the key does not move focus.
+ * @param count How many items can take focus.
+ * @returns The index to move focus to; undefined when the key does not move focus or no item can take it.
  */
 export function nextMenuIndex(key: string, current: number, count: number): number | undefined {
+    if (count === 0) {
+        return undefined;
+    }
+
     switch (key) {
         case 'ArrowDown': return (current + 1) % count;
         case 'ArrowUp': return current <= 0 ? count - 1 : current - 1;

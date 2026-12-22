@@ -5,7 +5,7 @@ import { Checkbox, IconButton, TextInput } from '@cratis/components/Common';
 import { useId, useState } from 'react';
 import { formatLocation, LocationParts } from '../Context/formatLocation.js';
 import { CloseIcon } from '../Icons.js';
-import { format } from '../Labels/index.js';
+import { defaultNotesLabels, format } from '../Labels/index.js';
 import { useNotesLabels } from '../Provider/NotesContext.js';
 import { distinctSlices, isChosen, searchSlices, sliceKey, toggleSlice, withParentLevels } from './sliceChoice.js';
 
@@ -32,20 +32,30 @@ export interface SliceChooserProps {
 export const SliceChooser = ({ active, known, chosen, onChange }: SliceChooserProps) => {
     const labels = useNotesLabels();
     const [query, setQuery] = useState('');
+    const [announcement, setAnnouncement] = useState('');
     const activeId = useId();
     const resultsId = useId();
     const activeSlices = withParentLevels(distinctSlices(active));
     const results = searchSlices(withParentLevels(known), query);
     const name = (location: LocationParts) => formatLocation(location, labels.common.locationSeparator, labels.common.unknownLocation);
 
+    const toggle = (location: LocationParts) => {
+        const template = isChosen(chosen, location)
+            ? labels.slices.removed ?? defaultNotesLabels.slices.removed!
+            : labels.slices.added ?? defaultNotesLabels.slices.added!;
+        setAnnouncement(format(template, { slice: name(location) }));
+        onChange(toggleSlice(chosen, location));
+    };
+
     const option = (location: LocationParts) => (
         <li key={sliceKey(location)}>
-            <Checkbox label={name(location)} checked={isChosen(chosen, location)} onChange={() => onChange(toggleSlice(chosen, location))} />
+            <Checkbox label={name(location)} checked={isChosen(chosen, location)} onChange={() => toggle(location)} />
         </li>
     );
 
     return (
         <div className='notes-slice-chooser'>
+            <p className='notes-visually-hidden' role='status'>{announcement}</p>
             <section aria-labelledby={activeId}>
                 <h3 id={activeId} className='notes-slice-chooser__heading'>{labels.slices.active}</h3>
                 {activeSlices.length === 0
@@ -79,7 +89,7 @@ export const SliceChooser = ({ active, known, chosen, onChange }: SliceChooserPr
                                     size='small'
                                     icon={<CloseIcon />}
                                     aria-label={format(labels.slices.remove, { slice: name(location) })}
-                                    onClick={() => onChange(toggleSlice(chosen, location))} />
+                                    onClick={() => toggle(location)} />
                             </li>
                         ))}
                     </ul>

@@ -52,8 +52,21 @@
 .notes-button__item:hover:not(:disabled),
 .notes-button__item:focus-visible {
     background: var(--cratis-surface-hover, var(--cratis-surface-section));
-    outline: 2px solid var(--cratis-focus-ring-color, Highlight);
-    outline-offset: -2px;
+}
+
+/* The same focus treatment as the Cratis Components controls. */
+.notes-button__item:focus-visible {
+    outline: var(--cratis-focus-outline);
+    outline-offset: var(--cratis-focus-outline-offset);
+    box-shadow: var(--cratis-focus-ring);
+}
+
+/* Forced colors removes box shadows. */
+@media (forced-colors: active) {
+    .notes-button__item:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
 }
 
 .notes-button__item:disabled {
@@ -162,8 +175,9 @@
     border-radius: var(--cratis-border-radius);
 }
 
+/* Muted with a color rather than opacity, which takes the text below 4.5:1. */
 .notes-my-feedback__note[data-status='withdrawn'] {
-    opacity: 0.6;
+    color: var(--cratis-text-color-secondary);
 }
 
 .notes-my-feedback__header {
@@ -189,4 +203,14 @@
 
 .notes-my-feedback__empty {
     color: var(--cratis-text-color-secondary);
+}
+
+.notes-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }

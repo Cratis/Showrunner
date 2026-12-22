@@ -2,7 +2,7 @@
 # End-to-end check of the watchdog the Stage Manager operator owns, on a kind cluster: installs the chart with watchdog.enabled, waits for the
 # operator to create the CronJob, runs the natively compiled job as the service account the chart grants and asserts what it reports - healthy,
 # then a crash-looping pod, then recovery - and that the operator removes the CronJob again when the watchdog is turned off. It proves the rights
-# the chart grants are enough, which no specification can. Needs docker, kind, kubectl, helm and the .NET SDK on the path and a kind cluster as the
+# the chart grants are enough, which no specification can. Needs docker, kind, kubectl, helm, jq and the .NET SDK on the path and a kind cluster as the
 # current kubectl context. Builds the operator and job images unless they are already there (the "Stage Manager on kind" job of build.yml has
 # built the operator image by the time this runs). CI runs it after stage-manager-e2e.sh.
 set -euo pipefail
@@ -36,6 +36,14 @@ wait_for() { # description, shell condition (evaluated on every attempt)
     sleep 2
   done
   fail "timed out waiting for $description"
+}
+
+# Runs the CronJob's own template as a job the CronJob does not own. It keeps only its latest successful job, so an owned one can be removed by a
+# scheduled run that ends at the same time, before wait_for has seen it complete.
+run_job() { # job name
+  kubectl -n "$namespace" create job "$1" --from="cronjob/$cronjob" --dry-run=client -o json \
+    | jq 'del(.metadata.ownerReferences)' \
+    | kubectl -n "$namespace" create -f -
 }
 
 cleanup() {
@@ -80,7 +88,7 @@ for access in "delete pods" "create deployments.apps" "get secrets" "update conf
 done
 
 # 3. A pass on a healthy cluster completes and reports nothing. The job runs from the CronJob's own template, as the schedule would run it.
-kubectl -n "$namespace" create job first --from="cronjob/$cronjob"
+run_job first
 wait_for "the first run to complete" '[ "$(kubectl -n "$namespace" get job first -o jsonpath="{.status.succeeded}")" = "1" ]'
 report() { kubectl -n "$namespace" get configmap "$state" -o jsonpath='{.data.report}'; }
 report | grep -q '"completedAt"' || fail "the first run left no completed report: $(report)"
@@ -91,14 +99,14 @@ report | grep -q '"findings":\[\]' || fail "a healthy cluster reported findings:
 kubectl create namespace broken --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n broken run crasher --image=registry.k8s.io/pause:does-not-exist --restart=Always
 wait_for "the pod to be seen as failing" 'kubectl -n broken get pod crasher -o jsonpath="{.status.containerStatuses[0].state.waiting.reason}" | grep -qE "ErrImagePull|ImagePullBackOff"'
-kubectl -n "$namespace" create job second --from="cronjob/$cronjob"
+run_job second
 wait_for "the second run to complete" '[ "$(kubectl -n "$namespace" get job second -o jsonpath="{.status.succeeded}")" = "1" ]'
 report | grep -q 'broken/crasher' || fail "the failing pod was not reported: $(report)"
 report | grep -q '"completedAt"' || fail "the run that found a failing pod did not complete"
 
 # 5. Once it is gone the finding goes with it.
 kubectl delete namespace broken --wait=true
-kubectl -n "$namespace" create job third --from="cronjob/$cronjob"
+run_job third
 wait_for "the third run to complete" '[ "$(kubectl -n "$namespace" get job third -o jsonpath="{.status.succeeded}")" = "1" ]'
 if report | grep -q 'broken/crasher'; then fail "a finding stayed open after its pod was gone: $(report)"; fi
 

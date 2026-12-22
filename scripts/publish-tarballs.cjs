@@ -5,7 +5,8 @@
 // Publishes the tarballs `run-task-on-workspaces.js pack-version` packed, in the order it recorded in
 // publish-order.txt, with npm provenance. It runs nothing from the packages themselves: no install, build or lifecycle
 // script runs in the job that holds the OIDC token. A version that is already published is skipped, so a re-run
-// completes a partial publish; a package whose dependency failed to publish is not published.
+// completes a partial publish. A package that depends on one that failed to publish, directly or through another package,
+// is not published; packages that do not depend on it still are. The run fails if any package was not published.
 
 const fs = require('fs');
 const path = require('path');
@@ -28,17 +29,52 @@ function isPublished(name, version) {
     return result.status === 0 && result.stdout?.toString().trim() === version;
 }
 
+// Reads what a consumer installs with the package from the tarball itself, so it matches what npm would publish.
+// Returns undefined when the manifest cannot be read.
+function readDependencies(name, filename) {
+    const result = spawn('tar', ['-xzOf', path.resolve(directory, filename), 'package/package.json']);
+    if (result.status !== 0) {
+        console.log(result.error?.message ?? result.stderr.toString().trim());
+        return undefined;
+    }
+
+    try {
+        const manifest = JSON.parse(result.stdout.toString());
+        if (manifest.name !== name) {
+            console.log(`${filename} contains '${manifest.name}', expected '${name}'`);
+            return undefined;
+        }
+        return ['dependencies', 'peerDependencies', 'optionalDependencies'].flatMap(_ => Object.keys(manifest[_] ?? {}));
+    } catch (error) {
+        console.log(error.message);
+        return undefined;
+    }
+}
+
 const failed = [];
+// The packages that failed and everything that depends on them, including dependents that are already published.
+const blocked = new Set();
 for (const line of lines) {
     const [name, version, filename] = line.split('\t');
-    if (failed.length > 0) {
-        console.log(`Skipping '${name}' - an earlier package failed to publish: ${failed.join(', ')}`);
+    const dependencies = readDependencies(name, filename);
+    if (!dependencies) {
+        console.log(`Skipping '${name}' - its dependencies could not be read from ${filename}`);
         failed.push(name);
+        blocked.add(name);
         continue;
     }
 
+    const blockedDependencies = dependencies.filter(_ => blocked.has(_));
+    if (blockedDependencies.length > 0) blocked.add(name);
+
     if (isPublished(name, version)) {
         console.log(`Skipping '${name}' - version ${version} is already published`);
+        continue;
+    }
+
+    if (blockedDependencies.length > 0) {
+        console.log(`Skipping '${name}' - it depends on packages that failed to publish: ${blockedDependencies.join(', ')}`);
+        failed.push(name);
         continue;
     }
 
@@ -47,6 +83,7 @@ for (const line of lines) {
     if (result.status !== 0 && !isPublished(name, version)) {
         console.log(`Error publishing '${name}'`);
         failed.push(name);
+        blocked.add(name);
     }
 }
 

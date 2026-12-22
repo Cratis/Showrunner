@@ -144,6 +144,8 @@ notes.pointAtSomething();     // the picker
 notes.showMyFeedback();       // my feedback
 ```
 
+Like the button, these do nothing unless [Notes is available to the user](#what-renders). Read `notes.isAvailable` to hide your own menu item or shortcut hint.
+
 ## Accessibility
 
 - Every button has an accessible name. A small button shows only its icon, and its text is its tooltip and accessible name.

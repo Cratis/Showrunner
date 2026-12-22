@@ -71,6 +71,7 @@ public static class BoxOfficeProductServiceCollectionExtensions
         services.TryAddSingleton<IDirectEnrollment, ChronicleDirectEnrollment>();
         services.TryAddSingleton<AttemptLimiter>();
         services.TryAddSingleton<DirectForgery>();
+        services.TryAddSingleton<IControlRoomRegistration, KubernetesControlRoomRegistration>();
         services.TryAddSingleton<DirectConnection>();
         services.TryAddScoped<DirectConnectionCalls>();
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, DirectConnectionStartupFilter>());

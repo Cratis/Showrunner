@@ -57,4 +57,10 @@ public class DirectConnectionOptions
     /// Gets or sets the window attempts are counted in.
     /// </summary>
     public TimeSpan AttemptWindow { get; set; } = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// Gets or sets the name of the Secret, in the namespace this application runs in, that the control room's enrollment code is written to
+    /// when a pasted bundle carries one. The Stage Manager's control room declares that Secret and redeems what is written to it.
+    /// </summary>
+    public string ControlRoomEnrollmentSecret { get; set; } = "direct-enrollment";
 }

@@ -67,3 +67,18 @@ app.MapControlRoomTunnel();
 ## Contract
 
 The protocol is the gRPC service `IControlRoomTunnel` in `Cratis.Showrunner.ControlRoom`, and it is versioned with that package. No published contract revision governs it yet: it is new in this release and has no consumer outside Showrunner and Cratis Direct. The specifications of the package, which check the frames, the grants and the enrollment wire shapes, are its conformance vectors until a revisioned contract is published.
+
+## Declare it from Pulumi
+
+`Cratis.Showrunner.StageManager.Pulumi` has a `ControlRoom` component that declares the resource, the empty Secret the code is written to (what is written there later is left alone) and, when `EnrollmentWriter` names the application's service account, the right for that account to get, patch and update that one Secret and nothing else.
+
+```csharp
+_ = new ControlRoom("direct", new ControlRoomArgs
+{
+    Namespace = "my-product",
+    Endpoint = "https://tunnel.cratis.direct",
+    EnrollmentWriter = "my-product",
+});
+```
+
+The Box Office connection page writes the code to that Secret by default, so the product only has to declare this.

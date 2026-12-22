@@ -105,7 +105,7 @@ public static class ControlRoomEnrollmentEndpoints
         }
 
         // Read the way the framework reads JSON, so the charset of the request is honored.
-        using var body = new MemoryStream(buffer, 0, read, false);
+        await using var body = new MemoryStream(buffer, 0, read, false);
         http.Request.Body = body;
         try
         {

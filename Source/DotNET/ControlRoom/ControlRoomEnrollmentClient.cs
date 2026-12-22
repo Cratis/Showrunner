@@ -55,7 +55,6 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
             return null;
         }
 
-
         // The secret is part of the attempt, so a wrong one never costs the key of the right one. Only its hash is kept.
         var attempt = $"redeem:{code.AuthorityFingerprint}:{code.EnrollmentId}:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code.Secret)))}";
         var (key, pending) = _pendingKeys.Get(attempt, timeProvider.GetUtcNow());
@@ -154,7 +153,13 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
     static bool Refused(HttpStatusCode status, JsonElement outcome) =>
         status == HttpStatusCode.Forbidden ? Is(outcome, 1, "Rejected") : Is(outcome, 2, "InvalidRequest");
 
-    // Chronicle sends the name of the outcome, the bundled authority its number.
+    /// <summary>
+    /// Checks an outcome. Chronicle sends the name of the outcome, the bundled authority its number.
+    /// </summary>
+    /// <param name="outcome">The outcome that was sent.</param>
+    /// <param name="value">The number of the expected outcome.</param>
+    /// <param name="name">The name of the expected outcome.</param>
+    /// <returns>True when it is the expected outcome.</returns>
     static bool Is(JsonElement outcome, int value, string name) => outcome.ValueKind switch
     {
         JsonValueKind.Number => outcome.TryGetInt32(out var number) && number == value,

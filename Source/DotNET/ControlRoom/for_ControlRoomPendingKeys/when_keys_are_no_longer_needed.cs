@@ -6,51 +6,49 @@ namespace Cratis.Showrunner.ControlRoom.for_ControlRoomPendingKeys;
 
 public class when_keys_are_no_longer_needed : Specification
 {
-    DateTimeOffset _now;
-    ControlRoomPendingKeys _keys;
-    string _first;
+    static readonly DateTimeOffset _start = DateTimeOffset.UtcNow;
+    bool _waitingIsKept;
+    bool _expiredIsKept;
+    bool _oldestIsKept;
+    bool _newerIsKept;
+    bool _newerIsKeptAfterLateCall;
 
-    void Establish()
+    void Because()
     {
-        _now = DateTimeOffset.UtcNow;
-        _keys = new();
-        _first = Key("one").Key;
-    }
+        var waiting = new ControlRoomPendingKeys();
+        var first = Key(waiting, "one", _start).Key;
+        _waitingIsKept = Key(waiting, "one", _start + ControlRoomPendingKeys.Lifetime - TimeSpan.FromSeconds(1)).Key == first;
+        _expiredIsKept = Key(waiting, "one", _start + ControlRoomPendingKeys.Lifetime).Key == first;
 
-    [Fact] void should_keep_a_key_that_is_waiting() => Key("one").Key.ShouldEqual(_first);
-
-    [Fact] void should_forget_a_key_after_its_lifetime()
-    {
-        _now += ControlRoomPendingKeys.Lifetime;
-        Key("one").Key.ShouldNotEqual(_first);
-    }
-
-    [Fact] void should_forget_the_oldest_when_too_many_are_waiting()
-    {
-        _now += TimeSpan.FromMinutes(1);
-        var newer = Key("newer").Key;
+        var full = new ControlRoomPendingKeys();
+        var oldest = Key(full, "one", _start).Key;
+        var newer = Key(full, "newer", _start.AddMinutes(1)).Key;
         for (var i = 2; i <= ControlRoomPendingKeys.Capacity; i++)
         {
-            _now += TimeSpan.FromSeconds(1);
-            Key($"other {i}");
+            Key(full, $"other {i}", _start.AddMinutes(1).AddSeconds(i));
         }
 
-        Key("newer").Key.ShouldEqual(newer);
-        Key("one").Key.ShouldNotEqual(_first);
+        var later = _start.AddHours(1);
+        _newerIsKept = Key(full, "newer", later).Key == newer;
+        _oldestIsKept = Key(full, "one", later).Key == oldest;
+
+        var replaced = new ControlRoomPendingKeys();
+        var late = Key(replaced, "one", _start).Handle;
+        replaced.Forget("one", late);
+        var replacement = Key(replaced, "one", _start).Key;
+        replaced.Forget("one", late);
+        _newerIsKeptAfterLateCall = Key(replaced, "one", _start).Key == replacement;
     }
 
-    [Fact] void should_not_forget_a_newer_key_for_a_call_that_ends_late()
-    {
-        var (_, late) = Key("one");
-        _keys.Forget("one", late);
-        var (newer, _) = Key("one");
-        _keys.Forget("one", late);
-        Key("one").Key.ShouldEqual(newer);
-    }
+    [Fact] void should_keep_a_key_that_is_waiting() => _waitingIsKept.ShouldBeTrue();
+    [Fact] void should_forget_a_key_after_its_lifetime() => _expiredIsKept.ShouldBeFalse();
+    [Fact] void should_forget_the_oldest_when_too_many_are_waiting() => _oldestIsKept.ShouldBeFalse();
+    [Fact] void should_keep_the_newer_when_too_many_are_waiting() => _newerIsKept.ShouldBeTrue();
+    [Fact] void should_not_forget_a_newer_key_for_a_call_that_ends_late() => _newerIsKeptAfterLateCall.ShouldBeTrue();
 
-    (string Key, object Handle) Key(string attempt)
+    static (string Key, object Handle) Key(ControlRoomPendingKeys keys, string attempt, DateTimeOffset now)
     {
-        var (key, handle) = _keys.Get(attempt, _now);
+        var (key, handle) = keys.Get(attempt, now);
         using (key)
         {
             return (Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()), handle);

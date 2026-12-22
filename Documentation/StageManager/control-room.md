@@ -60,6 +60,7 @@ app.MapControlRoomTunnel();
 - `ControlRoomCertificateAuthority` creates the authority and issues the environments' client certificates and the tunnel's server certificate. The authority only signs leaf certificates.
 - The authority answers redemption and renewal on the same routes Chronicle's federation authority does, so a control room redeems a code the same way whichever one handed it out. A code is spent once, and a request that is not valid does not spend it. The keys of the authority and of the request must both be ECDSA, which is what `ControlRoomCertificateAuthority.CreateAuthority` and Stage Manager make.
 - A renewal is refused once the identity is no longer allowed to open a tunnel, so revoking an enrollment ends both.
+- `ControlRoomEnrollmentClient` keeps the key of an attempt the authority has not answered in memory, so that asking again uses the same key. A key older than 7 days is removed the next time the client is used, not by a timer, so an idle client keeps it until then. A client keeps at most 256 of these keys. When it needs room for another, it removes the oldest, and that attempt gets a new key if it is made again.
 
 ## Contract
 

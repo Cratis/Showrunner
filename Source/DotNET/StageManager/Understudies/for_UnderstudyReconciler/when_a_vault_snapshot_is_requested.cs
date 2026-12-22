@@ -32,5 +32,6 @@ public class when_a_vault_snapshot_is_requested : an_understudy_reconciliation
     [Fact] void should_start_the_snapshot_job() => _cluster.Created.OfType<V1Job>().Single().Spec.Template.Spec.Containers.Single().Args.ShouldContain("vault-snapshot");
     [Fact] void should_own_the_job() => _cluster.Created.OfType<V1Job>().Single().Metadata.OwnerReferences.Single().Name.ShouldEqual("ledger-backups");
     [Fact] void should_remember_the_request() => _understudy.Status.LastVaultSnapshotRequest.ShouldEqual("2026-03-15T12:00");
+    [Fact] void should_say_the_snapshot_is_accepted() => Condition(UnderstudyConditions.VaultSnapshotAccepted).Status.ShouldEqual("True");
 }
 #endif

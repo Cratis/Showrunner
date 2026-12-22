@@ -33,7 +33,7 @@ describe('when dialogs are opened from code without notes being available', () =
                     sinon.stub(MyNotes, 'use').returns([QueryResultWithState.empty([]), (() => undefined) as never]);
                     render(<NotesApplication signedIn={signedIn}><Caller /></NotesApplication>);
                     await act(async () => notes[opener]());
-                    (document.querySelector('[role="dialog"], [data-cratis-kind="picker"]') === null).should.be.true;
+                    (document.querySelector('[role="dialog"], [data-cratis-kind="picker"]') === null).should.equal(true);
                 });
             }
         });

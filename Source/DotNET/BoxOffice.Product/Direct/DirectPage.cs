@@ -37,7 +37,9 @@ public static class DirectPage
     static string CodeField =>
         "<label for=\"code\">Enrollment code</label><textarea id=\"code\" name=\"code\" required maxlength=\"" + DirectConnection.MaximumCodeLength + "\" spellcheck=\"false\" autocomplete=\"off\"></textarea>";
 
-    // Offered while the link is redeemed but not working, so a person who made a new code in Cratis Direct is never stuck behind the old one.
+    /// <summary>
+    /// The optional code field offered while the link is redeemed but not working, so a new code made in Cratis Direct is never refused.
+    /// </summary>
     static string ReplacementCodeField =>
         "<label for=\"code\">New enrollment code (only if you created a new one in Cratis Direct)</label><textarea id=\"code\" name=\"code\" maxlength=\"" + DirectConnection.MaximumCodeLength + "\" spellcheck=\"false\" autocomplete=\"off\"></textarea>";
 
@@ -56,13 +58,20 @@ public static class DirectPage
     {
         var done = attempt == DirectAttemptResult.Connected;
         var needsCode = stage == DirectLinkStage.NotConfigured && !done;
+        var replaceable = stage == DirectLinkStage.Redeemed;
+        var codeField = needsCode ? CodeField : string.Empty;
+        if (replaceable)
+        {
+            codeField = ReplacementCodeField;
+        }
+
         return Fill(
             Notice(attempt, stage),
             action,
             token,
             done,
-            needsCode ? CodeField : (stage == DirectLinkStage.Redeemed ? ReplacementCodeField : string.Empty),
-            needsCode || stage == DirectLinkStage.Redeemed ? EndpointFields(expectedHost, askForLink, askForTunnel) : string.Empty,
+            codeField,
+            needsCode || replaceable ? EndpointFields(expectedHost, askForLink, askForTunnel) : string.Empty,
             needsCode ? "Connect" : "Try again");
     }
 

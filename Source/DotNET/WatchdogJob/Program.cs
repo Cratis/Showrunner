@@ -10,6 +10,7 @@ using Cratis.Showrunner.Operations.Pipeline;
 using Cratis.Showrunner.Operations.State;
 using Cratis.Showrunner.Watchdog.Report;
 using Cratis.Showrunner.WatchdogJob;
+using Cratis.Showrunner.WatchdogJob.ImageRetention;
 
 // One pass over the cluster, then the report. The job is configured from the environment the operator gives it, and it never throws: a failed
 // pass is a report that says it failed, and a non-zero exit so Kubernetes records the Job as failed too.
@@ -26,6 +27,12 @@ using var termination = PosixSignalRegistration.Create(PosixSignal.SIGTERM, cont
     context.Cancel = true;
     cancellation.Cancel();
 });
+
+// The same image also carries the image retention of a node, which the chart runs as a DaemonSet with this argument.
+if (args is [ImageRetentionProgram.Argument, ..])
+{
+    return await ImageRetentionProgram.Run(logger, cancellation.Token);
+}
 
 WatchdogSettings settings;
 try

@@ -32,6 +32,11 @@ public static class StageManagerOperatorValues
             values["watchdog"] = Watchdog(watchdog, args);
         }
 
+        if (args.ImageRetention is { } retention)
+        {
+            values["imageRetention"] = ImageRetention(retention, args);
+        }
+
         return Merge(values, args.Values);
     }
 
@@ -73,6 +78,24 @@ public static class StageManagerOperatorValues
         }
 
         return merged;
+    }
+
+    static Dictionary<string, object> ImageRetention(StageManagerImageRetentionArgs retention, StageManagerOperatorArgs args)
+    {
+        var values = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["enabled"] = retention.Enabled,
+            ["keep"] = retention.Keep,
+            ["interval"] = retention.Interval,
+            ["dryRun"] = retention.DryRun,
+            ["image"] = Image(args.WatchdogJobImageRepository, args.Version)
+        };
+        if (!string.IsNullOrEmpty(retention.RuntimeSocket))
+        {
+            values["runtimeSocket"] = retention.RuntimeSocket;
+        }
+
+        return values;
     }
 
     static Dictionary<string, object> Watchdog(StageManagerWatchdogArgs watchdog, StageManagerOperatorArgs args)

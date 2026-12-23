@@ -67,4 +67,10 @@ public class PerformanceSpec
     /// </summary>
     [Description("How long the Performance runs: permanently, or until a given time. Omit to run permanently.")]
     public LifetimeSpec? Lifetime { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many versions of the images of this Performance the nodes keep.
+    /// </summary>
+    [Description("How many versions of this Performance's container images the image retention keeps on every node: the current one and the ones before it. A whole number of 1 or more; anything else is ignored. Omit it to use the cluster's imageRetention.keep, which is 2 (the current and the previous version) unless the chart says otherwise. Only has an effect where the chart's imageRetention is enabled.")]
+    public int? ImageRetention { get; set; }
 }

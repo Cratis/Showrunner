@@ -14,6 +14,12 @@ public static class PerformanceMetadata
     public const string ConfigRevisionAnnotation = "showrunner.cratis.io/config-revision";
 
     /// <summary>
+    /// The annotation of a Deployment that tells the image retention of the nodes how many versions of its images to keep. It is written from
+    /// <see cref="PerformanceSpec.ImageRetention"/> and read by the image retention job, which has the cluster's default for a Deployment without it.
+    /// </summary>
+    public const string ImageRetentionAnnotation = "showrunner.cratis.io/image-retention";
+
+    /// <summary>
     /// The label that ties everything to the Performance that owns it.
     /// </summary>
     public const string PerformanceLabel = "showrunner.cratis.io/performance";

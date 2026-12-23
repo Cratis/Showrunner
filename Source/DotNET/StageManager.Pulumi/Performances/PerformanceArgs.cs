@@ -84,6 +84,12 @@ public sealed class PerformanceArgs
     public LifetimeArgs? Lifetime { get; init; }
 
     /// <summary>
+    /// Gets how many versions of this Performance's container images the image retention of the nodes keeps: the current one and the ones before it. Null uses
+    /// the number of the operator, which is 2 unless its chart says otherwise. It has an effect only where the operator's image retention is on.
+    /// </summary>
+    public int? ImageRetention { get; init; }
+
+    /// <summary>
     /// Gets the labels put on the Performance and on the environment ConfigMap the component writes.
     /// </summary>
     public IDictionary<string, string> Labels { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);

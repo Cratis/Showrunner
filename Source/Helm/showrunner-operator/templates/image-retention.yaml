@@ -1,0 +1,136 @@
+{{- /*
+The image retention of the nodes (imageRetention.enabled). A DaemonSet runs the image of the watchdog job with the argument image-retention on every node it may
+be scheduled on. Every interval it keeps the newest versions of the images of the Deployments the operator renders for Performances, and removes the older
+ones from the node's container runtime. It never removes an image a container on the node uses, and it only touches repositories a Performance runs.
+
+What it is given, and why that is a deliberate widening:
+
+  - The node's container runtime socket (a hostPath). That socket can start containers as root on the node, so mounting it is as powerful as the node itself,
+    which is why imageRetention.enabled is off by default and the pod runs as root only because the socket belongs to root. Everything else about the pod
+    is as closed as it can be: no capabilities, a read-only root file system, no service account token mounted beyond what it needs, no host network or PID.
+  - A service account that can only READ deployments, replica sets and pods. It cannot change the cluster.
+*/}}
+{{- if .Values.imageRetention.enabled }}
+{{- $name := .Values.imageRetention.resourceName }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: image-retention
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "showrunner-operator.fullname" . }}-image-retention
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: image-retention
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["list"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "showrunner-operator.fullname" . }}-image-retention
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: image-retention
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "showrunner-operator.fullname" . }}-image-retention
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "showrunner-operator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: image-retention
+spec:
+  selector:
+    matchLabels:
+      {{- include "showrunner-operator.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: image-retention
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        {{- include "showrunner-operator.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: image-retention
+    spec:
+      serviceAccountName: {{ $name }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.imageRetention.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      hostNetwork: false
+      hostPID: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: image-retention
+          image: "{{ .Values.imageRetention.image.repository }}:{{ .Values.imageRetention.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["image-retention"]
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: IMAGE_RETENTION_KEEP
+              value: {{ .Values.imageRetention.keep | quote }}
+            - name: IMAGE_RETENTION_INTERVAL
+              value: {{ .Values.imageRetention.interval | quote }}
+            - name: IMAGE_RETENTION_DRY_RUN
+              value: {{ .Values.imageRetention.dryRun | quote }}
+            - name: IMAGE_RETENTION_SOCKET
+              value: /run/container-runtime.sock
+          securityContext:
+            # The runtime's socket belongs to root, so the job must be root to speak to it. Nothing else of root is kept.
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.imageRetention.resources | nindent 12 }}
+          volumeMounts:
+            - name: runtime-socket
+              mountPath: /run/container-runtime.sock
+      volumes:
+        - name: runtime-socket
+          hostPath:
+            path: {{ .Values.imageRetention.runtimeSocket }}
+            type: Socket
+      {{- with .Values.imageRetention.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.imageRetention.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

@@ -80,7 +80,8 @@ public sealed class Performance : ComponentResource
             .Put("ingress", args.Ingress?.ToSpec())
             .Put("signingKeys", args.SigningKeys?.ToSpec())
             .Put("rehearsals", args.Rehearsals?.ToSpec(context))
-            .Put("lifetime", args.Lifetime?.ToSpec());
+            .Put("lifetime", args.Lifetime?.ToSpec())
+            .Put("imageRetention", args.ImageRetention);
 
         // What the settings refer to has to exist before the operator reads it.
         dependsOn.AddRange(context.Declared);

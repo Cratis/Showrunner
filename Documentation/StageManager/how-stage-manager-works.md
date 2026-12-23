@@ -36,6 +36,10 @@ The operator's code, however, does not turn leader election on. It starts KubeOp
 
 The watchdog is configuration of the operator, not a resource. With `watchdog.enabled` the operator schedules a CronJob in its own namespace that checks the cluster and leaves a report, and publishes what changed as facts. See [Watch a cluster with the operator's watchdog](./watchdog.md).
 
+## Image retention
+
+With `imageRetention.enabled` the chart also installs a DaemonSet that runs the watchdog job image in its image retention mode on each node, to remove the images of old versions of the Performances. It is not a resource the operator reconciles: the operator only writes the retention of a Performance on its Deployments. See [image retention](./image-retention.md).
+
 ## Metrics
 
 The operator serves Prometheus metrics at `/metrics` on `metrics.port`, which is 9090 by default. A port of `0` turns them off. There are five, all of them about Understudies:

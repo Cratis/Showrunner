@@ -54,7 +54,7 @@ public static class WorkloadFactory
         {
             ApiVersion = "apps/v1",
             Kind = "Deployment",
-            Metadata = PerformanceMetadata.Create(performance, workload.Name, workload.Component),
+            Metadata = WithRetention(PerformanceMetadata.Create(performance, workload.Name, workload.Component), performance),
             Spec = new()
             {
                 Replicas = workload.Replicas,
@@ -118,6 +118,22 @@ public static class WorkloadFactory
             Ports = [new() { Name = "http", Port = workload.Port, TargetPort = "http" }, .. HttpsServicePort(workload)]
         }
     };
+
+    /// <summary>
+    /// Tells the image retention how many versions of the images of the Deployment to keep, when the Performance says.
+    /// </summary>
+    /// <param name="metadata">The metadata of the Deployment.</param>
+    /// <param name="performance">The Performance.</param>
+    /// <returns>The metadata.</returns>
+    static V1ObjectMeta WithRetention(V1ObjectMeta metadata, Performance performance)
+    {
+        if (performance.Spec.ImageRetention is >= 1 and var keep)
+        {
+            metadata.Annotations = new Dictionary<string, string>(StringComparer.Ordinal) { [PerformanceMetadata.ImageRetentionAnnotation] = keep.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+        }
+
+        return metadata;
+    }
 
     static V1ContainerPort[] HttpsContainerPort(WorkloadDefinition workload) =>
         workload.HttpsPort is { } port ? [new() { Name = "https", ContainerPort = port }] : [];

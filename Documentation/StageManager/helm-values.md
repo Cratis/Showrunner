@@ -39,6 +39,17 @@ The watchdog is off unless enabled. What it checks and what it may do are in [Wa
 
 Without `watchdog.reporting` the watchdog still runs and leaves its report, and nothing is published.
 
+## Image retention
+
+Off unless enabled. What it removes, and why it needs the node's container runtime socket, is in [Keep the images of the nodes down](./image-retention.md#values), which also lists these values.
+
+| Value | Default | What it does | Pulumi argument |
+| --- | --- | --- | --- |
+| `imageRetention.enabled` | `false` | Installs a DaemonSet that keeps the newest versions of the images of every Performance on each node and removes the older ones | `ImageRetention` |
+| `imageRetention.keep` | `2` | How many versions to keep: the current one and the ones before it | `ImageRetention.Keep` |
+| `imageRetention.interval` | `10m` | How often each node is looked at | `ImageRetention.Interval` |
+| `imageRetention.dryRun` | `false` | Logs what would be removed and removes nothing | `ImageRetention.DryRun` |
+
 ## Operator
 
 | Value | Default | What it does | Pulumi argument |

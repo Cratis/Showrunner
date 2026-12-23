@@ -372,6 +372,8 @@ application:
 
 An application that runs more than one component, such as an ingest or processing worker next to the application, is one Performance per component, all with the same `productionRef`. Each is its own workload with its own image, environment and lifetime. A Performance without `authProxy` or `onboarding` runs the application alone.
 
+`imageRetention` says how many versions of this Performance's container images the [image retention](./image-retention.md) keeps on every node: a whole number of 1 or more, and the cluster's `imageRetention.keep` (2 by default) when omitted. It has an effect only where the chart enables image retention.
+
 ## Application, lifetime and usage
 
 `application.published` runs the application as a published Stage application instead of an image you built; see [Run a published Stage application](./published-stage-applications.md). It is an alternative application path, not a further step in deploying an ordinary image.

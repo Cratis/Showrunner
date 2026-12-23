@@ -28,5 +28,7 @@
   href: object-storage.md
 - name: Watch a cluster with the watchdog
   href: watchdog.md
+- name: Keep node images down with image retention
+  href: image-retention.md
 - name: Declare resources with Pulumi
   href: pulumi.md

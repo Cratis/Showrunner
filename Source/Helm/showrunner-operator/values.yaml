@@ -48,6 +48,37 @@ watchdog:
     namespace: Default
     operatorAudience: ""
 
+# The image retention of the nodes. Container images pile up on the nodes that run Performances, because the kubelet removes unused images only when the
+# disk passes 85%, and a release that pulls new images then tips the node into disk pressure. With this on, a DaemonSet keeps the newest `keep` versions of
+# the images of every Performance's Deployments on each node and removes the older ones that no container uses. It is off unless enabled, because it needs the
+# node's container runtime socket, which is as powerful as root on the node. A Performance can ask for another number with spec.imageRetention.
+imageRetention:
+  enabled: false
+  # How many versions of a Performance's images to keep: the current one and the ones before it. 2 is the current and the previous, which is what a rollback needs.
+  keep: 2
+  # How often each node is looked at: whole minutes (10m) or whole hours (1h).
+  interval: 10m
+  # Log what would be removed and remove nothing. Turn it on first to see the plan.
+  dryRun: false
+  # The image of the job: the watchdog job image, which carries the image-retention mode. The tag defaults to the version of the chart.
+  image:
+    repository: cratis/showrunner-watchdog-job-image
+    tag: ""
+  # The name of the DaemonSet and its service account.
+  resourceName: showrunner-image-retention
+  # The socket of the container runtime on the node. containerd's is the default; CRI-O's is /var/run/crio/crio.sock.
+  runtimeSocket: /run/containerd/containerd.sock
+  priorityClassName: ""
+  # Where it runs. A node tainted so that no Performance runs there needs nothing.
+  nodeSelector: {}
+  tolerations: []
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
 # The Prometheus metrics of the operator (showrunner_understudy_*), served at /metrics on this port. 0 turns them off.
 # The metrics carry the Production, the type of backup and the outcome, and never a tenant or a person.
 metrics:

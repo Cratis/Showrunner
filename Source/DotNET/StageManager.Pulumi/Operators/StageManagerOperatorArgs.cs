@@ -69,6 +69,13 @@ public sealed class StageManagerOperatorArgs
     public StageManagerWatchdogArgs? Watchdog { get; init; }
 
     /// <summary>
+    /// Gets the image retention of the nodes, or null for none. It keeps the newest versions of the images of every Performance on each node and removes the
+    /// older ones, so a release does not tip a node into disk pressure. It runs from the watchdog job image, so <see cref="WatchdogJobImageRepository"/> and
+    /// <see cref="Version"/> decide its image.
+    /// </summary>
+    public StageManagerImageRetentionArgs? ImageRetention { get; init; }
+
+    /// <summary>
     /// Gets the repository of the watchdog job image the operator schedules, or null for the published <c>cratis/showrunner-watchdog-job-image</c>.
     /// </summary>
     public string? WatchdogJobImageRepository { get; init; }

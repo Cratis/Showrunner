@@ -87,6 +87,8 @@ public sealed class KubernetesControlRoomRegistration : IControlRoomRegistration
         var authority = X509CertificateLoader.LoadCertificateFromFile(Path.Combine(directory, "ca.crt"));
         var handler = new SocketsHttpHandler
         {
+            // A network policy that drops the connection must fail the page quickly, not leave it on "Connecting..." for the default 100 seconds.
+            ConnectTimeout = TimeSpan.FromSeconds(5),
             SslOptions = new SslClientAuthenticationOptions
             {
                 RemoteCertificateValidationCallback = (_, certificate, chain, errors) =>
@@ -103,6 +105,6 @@ public sealed class KubernetesControlRoomRegistration : IControlRoomRegistration
                 },
             },
         };
-        return new HttpClient(handler, true) { BaseAddress = new Uri($"https://{(host.Contains(':') ? $"[{host}]" : host)}:{port}") };
+        return new HttpClient(handler, true) { Timeout = TimeSpan.FromSeconds(15), BaseAddress = new Uri($"https://{(host.Contains(':') ? $"[{host}]" : host)}:{port}") };
     }
 }

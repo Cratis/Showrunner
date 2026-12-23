@@ -39,6 +39,46 @@ public class when_validating_the_proxy_settings : Specification
     [Fact] void should_refuse_a_role_authority_without_a_name() => Validate(spec => spec.AuthProxy.RoleAuthorities = [new() { Url = "https://identity.example.com/me" }]).Count.ShouldEqual(1);
     [Fact] void should_refuse_a_role_authority_without_an_address() => Validate(spec => spec.AuthProxy.RoleAuthorities = [new() { Name = "identity", Url = "me" }]).Count.ShouldEqual(1);
     [Fact] void should_refuse_an_unknown_identity_verification() => Validate(spec => spec.AuthProxy.RoleAuthorities = [new() { Name = "identity", Url = "https://identity.example.com/me", IdentityVerification = "Sometimes" }]).Count.ShouldEqual(1);
+    static AuthProxyService Service() => new() { Name = "identityauthorize", PathPrefix = "/connect/authorize", Url = "http://identity.apps.svc.cluster.local/" };
+
+    [Fact] void should_accept_a_further_service() => Validate(spec => spec.AuthProxy.Services = [Service()]).Count.ShouldEqual(0);
+    [Fact] void should_accept_an_anonymous_path_under_the_prefix() => Validate(spec =>
+    {
+        var service = Service();
+        service.AnonymousPaths = ["/connect/authorize/callback"];
+        spec.AuthProxy.Services = [service];
+    }).Count.ShouldEqual(0);
+    [Fact] void should_refuse_a_service_for_the_whole_site() => Validate(spec =>
+    {
+        var service = Service();
+        service.PathPrefix = "/";
+        spec.AuthProxy.Services = [service];
+    }).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_service_over_a_path_authproxy_owns() => Validate(spec =>
+    {
+        var service = Service();
+        service.PathPrefix = "/.cratis/me";
+        spec.AuthProxy.Services = [service];
+    }).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_service_named_like_the_application() => Validate(spec =>
+    {
+        var service = Service();
+        service.Name = "application";
+        spec.AuthProxy.Services = [service];
+    }).Count.ShouldEqual(1);
+    [Fact] void should_refuse_an_anonymous_path_outside_the_prefix() => Validate(spec =>
+    {
+        var service = Service();
+        service.AnonymousPaths = ["/connect/token"];
+        spec.AuthProxy.Services = [service];
+    }).Count.ShouldEqual(1);
+    [Fact] void should_refuse_two_services_on_one_prefix() => Validate(spec =>
+    {
+        var other = Service();
+        other.Name = "other";
+        spec.AuthProxy.Services = [Service(), other];
+    }).Count.ShouldEqual(1);
+
     static AuthProxyBearerRoute Route() => new()
     {
         PathPrefix = "/mcp",

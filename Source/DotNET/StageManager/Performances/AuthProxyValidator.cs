@@ -8,6 +8,8 @@ namespace Cratis.Showrunner.StageManager.Performances;
 /// </summary>
 public static class AuthProxyValidator
 {
+    static readonly string[] ReservedPrefixes = ["/.cratis", "/api"];
+
     /// <summary>
     /// Adds the problems with the AuthProxy settings.
     /// </summary>
@@ -20,6 +22,7 @@ public static class AuthProxyValidator
         ValidateTenancy(proxy.Tenancy, problems);
         ValidateRequiredClaims(proxy.RequiredClaims, problems);
         ValidateBearerRoutes(proxy.BearerRoutes, problems);
+        ValidateServices(proxy.Services, problems);
         ValidateRoleAuthorities(proxy.RoleAuthorities, problems);
         ValidateProviderDetails(proxy.Providers, problems);
         foreach (var peer in proxy.TrustedProxies.Where(peer => !IsAddressOrNetwork(peer)))
@@ -144,6 +147,61 @@ public static class AuthProxyValidator
             }
         }
     }
+
+    static void ValidateServices(IList<AuthProxyService> services, ICollection<string> problems)
+    {
+        foreach (var service in services)
+        {
+            var name = string.IsNullOrWhiteSpace(service.Name) ? "an entry without a name" : $"'{service.Name}'";
+            if (!IsServiceName(service.Name) || service.Name is AuthProxyContract.ApplicationService or AuthProxyContract.LobbyService)
+            {
+                problems.Add($"authProxy.services {name} needs a name of lower-case letters and digits that starts with a letter, and is not '{AuthProxyContract.ApplicationService}' or '{AuthProxyContract.LobbyService}'.");
+            }
+
+            if (!IsLiteralPath(service.PathPrefix) || service.PathPrefix == "/")
+            {
+                problems.Add($"authProxy.services {name} needs a pathPrefix of literal segments that starts with / and is not the whole site.");
+            }
+            else if (ReservedPrefixes.Any(reserved => service.PathPrefix.Equals(reserved, StringComparison.OrdinalIgnoreCase) || service.PathPrefix.StartsWith(reserved + "/", StringComparison.OrdinalIgnoreCase)) || service.PathPrefix.StartsWith("/signin-", StringComparison.OrdinalIgnoreCase))
+            {
+                problems.Add($"authProxy.services {name} may not cover a path AuthProxy owns (/.cratis, /signin-*, /api).");
+            }
+
+            if (!IsHttpUrl(service.Url))
+            {
+                problems.Add($"authProxy.services {name} needs a url that is an absolute http or https address.");
+            }
+
+            foreach (var path in service.AnonymousPaths)
+            {
+                if (!IsLiteralPath(path) || (IsLiteralPath(service.PathPrefix) && !(path.Equals(service.PathPrefix, StringComparison.OrdinalIgnoreCase) || path.StartsWith(service.PathPrefix + "/", StringComparison.OrdinalIgnoreCase))))
+                {
+                    problems.Add($"authProxy.services {name} lists the anonymous path '{path}', which must be a rooted path under its pathPrefix.");
+                }
+            }
+        }
+
+        foreach (var duplicate in services.GroupBy(service => service.Name, StringComparer.Ordinal).Where(group => group.Count() > 1))
+        {
+            problems.Add($"authProxy.services names '{duplicate.Key}' more than once.");
+        }
+
+        foreach (var duplicate in services.Where(service => !string.IsNullOrWhiteSpace(service.PathPrefix)).GroupBy(service => service.PathPrefix, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
+        {
+            problems.Add($"authProxy.services names the pathPrefix '{duplicate.Key}' more than once.");
+        }
+    }
+
+    static bool IsLiteralPath(string? path) =>
+        !string.IsNullOrWhiteSpace(path)
+        && path.StartsWith('/')
+        && (path == "/" || !path.EndsWith('/'))
+        && !path.Contains("//", StringComparison.Ordinal)
+        && path.All(c => char.IsAsciiLetterOrDigit(c) || c is '/' or '-' or '.' or '_' or '~')
+        && !path.Split('/').Any(segment => segment is "." or "..");
+
+    static bool IsServiceName(string? name) =>
+        !string.IsNullOrEmpty(name) && char.IsAsciiLetterLower(name[0]) && name.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c));
 
     static void ValidateBearerRoutes(IList<AuthProxyBearerRoute> routes, ICollection<string> problems)
     {

@@ -19,6 +19,9 @@ public static class ControlRoomChain
     /// <summary>The extended key usage of a certificate that identifies a server.</summary>
     public const string ServerAuthentication = "1.3.6.1.5.5.7.3.1";
 
+    /// <summary>The prefix of the URI that carries the name of an environment in its certificate.</summary>
+    public const string EnvironmentIdentityPrefix = "spiffe://showrunner/control-room/";
+
     /// <summary>
     /// Gets the SHA-256 fingerprint of a certificate, as lowercase hex, the way an enrollment code carries it.
     /// </summary>
@@ -27,7 +30,17 @@ public static class ControlRoomChain
     public static string Fingerprint(X509Certificate2 certificate) => Convert.ToHexString(SHA256.HashData(certificate.RawData)).ToLowerInvariant();
 
     /// <summary>
-    /// Gets the identity a certificate carries: the URI in its subject alternative name.
+    /// Gets the URI a certificate carries an identity as. The name of an environment is a DNS label, which is not a URI by itself, so it is put under
+    /// <see cref="EnvironmentIdentityPrefix"/>; an identity that already is an absolute URI is carried as it is.
+    /// </summary>
+    /// <param name="identity">The identity.</param>
+    /// <returns>The URI.</returns>
+    public static Uri IdentityUri(string identity) =>
+        Uri.TryCreate(identity, UriKind.Absolute, out var uri) ? uri : new(EnvironmentIdentityPrefix + identity);
+
+    /// <summary>
+    /// Gets the identity a certificate carries: the URI in its subject alternative name, or the name of the environment when the URI is the one
+    /// <see cref="IdentityUri"/> makes of it.
     /// </summary>
     /// <param name="certificate">The certificate.</param>
     /// <returns>The identity, or null when there is none.</returns>
@@ -47,7 +60,8 @@ public static class ControlRoomChain
             {
                 if (names.PeekTag() == uriTag)
                 {
-                    return names.ReadCharacterString(UniversalTagNumber.IA5String, uriTag);
+                    var uri = names.ReadCharacterString(UniversalTagNumber.IA5String, uriTag);
+                    return uri.StartsWith(EnvironmentIdentityPrefix, StringComparison.Ordinal) ? uri[EnvironmentIdentityPrefix.Length..] : uri;
                 }
 
                 names.ReadEncodedValue();

@@ -69,7 +69,7 @@ public static class WorkloadFactory
                     },
                     Spec = new()
                     {
-                        AutomountServiceAccountToken = false,
+                        AutomountServiceAccountToken = shape.KubernetesAccess,
                         SecurityContext = new() { RunAsNonRoot = true, RunAsUser = 10001, RunAsGroup = 10001, FsGroup = 10001, SeccompProfile = new() { Type = "RuntimeDefault" } },
                         Volumes = volumes,
                         TopologySpreadConstraints = SpreadAcrossNodes(workload, labels),

@@ -94,6 +94,15 @@ public class DirectConnection(
             tunnel = Settings.TunnelEndpoint.Length > 0 ? Settings.TunnelEndpoint : tunnel;
 
             var state = await Read(cancellationToken);
+
+            // A link that is redeemed but does not work is replaced by a code the person pasted: they made a new one in Cratis Direct.
+            if (state.Stage == DirectLinkStage.Redeemed && !string.IsNullOrWhiteSpace(code))
+            {
+                await record.Reopened(cancellationToken);
+                logger.Reopened();
+                state = await record.Read(cancellationToken);
+            }
+
             if (state.Stage == DirectLinkStage.Closed)
             {
                 return DirectAttemptResult.Closed;

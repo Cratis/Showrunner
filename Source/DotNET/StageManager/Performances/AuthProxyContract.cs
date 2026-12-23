@@ -81,6 +81,7 @@ public static class AuthProxyContract
         AddTenancy(variables, performance);
         AddRequiredClaims(variables, spec.AuthProxy.RequiredClaims);
         AddBearerRoutes(variables, spec.AuthProxy.BearerRoutes);
+        AddServices(variables, spec.AuthProxy.Services);
         AddRoleAuthorities(variables, spec.AuthProxy.RoleAuthorities);
         if (spec.AuthProxy.Pages is not null)
         {
@@ -267,6 +268,33 @@ public static class AuthProxyContract
         {
             variables[$"{TenantResolution}Strategy"] = "Default";
             variables[$"{TenantResolution}Options__TenantId"] = tenancy.TenantId;
+        }
+    }
+
+    static void AddServices(Dictionary<string, string> variables, IList<AuthProxyService> services)
+    {
+        if (services.Count == 0)
+        {
+            return;
+        }
+
+        // A second service takes the plain catch-all routes from the application unless it says it keeps them.
+        variables[$"{ServicesPrefix}Default"] = "true";
+        foreach (var service in services)
+        {
+            var prefix = $"Cratis__AuthProxy__Services__{service.Name}__";
+            variables[$"{prefix}PathPrefix"] = service.PathPrefix;
+            variables[$"{prefix}Backend__BaseUrl"] = service.Url;
+            variables[$"{prefix}Frontend__BaseUrl"] = service.Url;
+            for (var index = 0; index < service.AnonymousPaths.Count; index++)
+            {
+                variables[$"{prefix}AnonymousPaths__{index}"] = service.AnonymousPaths[index];
+            }
+
+            if (service.Tenantless)
+            {
+                variables[$"{prefix}Tenantless"] = "true";
+            }
         }
     }
 

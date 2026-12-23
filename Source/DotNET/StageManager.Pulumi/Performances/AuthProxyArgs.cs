@@ -44,6 +44,11 @@ public sealed class AuthProxyArgs
     public IList<BearerRouteArgs> BearerRoutes { get; init; } = [];
 
     /// <summary>
+    /// Gets the further services AuthProxy routes a path prefix to, next to the application.
+    /// </summary>
+    public IList<AuthProxyServiceArgs> Services { get; init; } = [];
+
+    /// <summary>
     /// Gets the services AuthProxy asks for the roles of the person who signed in, such as the role authority of the application's Cratis Identity.
     /// </summary>
     public IList<RoleAuthorityArgs> RoleAuthorities { get; init; } = [];
@@ -90,6 +95,7 @@ public sealed class AuthProxyArgs
             .PutList("trustedProxies", TrustedProxies)
             .PutList("requiredClaims", RequiredClaims.Select(claim => claim.ToSpec()))
             .PutList("bearerRoutes", BearerRoutes.Select(route => route.ToSpec()))
+            .PutList("services", Services.Select(service => service.ToSpec()))
             .PutList("roleAuthorities", RoleAuthorities.Select(authority => authority.ToSpec()))
             .PutObject("pages", Pages?.ToSpec(context) ?? SpecExtensions.NewSpec())
             .PutObject("dataProtection", DataProtection?.ToSpec(context) ?? SpecExtensions.NewSpec())

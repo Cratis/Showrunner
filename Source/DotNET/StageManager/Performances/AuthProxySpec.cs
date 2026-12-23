@@ -57,6 +57,12 @@ public class AuthProxySpec
     public IList<AuthProxyBearerRoute> BearerRoutes { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the further services AuthProxy routes a path prefix to, next to the application.
+    /// </summary>
+    [Description("Further services AuthProxy routes a path prefix to, next to the application, such as an OAuth authorization server that shares the application's public origin. The application keeps every other path.")]
+    public IList<AuthProxyService> Services { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the services asked for the roles of the person who signed in.
     /// </summary>
     [Description("Services AuthProxy asks for the roles of the person who signed in, such as the role authority of the application's Cratis Identity. AuthProxy unions the roles with the ones the identity provider gave and forwards them with the rest of the identity. Needs AuthProxy 2.78.0 or later.")]

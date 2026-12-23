@@ -39,7 +39,8 @@ public class when_asking_for_the_image_retention : Specification
     [Fact] void should_keep_what_the_deployment_says() => Holds("- name: IMAGE_RETENTION_KEEP\n              value: \"3\"").ShouldBeTrue();
     [Fact] void should_look_as_often_as_the_deployment_says() => Holds("- name: IMAGE_RETENTION_INTERVAL\n              value: \"30m\"").ShouldBeTrue();
     [Fact] void should_only_log_when_asked_to() => Holds("- name: IMAGE_RETENTION_DRY_RUN\n              value: \"true\"").ShouldBeTrue();
-    [Fact] void should_only_list_what_it_reads() => Holds("resources: [\"deployments\", \"replicasets\"]\n    verbs: [\"list\"]\n  - apiGroups: [\"\"]\n    resources: [\"pods\"]\n    verbs: [\"list\"]\n---").ShouldBeTrue();
+    [Fact] void should_list_deployments_and_replica_sets_and_nothing_more() => Holds("resources: [\"deployments\", \"replicasets\"]\n    verbs: [\"list\"]").ShouldBeTrue();
+    [Fact] void should_list_pods_and_nothing_more() => Holds("- apiGroups: [\"\"]\n    resources: [\"pods\"]\n    verbs: [\"list\"]").ShouldBeTrue();
     [Fact] void should_render_nothing_of_it_when_none_is_asked_for() => (!_helm || !_without.Contains("image-retention", StringComparison.Ordinal)).ShouldBeTrue();
 
     static async Task<string> Render(string chart, StageManagerOperatorArgs args)

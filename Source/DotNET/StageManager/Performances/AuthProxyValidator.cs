@@ -8,7 +8,7 @@ namespace Cratis.Showrunner.StageManager.Performances;
 /// </summary>
 public static class AuthProxyValidator
 {
-    static readonly string[] ReservedPrefixes = ["/.cratis", "/api"];
+    static readonly string[] _reservedPrefixes = ["/.cratis", "/api"];
 
     /// <summary>
     /// Adds the problems with the AuthProxy settings.
@@ -153,7 +153,7 @@ public static class AuthProxyValidator
         foreach (var service in services)
         {
             var name = string.IsNullOrWhiteSpace(service.Name) ? "an entry without a name" : $"'{service.Name}'";
-            if (!IsServiceName(service.Name) || service.Name is AuthProxyContract.ApplicationService or AuthProxyContract.LobbyService)
+            if (!IsServiceName(service.Name) || service.Name == AuthProxyContract.ApplicationService || service.Name == AuthProxyContract.LobbyService)
             {
                 problems.Add($"authProxy.services {name} needs a name of lower-case letters and digits that starts with a letter, and is not '{AuthProxyContract.ApplicationService}' or '{AuthProxyContract.LobbyService}'.");
             }
@@ -162,7 +162,7 @@ public static class AuthProxyValidator
             {
                 problems.Add($"authProxy.services {name} needs a pathPrefix of literal segments that starts with / and is not the whole site.");
             }
-            else if (ReservedPrefixes.Any(reserved => service.PathPrefix.Equals(reserved, StringComparison.OrdinalIgnoreCase) || service.PathPrefix.StartsWith(reserved + "/", StringComparison.OrdinalIgnoreCase)) || service.PathPrefix.StartsWith("/signin-", StringComparison.OrdinalIgnoreCase))
+            else if (_reservedPrefixes.Any(reserved => service.PathPrefix.Equals(reserved, StringComparison.OrdinalIgnoreCase) || service.PathPrefix.StartsWith(reserved + "/", StringComparison.OrdinalIgnoreCase)) || service.PathPrefix.StartsWith("/signin-", StringComparison.OrdinalIgnoreCase))
             {
                 problems.Add($"authProxy.services {name} may not cover a path AuthProxy owns (/.cratis, /signin-*, /api).");
             }
@@ -198,7 +198,7 @@ public static class AuthProxyValidator
         && (path == "/" || !path.EndsWith('/'))
         && !path.Contains("//", StringComparison.Ordinal)
         && path.All(c => char.IsAsciiLetterOrDigit(c) || c is '/' or '-' or '.' or '_' or '~')
-        && !path.Split('/').Any(segment => segment is "." or "..");
+        && !path.Split('/').Any(segment => segment == "." || segment == "..");
 
     static bool IsServiceName(string? name) =>
         !string.IsNullOrEmpty(name) && char.IsAsciiLetterLower(name[0]) && name.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c));

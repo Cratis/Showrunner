@@ -47,7 +47,7 @@ public static class ControlRoomCertificateAuthority
         request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(ControlRoomChain.ClientAuthentication)], true));
         var names = new SubjectAlternativeNameBuilder();
-        names.AddUri(new Uri(identity));
+        names.AddUri(ControlRoomChain.IdentityUri(identity));
         request.CertificateExtensions.Add(names.Build(true));
         return Sign(request, authority, notBefore, notAfter);
     }

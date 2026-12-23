@@ -13,6 +13,7 @@ namespace Cratis.Showrunner.StageManager.Performances;
 /// <param name="VolumeMounts">Where the extra volumes are mounted in the container.</param>
 /// <param name="InitContainers">The containers that run to completion before the container starts.</param>
 /// <param name="NodeSelector">The node labels the pod must match.</param>
+/// <param name="KubernetesAccess">Whether the pod gets the token of its service account.</param>
 public record PodShape(
     string? LivenessPath = null,
     string? StartupPath = null,
@@ -20,4 +21,5 @@ public record PodShape(
     IReadOnlyList<V1Volume>? Volumes = null,
     IReadOnlyList<V1VolumeMount>? VolumeMounts = null,
     IReadOnlyList<V1Container>? InitContainers = null,
-    IReadOnlyDictionary<string, string>? NodeSelector = null);
+    IReadOnlyDictionary<string, string>? NodeSelector = null,
+    bool KubernetesAccess = false);

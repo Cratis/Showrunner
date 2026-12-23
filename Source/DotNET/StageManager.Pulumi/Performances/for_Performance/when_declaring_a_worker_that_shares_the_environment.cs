@@ -30,6 +30,7 @@ public class when_declaring_a_worker_that_shares_the_environment : Specification
                     EventStores = ["KeldaKraft"],
                     Sinks = ["reporting"],
                     Graph = true,
+                    KubernetesAccess = true,
                     NodeSelector = { ["workload"] = "apps" },
                     Volumes = [new VolumeArgs { Name = "trust" }, new VolumeArgs { Name = "data", Kind = VolumeKind.PersistentVolumeClaim, ClaimName = "ingest-data" }],
                     VolumeMounts = [new VolumeMountArgs { Volume = "trust", Path = "/var/lib/trust", ReadOnly = true }],
@@ -57,6 +58,7 @@ public class when_declaring_a_worker_that_shares_the_environment : Specification
     [Fact] void should_name_the_environment_key() => _spec.Environment.ConfigMapRef.Key.ShouldEqual("production.yaml");
     [Fact] void should_use_the_sink() => _spec.Application.Sinks.ShouldContainOnly("reporting");
     [Fact] void should_read_the_graph() => _spec.Application.Graph.ShouldBeTrue();
+    [Fact] void should_let_the_application_call_the_kubernetes_api() => _spec.Application.KubernetesAccess.ShouldBeTrue();
     [Fact] void should_select_the_nodes() => _spec.Application.NodeSelector["workload"].ShouldEqual("apps");
     [Fact] void should_declare_the_volumes() => _spec.Application.Volumes.Select(volume => (volume.Name, volume.Kind, volume.ClaimName)).ShouldContainOnly(("trust", "EmptyDir", string.Empty), ("data", "PersistentVolumeClaim", "ingest-data"));
     [Fact] void should_mount_the_volume_read_only() => (_spec.Application.VolumeMounts.Single().Path, _spec.Application.VolumeMounts.Single().ReadOnly).ShouldEqual(("/var/lib/trust", true));

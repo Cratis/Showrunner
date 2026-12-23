@@ -86,6 +86,12 @@ public class ApplicationSpec
     public ResourcesSpec? Resources { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the application's pods get the token of their service account, so the application can call the Kubernetes API with what a Role grants it.
+    /// </summary>
+    [Description("Whether the application's pods get the token of their service account, so the application can call the Kubernetes API with what a Role grants that account. Off by default: the application then has no Kubernetes credentials. Not used by a published application.")]
+    public bool KubernetesAccess { get; set; }
+
+    /// <summary>
     /// Gets or sets the node labels the pods must match.
     /// </summary>
     [Description("The node labels the pods of the application must match.")]

@@ -25,7 +25,8 @@ public static class ApplicationPod
         [.. application.Volumes.Select(Volume)],
         [.. application.VolumeMounts.Select(Mount)],
         [.. application.InitContainers.Select(container => InitContainer(application, container))],
-        application.NodeSelector.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
+        application.NodeSelector.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
+        application.KubernetesAccess);
 
     /// <summary>
     /// Creates the resource requirements of the application container.

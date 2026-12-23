@@ -41,6 +41,11 @@ public sealed class ApplicationArgs
     public bool Graph { get; init; }
 
     /// <summary>
+    /// Gets whether the application's pods get the token of their service account, so the application can call the Kubernetes API with what a Role grants that account.
+    /// </summary>
+    public bool KubernetesAccess { get; init; }
+
+    /// <summary>
     /// Gets how a new version replaces the running one, or null for the cluster's default.
     /// </summary>
     public RolloutStrategy? Strategy { get; init; }
@@ -97,6 +102,7 @@ public sealed class ApplicationArgs
             .Put("replicas", Replicas)
             .PutList("sinks", Sinks)
             .PutWhenTrue("graph", Graph)
+            .PutWhenTrue("kubernetesAccess", KubernetesAccess)
             .PutEnum("strategy", Strategy)
             .PutList("imagePullSecrets", ImagePullSecrets)
             .PutObject("probes", Probes?.ToSpec() ?? SpecExtensions.NewSpec())

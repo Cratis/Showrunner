@@ -167,9 +167,14 @@ public class DirectConnection(
             return state;
         }
 
-        if (await enrollment.Verify(cancellationToken) != DirectLinkHealth.Unrecoverable)
+        var health = enrollment is IDirectEnrollmentVerifiesAfterRedeeming aware
+            ? await aware.VerifyAtOnce(cancellationToken)
+            : await enrollment.Verify(cancellationToken);
+        if (health != DirectLinkHealth.Unrecoverable)
         {
-            return state;
+            // A closed link that does not work is offered again, without being changed: the kernel may not have noticed yet that its enrollment was
+            // revoked, and a person who made a new code in Cratis Direct must not be met by a page that is not there. Only a pasted code replaces it.
+            return state.Stage == DirectLinkStage.Closed && health == DirectLinkHealth.Unreachable ? state with { Stage = DirectLinkStage.Redeemed } : state;
         }
 
         await record.Reopened(cancellationToken);

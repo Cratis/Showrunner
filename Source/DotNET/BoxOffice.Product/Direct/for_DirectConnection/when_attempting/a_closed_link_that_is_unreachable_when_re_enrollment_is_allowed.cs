@@ -9,6 +9,7 @@ namespace Cratis.Showrunner.BoxOffice.Product.Direct.for_DirectConnection.when_a
 public class a_closed_link_that_is_unreachable_when_re_enrollment_is_allowed : a_direct_connection
 {
     DirectLinkState _state;
+    DirectAttemptResult _replaced;
 
     async Task Because()
     {
@@ -18,8 +19,12 @@ public class a_closed_link_that_is_unreachable_when_re_enrollment_is_allowed : a
         await _connection.Attempt(Code, null, CancellationToken.None);
         Connects(DirectLinkHealth.Unreachable);
         _state = await _connection.Current(CancellationToken.None);
+        ((IDirectEnrollmentVerifiesAfterRedeeming)_enrollment).VerifyAfterRedeeming(Arg.Any<CancellationToken>()).Returns(DirectLinkHealth.Healthy);
+        _replaced = await _connection.Attempt(Code, null, CancellationToken.None);
     }
 
-    [Fact] void should_stay_closed_because_a_retry_may_fix_it() => _state.Stage.ShouldEqual(DirectLinkStage.Closed);
+    [Fact] void should_offer_the_page_again_so_a_new_code_can_be_pasted() => _state.Stage.ShouldEqual(DirectLinkStage.Redeemed);
+    [Fact] void should_connect_with_a_new_code() => _replaced.ShouldEqual(DirectAttemptResult.Connected);
+    [Fact] void should_redeem_the_new_code() => _enrollment.Received(2).Redeem(Arg.Any<DirectEnrollmentRequest>(), Arg.Any<CancellationToken>());
 }
 #endif

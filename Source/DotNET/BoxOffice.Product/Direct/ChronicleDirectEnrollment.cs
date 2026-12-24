@@ -129,10 +129,13 @@ public class ChronicleDirectEnrollment(
     }
 
     /// <inheritdoc/>
-    public Task<DirectLinkHealth> Verify(CancellationToken cancellationToken) => VerifyLink(false, cancellationToken);
+    public Task<DirectLinkHealth> VerifyAtOnce(CancellationToken cancellationToken) => VerifyLink(false, false, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<DirectLinkHealth> VerifyAfterRedeeming(CancellationToken cancellationToken) => VerifyLink(true, cancellationToken);
+    public Task<DirectLinkHealth> Verify(CancellationToken cancellationToken) => VerifyLink(false, true, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<DirectLinkHealth> VerifyAfterRedeeming(CancellationToken cancellationToken) => VerifyLink(true, true, cancellationToken);
 
     static string Reason(string lastError)
     {
@@ -232,7 +235,7 @@ public class ChronicleDirectEnrollment(
         return new(DirectRedemption.Redeemed, redemption.Endpoint);
     }
 
-    async Task<DirectLinkHealth> VerifyLink(bool afterRedeeming, CancellationToken cancellationToken)
+    async Task<DirectLinkHealth> VerifyLink(bool afterRedeeming, bool wait, CancellationToken cancellationToken)
     {
         var deadline = DateTimeOffset.UtcNow + ConnectionPatience;
         var told = false;
@@ -271,7 +274,7 @@ public class ChronicleDirectEnrollment(
 
             // Only a kernel that has never exchanged is given time: it dials after it is enrolled. A kernel that has
             // exchanged before and is not connected now has lost the link, and waiting would only slow the caller.
-            if ((status.LastExchange is not null && !status.Denied) || DateTimeOffset.UtcNow >= deadline)
+            if ((status.LastExchange is not null && !status.Denied) || !wait || DateTimeOffset.UtcNow >= deadline)
             {
                 logger.NotConnected(Reason(status.LastError));
                 return DirectLinkHealth.Unreachable;

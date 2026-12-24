@@ -24,6 +24,7 @@ public class a_direct_connection : Specification
     {
         _enrollment.Verify(Arg.Any<CancellationToken>()).Returns(health);
         ((IDirectEnrollmentVerifiesAfterRedeeming)_enrollment).VerifyAfterRedeeming(Arg.Any<CancellationToken>()).Returns(health);
+        ((IDirectEnrollmentVerifiesAfterRedeeming)_enrollment).VerifyAtOnce(Arg.Any<CancellationToken>()).Returns(health);
     }
 
     void Establish()

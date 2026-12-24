@@ -15,7 +15,8 @@ namespace Cratis.Showrunner.ControlRoom.Plane.Authority;
 /// </summary>
 /// <param name="eventStores">Where the environments are recorded.</param>
 /// <param name="timeProvider">The clock.</param>
-public class ControlRoomEnrollmentLedger(IControlRoomEventStores eventStores, TimeProvider timeProvider) : IControlRoomEnrollments
+/// <param name="logger">The <see cref="ILogger{TCategoryName}"/>, when the host gives one.</param>
+public class ControlRoomEnrollmentLedger(IControlRoomEventStores eventStores, TimeProvider timeProvider, ILogger<ControlRoomEnrollmentLedger>? logger = null) : IControlRoomEnrollments
 {
     /// <inheritdoc/>
     public async Task<string?> Claim(string enrollmentId, string secret, CancellationToken cancellationToken)
@@ -23,6 +24,7 @@ public class ControlRoomEnrollmentLedger(IControlRoomEventStores eventStores, Ti
         var environment = ControlRoomEnvironmentIds.EnvironmentOf(enrollmentId);
         if (environment is null)
         {
+            logger?.NotAnEnvironment(enrollmentId);
             return null;
         }
 
@@ -33,13 +35,17 @@ public class ControlRoomEnrollmentLedger(IControlRoomEventStores eventStores, Ti
         var createdAt = Array.FindLastIndex(events, _ => _ is ControlRoomEnrollmentCreated created && created.EnrollmentId == enrollmentId);
         if (createdAt < 0 || events[createdAt] is not ControlRoomEnrollmentCreated enrollment)
         {
+            logger?.NeverCreated(enrollmentId, environment, events.Length, string.Join(", ", events.Select(_ => _.GetType().Name).Distinct()));
             return null;
         }
 
         var spent = events.OfType<ControlRoomEnrollmentRedeemed>().Any(_ => _.EnrollmentId == enrollmentId);
         var revokedAfter = events.Skip(createdAt + 1).Any(_ => _ is ControlRoomEnvironmentRevoked);
-        if (spent || revokedAfter || enrollment.ExpiresAt <= timeProvider.GetUtcNow() || !ControlRoomSecrets.Matches(secret, enrollment.SecretHash))
+        var expired = enrollment.ExpiresAt <= timeProvider.GetUtcNow();
+        var matches = ControlRoomSecrets.Matches(secret, enrollment.SecretHash);
+        if (spent || revokedAfter || expired || !matches)
         {
+            logger?.NotClaimable(enrollmentId, spent, revokedAfter, expired, matches);
             return null;
         }
 
@@ -47,6 +53,11 @@ public class ControlRoomEnrollmentLedger(IControlRoomEventStores eventStores, Ti
             new EventSourceId(environment),
             new ControlRoomEnrollmentRedeemed(enrollmentId),
             new IdempotencyKey("controlroom-redeemed-" + enrollmentId));
+
+        if (!result.IsSuccess)
+        {
+            logger?.NotAppended(enrollmentId, string.Join("; ", result.ConstraintViolations.Select(_ => _.Message)), string.Join("; ", result.Errors));
+        }
 
         return result.IsSuccess ? environment : null;
     }

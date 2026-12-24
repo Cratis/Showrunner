@@ -6,6 +6,7 @@ global using Cratis.Arc.Commands;
 global using Cratis.Arc.Commands.ModelBound;
 global using Cratis.Chronicle.Events;
 global using FluentValidation;
+global using Microsoft.Extensions.Logging;
 
 // The spec usings below are compiled into Debug builds only.
 #if DEBUG

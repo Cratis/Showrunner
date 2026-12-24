@@ -117,7 +117,7 @@ public class ControlRoomEnrollments(IControlRoomCluster cluster, ControlRoomEnro
         var credentials = await client.Redeem(code, cancellationToken);
         if (credentials is null)
         {
-            logger.RedemptionFailed(@namespace, controlRoom.Metadata.Name);
+            logger.RedemptionFailed(@namespace, controlRoom.Metadata.Name, client.LastFailure);
             return new(null, "RedemptionFailed", "The authority could not be reached or did not accept the code. A code works once.");
         }
 

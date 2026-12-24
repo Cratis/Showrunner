@@ -19,4 +19,13 @@ internal static partial class ControlRoomHostLogging
 
     [LoggerMessage(LogLevel.Warning, "The tunnel of environment {Environment} was closed because it did not say hello")]
     internal static partial void NoHello(this ILogger<ControlRoomTunnelService> logger, string environment);
+
+    [LoggerMessage(LogLevel.Warning, "An enrollment was refused: the request for a certificate cannot be issued by this authority")]
+    internal static partial void RequestRefused(this ILogger<ControlRoomEnrollmentAuthority> logger);
+
+    [LoggerMessage(LogLevel.Warning, "An enrollment was refused: the code is not known, was spent, expired or revoked, or its secret does not match")]
+    internal static partial void CodeRefused(this ILogger<ControlRoomEnrollmentAuthority> logger);
+
+    [LoggerMessage(LogLevel.Information, "An enrollment was redeemed and a certificate issued to {Identity}")]
+    internal static partial void Redeemed(this ILogger<ControlRoomEnrollmentAuthority> logger, string identity);
 }

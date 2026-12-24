@@ -13,6 +13,7 @@ public class when_the_authority_refuses : an_enrollment_authority
     (ControlRoomCredentials? First, bool SameKey) _invalidByName;
     (ControlRoomCredentials? First, bool SameKey) _rejectedByNumber;
     (ControlRoomCredentials? First, bool SameKey) _invalidByNumber;
+    string _reason;
 
     async Task Because()
     {
@@ -20,8 +21,10 @@ public class when_the_authority_refuses : an_enrollment_authority
         _invalidByName = await RedeemTwice("invalid by name", () => Refusal(HttpStatusCode.BadRequest, "\"InvalidRequest\""));
         _rejectedByNumber = await RedeemTwice("rejected by number", () => Refusal(HttpStatusCode.Forbidden, "1"));
         _invalidByNumber = await RedeemTwice("invalid by number", () => Refusal(HttpStatusCode.BadRequest, "2"));
+        _reason = _client.LastFailure;
     }
 
+    [Fact] void should_say_why_it_failed() => _reason.ShouldContain("refused");
     [Fact] void should_not_enroll_or_keep_the_key_when_rejected_by_name() => _rejectedByName.ShouldEqual((null, false));
     [Fact] void should_not_enroll_or_keep_the_key_when_invalid_by_name() => _invalidByName.ShouldEqual((null, false));
     [Fact] void should_not_enroll_or_keep_the_key_when_rejected_by_number() => _rejectedByNumber.ShouldEqual((null, false));

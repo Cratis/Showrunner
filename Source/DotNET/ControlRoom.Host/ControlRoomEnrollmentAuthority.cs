@@ -14,7 +14,8 @@ namespace Cratis.Showrunner.ControlRoom.Host;
 /// <param name="enrollments">The <see cref="IControlRoomEnrollments"/>.</param>
 /// <param name="options">The <see cref="ControlRoomAuthorityOptions"/>.</param>
 /// <param name="timeProvider">The <see cref="TimeProvider"/>.</param>
-public class ControlRoomEnrollmentAuthority(IControlRoomAuthority authority, IControlRoomEnrollments enrollments, ControlRoomAuthorityOptions options, TimeProvider timeProvider)
+/// <param name="logger">The <see cref="ILogger{TCategoryName}"/>, when the host gives one.</param>
+public class ControlRoomEnrollmentAuthority(IControlRoomAuthority authority, IControlRoomEnrollments enrollments, ControlRoomAuthorityOptions options, TimeProvider timeProvider, ILogger<ControlRoomEnrollmentAuthority>? logger = null)
 {
     static readonly TimeSpan _clockSkew = TimeSpan.FromMinutes(5);
 
@@ -31,11 +32,20 @@ public class ControlRoomEnrollmentAuthority(IControlRoomAuthority authority, ICo
         // The request is checked before the code is spent, so a bad request does not burn it.
         if (!ControlRoomCertificateAuthority.CanIssue(authority.GetAuthority(), certificateRequest, timeProvider.GetUtcNow()))
         {
+            logger?.RequestRefused();
             return ControlRoomIssuance.Refused(2);
         }
 
         var identity = await enrollments.Claim(enrollmentId, secret, cancellationToken);
-        return string.IsNullOrEmpty(identity) ? ControlRoomIssuance.Refused(1) : await Issue(certificateRequest, identity, cancellationToken);
+        if (string.IsNullOrEmpty(identity))
+        {
+            logger?.CodeRefused();
+            return ControlRoomIssuance.Refused(1);
+        }
+
+        var issuance = await Issue(certificateRequest, identity, cancellationToken);
+        logger?.Redeemed(identity);
+        return issuance;
     }
 
     /// <summary>

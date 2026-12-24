@@ -11,8 +11,8 @@ internal static partial class ControlRoomLogMessages
     [LoggerMessage(LogLevel.Information, "The control room {Namespace}/{ControlRoom} redeemed its enrollment as {Identity}")]
     internal static partial void Redeemed(this ILogger logger, string @namespace, string controlRoom, string identity);
 
-    [LoggerMessage(LogLevel.Warning, "The control room {Namespace}/{ControlRoom} could not redeem its enrollment code")]
-    internal static partial void RedemptionFailed(this ILogger logger, string @namespace, string controlRoom);
+    [LoggerMessage(LogLevel.Warning, "The control room {Namespace}/{ControlRoom} could not redeem its enrollment code: {Reason}")]
+    internal static partial void RedemptionFailed(this ILogger logger, string @namespace, string controlRoom, string reason);
 
     [LoggerMessage(LogLevel.Information, "The control room {Namespace}/{ControlRoom} renewed its certificate")]
     internal static partial void Renewed(this ILogger logger, string @namespace, string controlRoom);

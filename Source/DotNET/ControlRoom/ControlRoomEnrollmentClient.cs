@@ -42,6 +42,11 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
         : this(timeProvider) => _createHandler = createHandler;
 
     /// <summary>
+    /// Gets why the last redemption or renewal returned nothing: what was refused and where, never a secret.
+    /// </summary>
+    public string LastFailure { get; private set; } = string.Empty;
+
+    /// <summary>
     /// Redeems a code for a certificate.
     /// </summary>
     /// <param name="code">The <see cref="ControlRoomEnrollmentCode"/>.</param>
@@ -49,6 +54,7 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
     /// <returns>The <see cref="ControlRoomCredentials"/>, or null when the authority could not be reached or refused the code.</returns>
     public async Task<ControlRoomCredentials?> Redeem(ControlRoomEnrollmentCode code, CancellationToken cancellationToken)
     {
+        LastFailure = string.Empty;
         var endpoint = new Uri(code.Endpoint);
         using var authority = await GetAuthority(endpoint, code.AuthorityFingerprint, cancellationToken);
         if (authority is null)
@@ -62,7 +68,18 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
         using var disposing = key;
         var csr = new CertificateRequest("CN=chronicle-federation-peer", key, HashAlgorithmName.SHA256).CreateSigningRequest();
         var issuance = await Post(endpoint, RedeemRoute, authority, null, new { enrollmentId = code.EnrollmentId, secret = code.Secret, csr = Convert.ToBase64String(csr) }, () => _pendingKeys.Forget(attempt, pending), cancellationToken);
-        return issuance is null ? null : Complete(attempt, pending, Credentials(issuance, key, authority, code.AuthorityFingerprint));
+        if (issuance is null)
+        {
+            return null;
+        }
+
+        var credentials = Credentials(issuance, key, authority, code.AuthorityFingerprint);
+        if (credentials is null)
+        {
+            LastFailure = $"The authority answered, but its certificate was not accepted (outcome {issuance.Outcome}, identity '{issuance.Identity}').";
+        }
+
+        return Complete(attempt, pending, credentials);
     }
 
     /// <summary>
@@ -83,6 +100,17 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
         return issuance is null || issuance.Identity != current.Identity
             ? null
             : Complete(attempt, pending, Credentials(issuance, key, authority, ControlRoomChain.Fingerprint(authority)));
+    }
+
+    static string Describe(Exception exception)
+    {
+        var parts = new List<string>();
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            parts.Add(current.GetType().Name + ": " + current.Message);
+        }
+
+        return string.Join(" -> ", parts);
     }
 
     static SocketsHttpHandler CreateHandler(RemoteCertificateValidationCallback validate, X509Certificate2? client)
@@ -198,6 +226,7 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
             using var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, linked.Token);
             if (!response.IsSuccessStatusCode || await ReadLimited(response.Content, linked.Token) is not { Length: > 0 } bytes)
             {
+                LastFailure = $"The authority's certificate was not served: {(int)response.StatusCode} over HTTP/{response.Version}.";
                 return null;
             }
 
@@ -208,10 +237,12 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
             }
 
             authority.Dispose();
+            LastFailure = "The authority's certificate is not the one the code names.";
             return null;
         }
         catch (Exception ex) when (Unreachable(ex, cancellationToken))
         {
+            LastFailure = $"The authority could not be reached to fetch its certificate: {Describe(ex)}";
             return null;
         }
     }
@@ -240,6 +271,7 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
             if (response.StatusCode is not (HttpStatusCode.OK or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest)
                 || await ReadLimited(response.Content, linked.Token) is not { } bytes)
             {
+                LastFailure = $"The authority answered {(int)response.StatusCode} on {route}, which is not an answer of the authority.";
                 return null;
             }
 
@@ -248,6 +280,8 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
             {
                 return issuance;
             }
+
+            LastFailure = $"The authority refused {route}: {(int)response.StatusCode}, outcome {issuance?.Outcome}.";
 
             // Only the authority's own refusal ends the attempt. Anything else may hide a certificate that was issued, so the key is kept.
             if (issuance is { Certificate: not null, Authority: not null, Identity: not null, Serial: not null, Endpoint: not null } && Refused(response.StatusCode, issuance.Outcome))
@@ -259,6 +293,7 @@ public class ControlRoomEnrollmentClient(TimeProvider timeProvider)
         }
         catch (Exception ex) when (Unreachable(ex, cancellationToken) || ex is JsonException)
         {
+            LastFailure = $"The authority could not be asked on {route}: {Describe(ex)}";
             return null;
         }
     }

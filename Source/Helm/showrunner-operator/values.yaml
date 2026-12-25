@@ -21,6 +21,10 @@ understudy:
 # room lets its control plane restart workloads in the namespaces it names.
 controlRooms:
   enabled: false
+  # A ControlRoom acts with the operator's rights. One declared in the operator's own namespace may name any managed namespace; one declared
+  # anywhere else acts in its own namespace only, unless this is on. Leave it off when people who are not cluster administrators can create
+  # ControlRoom resources in a managed namespace.
+  crossNamespace: false
 
 watchdog:
   enabled: false

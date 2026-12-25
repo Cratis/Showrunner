@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Arc.Chronicle.Commands;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Showrunner.ControlRoom.Plane.Environments;
 
@@ -11,10 +12,10 @@ namespace Cratis.Showrunner.ControlRoom.Plane.Enrolling;
 /// </summary>
 /// <param name="Environment">The environment, a lowercase DNS label that is also its identity in its certificate.</param>
 /// <param name="Label">What to call it.</param>
-/// <param name="KernelCode">A Chronicle federation code to carry in the same bundle, so that one paste enrolls both; empty for the control room only.</param>
+/// <param name="KernelCode">A Chronicle federation code to carry in the same bundle, so that one paste enrolls both; empty for the control room only. It is a secret, so it is left out of what is recorded about the command.</param>
 [Command]
 [Authorize(Policy = ControlRoomPlane.Policy)]
-public record CreateEnrollment(string Environment, string Label, string? KernelCode) : ICanProvideEventSourceId
+public record CreateEnrollment(string Environment, string Label, [property: NotAudited][NotAudited] string? KernelCode) : ICanProvideEventSourceId
 {
     /// <inheritdoc/>
     public EventSourceId GetEventSourceId() => new(Environment);

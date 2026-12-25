@@ -21,7 +21,19 @@ public interface IControlRoomCluster
     Task<string?> GetSecretValue(string @namespace, string name, string key, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Replaces the contents of a Secret, creating it when it is not there.
+    /// Takes one key out of a Secret and notes others in it, leaving everything else the Secret holds as it is. A Secret that is not there is left alone.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="name">The name of the Secret.</param>
+    /// <param name="key">The key to take out.</param>
+    /// <param name="notes">What to write beside it.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
+    /// <returns>Awaitable task.</returns>
+    Task RemoveSecretKey(string @namespace, string name, string key, IReadOnlyDictionary<string, string> notes, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Replaces the contents of a Secret, creating it when it is not there. A Secret that exists and belongs to something other than the owner is not
+    /// touched, and the call fails: the name of a Secret in a resource is not a way to overwrite what is already in the namespace.
     /// </summary>
     /// <param name="namespace">The namespace.</param>
     /// <param name="name">The name of the Secret.</param>

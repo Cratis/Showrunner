@@ -66,6 +66,7 @@ public static class ControlRoomPlaneExtensions
             return new ControlRoomAuthorityOptions(options.Endpoint, options.CertificateLifetime);
         });
         services.TryAddTransient<ControlRoomOperator>();
+        services.AddTransient<IStartupFilter, ControlRoomListenerBoundary>();
         return services;
     }
 
@@ -83,7 +84,8 @@ public static class ControlRoomPlaneExtensions
 
     /// <summary>
     /// Listens for the tunnel on a port of its own, with the server certificate the authority issued and a request for the client's certificate. The
-    /// ingress in front of it must pass TLS through, because the client certificate has to reach this process.
+    /// ingress in front of it must pass TLS through, because the client certificate has to reach this process. The port answers the tunnel and the
+    /// enrollment routes and nothing else, and those are answered on no other port.
     /// </summary>
     /// <param name="options">The Kestrel options.</param>
     /// <param name="port">The port.</param>
@@ -91,12 +93,18 @@ public static class ControlRoomPlaneExtensions
     public static void ListenControlRoomTunnel(this KestrelServerOptions options, int port, IServiceProvider services)
     {
         var authority = services.GetRequiredService<IControlRoomAuthority>();
+
+        // The port is passed through TLS untouched, so no proxy that signs people in stands in front of it: only the control room is answered there.
+        services.GetRequiredService<IOptions<ControlRoomPlaneOptions>>().Value.ListenerPort = port;
         options.ListenAnyIP(port, listen =>
         {
             listen.Protocols = HttpProtocols.Http1AndHttp2;
             listen.UseHttps(https =>
             {
-                https.SslProtocols = SslProtocols.None;
+                // TLS 1.3 only: in earlier versions the client's certificate, which says which environment it is, crosses the network unencrypted.
+#pragma warning disable CA5398 // The tunnel is TLS 1.3 only by design, as its client is.
+                https.SslProtocols = SslProtocols.Tls13;
+#pragma warning restore CA5398
                 https.ServerCertificateSelector = (_, _) => authority.GetSigningCertificate();
 
                 // The certificate is asked for and not required here: the tunnel checks that it chains to the authority and that the environment is still allowed.

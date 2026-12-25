@@ -42,7 +42,7 @@ public class ControlRoomController(
                 return ReconciliationResult<ControlRoom>.Success(entity, _whenSettled);
             }
 
-            var problem = Validate(entity.Spec);
+            var problem = ControlRoomSpecValidator.Problem(entity, options);
             status.Conditions = [];
             Set(status, ControlRoomConditions.SpecValid, problem is null, problem is null ? "Valid" : "Invalid", problem ?? string.Empty, now);
             if (problem is not null)
@@ -80,17 +80,6 @@ public class ControlRoomController(
     {
         tunnels.Forget(entity);
         return Task.FromResult(ReconciliationResult<ControlRoom>.Success(entity));
-    }
-
-    static string? Validate(ControlRoomSpec spec)
-    {
-        if (!string.IsNullOrWhiteSpace(spec.Endpoint) && (!Uri.TryCreate(spec.Endpoint, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttps))
-        {
-            return "The endpoint must be an https address.";
-        }
-
-        var unknown = spec.AllowedOperations.FirstOrDefault(_ => _ is not (Cratis.Showrunner.ControlRoom.ControlRoomOperations.Status or Cratis.Showrunner.ControlRoom.ControlRoomOperations.RestartDeployment));
-        return unknown is null ? null : $"'{unknown}' is not an operation.";
     }
 
     static void Set(ControlRoomStatus status, string type, bool ok, string reason, string message, DateTimeOffset now) =>

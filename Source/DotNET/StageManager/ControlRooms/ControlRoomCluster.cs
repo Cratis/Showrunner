@@ -23,8 +23,35 @@ public class ControlRoomCluster(IKubernetesClient client, IClusterResources reso
         resources.GetSecretValueAsync(@namespace, name, key, cancellationToken);
 
     /// <inheritdoc/>
-    public Task WriteSecret(string @namespace, string name, IReadOnlyDictionary<string, string> values, ControlRoom? owner, CancellationToken cancellationToken)
+    public async Task RemoveSecretKey(string @namespace, string name, string key, IReadOnlyDictionary<string, string> notes, CancellationToken cancellationToken)
     {
+        var secret = await client.GetAsync<V1Secret>(name, @namespace, cancellationToken);
+        if (secret is null)
+        {
+            return;
+        }
+
+        secret.Data ??= new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        secret.Data.Remove(key);
+        secret.StringData?.Remove(key);
+        foreach (var (note, value) in notes)
+        {
+            secret.Data[note] = Encoding.UTF8.GetBytes(value);
+        }
+
+        await client.UpdateAsync(secret, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task WriteSecret(string @namespace, string name, IReadOnlyDictionary<string, string> values, ControlRoom? owner, CancellationToken cancellationToken)
+    {
+        if (owner is not null
+            && await client.GetAsync<V1Secret>(name, @namespace, cancellationToken) is { } existing
+            && existing.Metadata.OwnerReferences?.Any(_ => string.Equals(_.Uid, owner.Metadata.Uid, StringComparison.Ordinal)) != true)
+        {
+            throw new InvalidOperationException($"The Secret '{name}' exists and does not belong to this control room, so it is not written to. Name another Secret, or remove that one.");
+        }
+
         var secret = new V1Secret
         {
             ApiVersion = "v1",
@@ -47,7 +74,7 @@ public class ControlRoomCluster(IKubernetesClient client, IClusterResources reso
             ];
         }
 
-        return resources.ApplyAsync(secret, cancellationToken);
+        await resources.ApplyAsync(secret, cancellationToken);
     }
 
     /// <inheritdoc/>

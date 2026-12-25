@@ -58,7 +58,9 @@ public sealed class KubernetesControlRoomRegistration : IControlRoomRegistration
 
         var @namespace = (await File.ReadAllTextAsync(Path.Combine(_serviceAccountDirectory, "namespace"), cancellationToken)).Trim();
         var token = (await File.ReadAllTextAsync(Path.Combine(_serviceAccountDirectory, "token"), cancellationToken)).Trim();
-        var body = new JsonObject { ["stringData"] = new JsonObject { ["code"] = enrollmentCode } };
+
+        // The address goes beside the code, so the operator redeems the code only at the control plane this product decided to trust.
+        var body = new JsonObject { ["stringData"] = new JsonObject { ["code"] = enrollmentCode, ["tunnel"] = tunnel } };
         using var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/v1/namespaces/{Uri.EscapeDataString(@namespace)}/secrets/{Uri.EscapeDataString(secret)}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/merge-patch+json");
@@ -93,7 +95,9 @@ public sealed class KubernetesControlRoomRegistration : IControlRoomRegistration
             {
                 RemoteCertificateValidationCallback = (_, certificate, chain, errors) =>
                 {
-                    if (certificate is null || chain is null)
+                    // The name must be the cluster's own: any other certificate from the same authority, such as a node's, would otherwise be handed
+                    // the service account's token and the enrollment code.
+                    if (certificate is null || chain is null || errors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch))
                     {
                         return false;
                     }

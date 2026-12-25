@@ -49,7 +49,7 @@ public class ControlRoomSessions(IControlRoomAuthority authority, TimeProvider t
 
         var requestId = Guid.NewGuid().ToString("N");
         var grant = ControlRoomGrants.Sign(
-            new(request.Subject, requestId, request.Operation, request.Target, timeProvider.GetUtcNow() + _grantLifetime),
+            new(request.Subject, requestId, request.Operation, request.Target, timeProvider.GetUtcNow() + _grantLifetime, session.Info.Identity, ControlRoomGrants.Digest(request.Payload.Span)),
             authority.GetSigningCertificate());
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

@@ -25,23 +25,33 @@ public class FileControlRoomKeyStore(string directory) : IControlRoomKeyStore
     /// <inheritdoc/>
     public async Task<bool> TryCreate(ControlRoomKeys keys, CancellationToken cancellationToken)
     {
-        Directory.CreateDirectory(directory);
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(directory);
+        }
+        else
+        {
+            Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
         var key = Path.Combine(directory, KeyFile);
         try
         {
             // The key is created exclusively, so one process wins; the certificate is written after it.
-            await using var stream = new FileStream(key, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            // The file is the owner's alone from the moment it exists: there is no time in which another account can read the key.
+            var create = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
+            if (!OperatingSystem.IsWindows())
+            {
+                create.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            }
+
+            await using var stream = new FileStream(key, create);
             await using var writer = new StreamWriter(stream);
             await writer.WriteAsync(keys.PrivateKeyPem.AsMemory(), cancellationToken);
         }
         catch (IOException) when (File.Exists(key))
         {
             return false;
-        }
-
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(key, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         }
 
         await File.WriteAllTextAsync(Path.Combine(directory, CertificateFile), keys.CertificatePem, cancellationToken);

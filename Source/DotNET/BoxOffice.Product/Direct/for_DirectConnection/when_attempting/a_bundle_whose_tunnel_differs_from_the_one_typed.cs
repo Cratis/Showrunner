@@ -14,7 +14,7 @@ public class a_bundle_whose_tunnel_differs_from_the_one_typed : a_direct_connect
     async Task Because()
     {
         Redeems();
-        var bundle = new ControlRoomEnrollmentBundle("kernel-code", "control-room-code", "https://tunnel.example.com").Format();
+        var bundle = new ControlRoomEnrollmentBundle("kernel-code", ControlRoomCode, "https://tunnel.example.com").Format();
         _result = await _connection.Attempt(bundle, null, "https://elsewhere.example.net", CancellationToken.None);
     }
 

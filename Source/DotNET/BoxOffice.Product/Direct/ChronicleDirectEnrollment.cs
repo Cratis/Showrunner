@@ -99,7 +99,7 @@ public class ChronicleDirectEnrollment(
             }
 
             await TellTheKernelToDial(cancellationToken);
-            return new(DirectRedemption.Redeemed, status.Endpoint);
+            return new(DirectRedemption.Redeemed, status.Endpoint, false);
         }
 
         if (!EndpointAllowedBeforeRedeeming(request))

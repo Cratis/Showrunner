@@ -148,16 +148,46 @@ public class DirectConnection(
 
     static bool TunnelAllowed(string? tunnel) => string.IsNullOrWhiteSpace(tunnel) || Https(tunnel, out _);
 
+    static bool SameAuthority(Uri one, Uri other) => one.Authority.Equals(other.Authority, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
-    /// The tunnel address of a bundle must be the one that was typed or configured, when there is one.
+    /// Decides whether the control room's part of a bundle may be handed to the operator. The address that counts is the one inside the control room's
+    /// own code, because that is the one the operator enrolls with; the address the bundle carries beside it is only checked for agreeing with it.
     /// </summary>
-    /// <param name="carried">The address the bundle carries.</param>
-    /// <param name="expected">The address that was typed or configured, or empty.</param>
-    /// <returns>Whether they are the same.</returns>
-    static bool TunnelMatches(string carried, string? expected) =>
-        string.IsNullOrWhiteSpace(expected) ||
-        carried.Length == 0 ||
-        (Https(carried, out var carriedUri) && Https(expected, out var expectedUri) && carriedUri.Authority.Equals(expectedUri.Authority, StringComparison.OrdinalIgnoreCase));
+    /// <param name="bundle">The bundle.</param>
+    /// <param name="expected">The tunnel address the deployment sets or the person typed, when there is one.</param>
+    /// <param name="pinnedHost">The host the link to Chronicle is pinned to, when there is one.</param>
+    /// <returns>What the part is and where it points.</returns>
+    static ControlRoomPart ControlRoomOf(ControlRoomEnrollmentBundle bundle, string? expected, string pinnedHost)
+    {
+        if (!bundle.HasControlRoom)
+        {
+            return new(ControlRoomPartTrust.None, string.Empty);
+        }
+
+        if (!ControlRoomEnrollmentCode.TryParse(bundle.ControlRoom, out var code) || !Https(code.Endpoint, out var carried))
+        {
+            return new(ControlRoomPartTrust.Malformed, string.Empty);
+        }
+
+        if (bundle.Tunnel.Length > 0 && !(Https(bundle.Tunnel, out var said) && SameAuthority(said, carried)))
+        {
+            return new(ControlRoomPartTrust.Refused, string.Empty);
+        }
+
+        var address = carried.GetLeftPart(UriPartial.Authority);
+        if (!string.IsNullOrWhiteSpace(expected))
+        {
+            return Https(expected, out var wanted) && SameAuthority(wanted, carried) ? new(ControlRoomPartTrust.Pinned, address) : new(ControlRoomPartTrust.Refused, string.Empty);
+        }
+
+        if (pinnedHost.Length == 0)
+        {
+            return new(ControlRoomPartTrust.Unpinned, address);
+        }
+
+        return string.Equals(carried.IdnHost, pinnedHost, StringComparison.OrdinalIgnoreCase) ? new(ControlRoomPartTrust.Pinned, address) : new(ControlRoomPartTrust.NotAtATrustedAddress, string.Empty);
+    }
 
     async Task<DirectLinkState> Read(CancellationToken cancellationToken)
     {
@@ -193,8 +223,15 @@ public class DirectConnection(
             return DirectAttemptResult.CodeRefused;
         }
 
-        // A control room that is not at the address the deployment or the person expects is refused before anything is spent.
-        if (bundle.HasControlRoom && !TunnelMatches(bundle.Tunnel, tunnel))
+        // The control room's code names the authority the operator will trust and obey, so where it points is decided before anything is spent:
+        // what the bundle says about itself is not taken on its word.
+        var controlRoom = ControlRoomOf(bundle, tunnel, Settings.PinnedHost());
+        if (controlRoom.Trust == ControlRoomPartTrust.Malformed)
+        {
+            return DirectAttemptResult.CodeRefused;
+        }
+
+        if (controlRoom.Trust == ControlRoomPartTrust.Refused)
         {
             logger.EndpointRefused();
             return DirectAttemptResult.EndpointRefused;
@@ -205,7 +242,7 @@ public class DirectConnection(
         {
             await record.Redeemed(result.Endpoint, cancellationToken);
             logger.Redeemed();
-            await SetUpControlRoom(bundle, tunnel, cancellationToken);
+            await SetUpControlRoom(bundle, controlRoom, result.CodeSpent, cancellationToken);
             return null;
         }
 
@@ -218,10 +255,23 @@ public class DirectConnection(
         };
     }
 
-    async Task SetUpControlRoom(ControlRoomEnrollmentBundle bundle, string? typedTunnel, CancellationToken cancellationToken)
+    async Task SetUpControlRoom(ControlRoomEnrollmentBundle bundle, ControlRoomPart controlRoom, bool kernelCodeSpent, CancellationToken cancellationToken)
     {
         if (!bundle.HasControlRoom)
         {
+            return;
+        }
+
+        if (controlRoom.Trust == ControlRoomPartTrust.NotAtATrustedAddress)
+        {
+            logger.ControlRoomNotPinned();
+            return;
+        }
+
+        // With no address set, the only thing that vouches for the control room's code is that it came with a code Chronicle's authority accepted.
+        if (controlRoom.Trust == ControlRoomPartTrust.Unpinned && !kernelCodeSpent)
+        {
+            logger.ControlRoomNotProven();
             return;
         }
 
@@ -233,7 +283,7 @@ public class DirectConnection(
 
         try
         {
-            await controlRooms.Register(bundle.ControlRoom, bundle.Tunnel.Length > 0 ? bundle.Tunnel : typedTunnel?.Trim() ?? string.Empty, cancellationToken);
+            await controlRooms.Register(bundle.ControlRoom, controlRoom.Address, cancellationToken);
             logger.ControlRoomRegistered();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

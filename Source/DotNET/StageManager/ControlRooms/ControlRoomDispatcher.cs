@@ -19,6 +19,7 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
 public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider timeProvider, ILogger<ControlRoomDispatcher> logger)
 {
+    const int MaximumRemembered = 10_000;
     readonly ConcurrentDictionary<string, DateTimeOffset> _seen = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -30,7 +31,20 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
     /// <param name="version">The version of the operator, reported by <see cref="ControlRoomOperations.Status"/>.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
     /// <returns>The frame that answers the request.</returns>
-    public async Task<TunnelFrame> Handle(ControlRoom controlRoom, TunnelFrame request, X509Certificate2 controlPlane, string version, CancellationToken cancellationToken)
+    public Task<TunnelFrame> Handle(ControlRoom controlRoom, TunnelFrame request, X509Certificate2 controlPlane, string version, CancellationToken cancellationToken) =>
+        Handle(controlRoom, request, controlPlane, version, null, cancellationToken);
+
+    /// <summary>
+    /// Runs a request, or refuses it, for the environment that holds a given identity.
+    /// </summary>
+    /// <param name="controlRoom">The control room the request arrived for.</param>
+    /// <param name="request">The request frame.</param>
+    /// <param name="controlPlane">The certificate the control plane presented on the tunnel, which grants are signed with.</param>
+    /// <param name="version">The version of the operator.</param>
+    /// <param name="identity">The identity in this environment's certificate, which a grant that names an audience must name; null leaves it unchecked.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
+    /// <returns>The frame to answer with.</returns>
+    public async Task<TunnelFrame> Handle(ControlRoom controlRoom, TunnelFrame request, X509Certificate2 controlPlane, string version, string? identity, CancellationToken cancellationToken)
     {
         var operation = request.Operation;
         if (!ControlRoomOperations.All.Contains(operation, StringComparer.Ordinal))
@@ -49,7 +63,7 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
             return Refuse(controlRoom, request, ControlRoomErrors.InvalidRequest, string.Empty);
         }
 
-        var grant = ControlRoomGrants.Verify(request.Grant, controlPlane, request.RequestId, operation, plan.Target, timeProvider.GetUtcNow());
+        var grant = ControlRoomGrants.Verify(request.Grant, controlPlane, request.RequestId, operation, plan.Target, timeProvider.GetUtcNow(), identity, request.Payload ?? []);
         if (grant is null)
         {
             return Refuse(controlRoom, request, ControlRoomErrors.NoGrant, string.Empty);
@@ -62,7 +76,9 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
             _seen.TryRemove(expired, out _);
         }
 
-        if (!_seen.TryAdd(request.RequestId, grant.ExpiresAt))
+        // The memory of what ran is kept per control room, so one control plane cannot spend the request ids of another, and it has a ceiling:
+        // a grant lives minutes, so a full memory means something is wrong and nothing more is run until it has emptied.
+        if (_seen.Count >= MaximumRemembered || !_seen.TryAdd(controlRoom.Metadata.NamespaceProperty + "/" + controlRoom.Metadata.Name + "/" + request.RequestId, grant.ExpiresAt))
         {
             return Refuse(controlRoom, request, ControlRoomErrors.Replayed, grant.Subject);
         }
@@ -104,7 +120,10 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
     /// </summary>
     /// <param name="value">The value.</param>
     /// <returns><see langword="true"/> when it can.</returns>
-    static bool IsName(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 253;
+    // A name goes into the path of a call to the cluster, so only what the cluster itself accepts as a name is taken: nothing with a slash or a dot-dot in it.
+    static bool IsName(string? value) => ControlRoomSpecValidator.IsName(value);
+
+    static bool IsNamespace(string? value) => ControlRoomSpecValidator.IsLabel(value);
 
     static TunnelFrame Answer<T>(TunnelFrame request, T value) => new()
     {
@@ -143,7 +162,7 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
 
             case ControlRoomOperations.RestartDeployment:
                 var restart = ControlRoomJson.Read<RestartDeploymentRequest>(request.Payload);
-                return restart is null || !IsName(restart.Namespace) || !IsName(restart.Name)
+                return restart is null || !IsNamespace(restart.Namespace) || !IsName(restart.Name)
                     ? null
                     : new(restart.Namespace + "/" + restart.Name, restart.Namespace, async (_, token) =>
                         await cluster.RestartDeployment(restart.Namespace, restart.Name, token)
@@ -152,7 +171,7 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
 
             case ControlRoomOperations.ScaleDeployment:
                 var scale = ControlRoomJson.Read<ScaleDeploymentRequest>(request.Payload);
-                return scale is null || !IsName(scale.Namespace) || !IsName(scale.Name) || scale.Replicas is < 0 or > ScaleDeploymentRequest.MaximumReplicas
+                return scale is null || !IsNamespace(scale.Namespace) || !IsName(scale.Name) || scale.Replicas is < 0 or > ScaleDeploymentRequest.MaximumReplicas
                     ? null
                     : new(scale.Target(), scale.Namespace, async (_, token) =>
                         await cluster.ScaleDeployment(scale.Namespace, scale.Name, scale.Replicas, token)
@@ -161,7 +180,7 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
 
             case ControlRoomOperations.DeleteEvictedPods:
                 var evicted = ControlRoomJson.Read<DeleteEvictedPodsRequest>(request.Payload);
-                return evicted is null || !IsName(evicted.Namespace)
+                return evicted is null || !IsNamespace(evicted.Namespace)
                     ? null
                     : new(evicted.Namespace, evicted.Namespace, async (_, token) =>
                     {
@@ -171,7 +190,7 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
 
             case ControlRoomOperations.RunJob:
                 var job = ControlRoomJson.Read<RunJobRequest>(request.Payload);
-                return job is null || !IsName(job.Namespace) || !IsName(job.CronJob)
+                return job is null || !IsNamespace(job.Namespace) || !IsName(job.CronJob)
                     ? null
                     : new(job.Namespace + "/" + job.CronJob, job.Namespace, async (_, token) =>
                         await cluster.RunJob(job.Namespace, job.CronJob, request.RequestId, token) is { } started

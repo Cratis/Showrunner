@@ -12,13 +12,22 @@ namespace Cratis.Showrunner.ControlRoom.Host;
 /// <param name="info">The <see cref="ControlRoomSessionInfo"/>.</param>
 sealed class ControlRoomSession(ControlRoomSessionInfo info)
 {
+    /// <summary>The most bytes one answer may hold, over all its chunks.</summary>
+    internal const int MaximumAnswerBytes = 4 * 1024 * 1024;
+
+    /// <summary>The error an answer that is too large is completed with.</summary>
+    internal const string AnswerTooLarge = "answer-too-large";
+
+    const int MaximumOutbound = 256;
+
     readonly ConcurrentDictionary<string, Pending> _pending = new(StringComparer.Ordinal);
 
     /// <summary>Gets what is known about the environment.</summary>
     public ControlRoomSessionInfo Info { get; private set; } = info;
 
     /// <summary>Gets the frames waiting to go to the environment.</summary>
-    public Channel<TunnelFrame> Outbound { get; } = Channel.CreateUnbounded<TunnelFrame>(new() { SingleReader = true });
+    /// <remarks>Bounded, and a frame is refused when it is full: an environment that stops reading cannot make the control plane hold what it does not take.</remarks>
+    public Channel<TunnelFrame> Outbound { get; } = Channel.CreateBounded<TunnelFrame>(new BoundedChannelOptions(MaximumOutbound) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
 
     /// <summary>Notes that a frame arrived.</summary>
     /// <param name="now">When.</param>
@@ -64,7 +73,16 @@ sealed class ControlRoomSession(ControlRoomSessionInfo info)
             return;
         }
 
-        pending.Chunks.Add(frame.Payload);
+        pending.Bytes += frame.Payload?.Length ?? 0;
+        if (pending.Bytes > MaximumAnswerBytes)
+        {
+            // An answer is held in memory until it is whole, so an environment may not make it as large as it likes.
+            _pending.TryRemove(frame.RequestId, out _);
+            pending.Completion.TrySetResult(new(false, AnswerTooLarge, default));
+            return;
+        }
+
+        pending.Chunks.Add(frame.Payload ?? []);
         if (!frame.Final)
         {
             return;
@@ -88,6 +106,9 @@ sealed class ControlRoomSession(ControlRoomSessionInfo info)
 
     sealed class Pending
     {
+        /// <summary>Gets or sets how many bytes the chunks hold.</summary>
+        public long Bytes { get; set; }
+
         /// <summary>Gets the chunks of the answer so far.</summary>
         public List<byte[]> Chunks { get; } = [];
 

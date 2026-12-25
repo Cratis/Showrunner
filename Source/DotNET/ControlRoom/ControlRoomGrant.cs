@@ -12,4 +12,6 @@ namespace Cratis.Showrunner.ControlRoom;
 /// <param name="Operation">The operation, one of <see cref="ControlRoomOperations"/>.</param>
 /// <param name="Target">What the operation is run on, such as <c>namespace/name</c>, or empty when it has no target.</param>
 /// <param name="ExpiresAt">When the grant stops being good.</param>
-public record ControlRoomGrant(string Subject, string RequestId, string Operation, string Target, DateTimeOffset ExpiresAt);
+/// <param name="Audience">The identity of the environment the request is for, as its certificate carries it. An environment refuses a grant made for another. Absent in a grant from a control plane that does not say.</param>
+/// <param name="PayloadDigest">The SHA-256 of the request's payload, in lowercase hex, so that what is run is what was granted. Absent in a grant from a control plane that does not say.</param>
+public record ControlRoomGrant(string Subject, string RequestId, string Operation, string Target, DateTimeOffset ExpiresAt, string? Audience = null, string? PayloadDigest = null);

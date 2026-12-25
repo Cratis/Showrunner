@@ -63,10 +63,9 @@ public class ControlRoomEnrollmentAuthority(IControlRoomAuthority authority, ICo
             return ControlRoomIssuance.Refused(1);
         }
 
+        // A revoked enrollment is not renewed, and neither is a certificate from before it was revoked: the tunnel refuses both, and so does this.
         var identity = ControlRoomChain.GetIdentity(current);
-
-        // A revoked enrollment is not renewed: the tunnel refuses it, and so does this.
-        if (identity is null || await authority.Resolve(identity, cancellationToken) is null)
+        if (identity is null || await authority.ResolveCertificate(current, cancellationToken) is null)
         {
             return ControlRoomIssuance.Refused(1);
         }

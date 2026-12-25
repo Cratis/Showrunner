@@ -49,4 +49,10 @@ public class ControlRoomPlaneOptions
     /// Gets or sets the Kubernetes namespace the authority's Secret lives in. The namespace of the pod when empty.
     /// </summary>
     public string AuthorityNamespace { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the port the tunnel listens on, which <c>ListenControlRoomTunnel</c> sets. When it is set, the tunnel and the enrollment routes
+    /// are answered on that port only, and nothing else of the application is answered there. Zero means the host draws that line itself.
+    /// </summary>
+    public int ListenerPort { get; set; }
 }

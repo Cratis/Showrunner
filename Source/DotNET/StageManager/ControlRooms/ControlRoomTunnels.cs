@@ -126,6 +126,12 @@ public class ControlRoomTunnels(
         var present = new HashSet<string>(StringComparer.Ordinal);
         foreach (var controlRoom in await cluster.ListControlRooms(stoppingToken))
         {
+            // A control room the controller reports as invalid gets no tunnel: it is treated as if it were not there.
+            if (ControlRoomSpecValidator.Problem(controlRoom, options) is not null)
+            {
+                continue;
+            }
+
             var key = Key(controlRoom);
             present.Add(key);
             if (_runners.TryGetValue(key, out var runner) && runner.Spec == Describe(controlRoom.Spec))
@@ -248,7 +254,7 @@ public class ControlRoomTunnels(
                             {
                                 try
                                 {
-                                    var answer = await dispatcher.Handle(current, frame, plane, _version, cancel.Token);
+                                    var answer = await dispatcher.Handle(current, frame, plane, _version, credentials.Identity, cancel.Token);
                                     await outgoing.Writer.WriteAsync(answer, CancellationToken.None);
                                 }
                                 catch (OperationCanceledException)

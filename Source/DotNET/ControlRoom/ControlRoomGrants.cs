@@ -18,6 +18,14 @@ namespace Cratis.Showrunner.ControlRoom;
 public static class ControlRoomGrants
 {
     /// <summary>
+    /// The longest a grant may still have to live when it is verified. A grant is made for a request that is sent at once, so one that is good for
+    /// longer was not made by this protocol, and remembering it to refuse a repeat would have no end.
+    /// </summary>
+    public static readonly TimeSpan MaximumLifetime = TimeSpan.FromMinutes(10);
+
+    const int MaximumTokenLength = 8 * 1024;
+
+    /// <summary>
     /// Signs a grant.
     /// </summary>
     /// <param name="grant">The <see cref="ControlRoomGrant"/>.</param>
@@ -52,8 +60,29 @@ public static class ControlRoomGrants
     /// <param name="target">The target of the request, or empty.</param>
     /// <param name="now">The time to check the expiry against.</param>
     /// <returns>The <see cref="ControlRoomGrant"/>, or null when it is not good for exactly this request.</returns>
-    public static ControlRoomGrant? Verify(string token, X509Certificate2 certificate, string requestId, string operation, string target, DateTimeOffset now)
+    public static ControlRoomGrant? Verify(string token, X509Certificate2 certificate, string requestId, string operation, string target, DateTimeOffset now) =>
+        Verify(token, certificate, requestId, operation, target, now, null, null);
+
+    /// <summary>
+    /// Verifies a grant for exactly one request to exactly one environment. A grant that names an audience or the digest of a payload must name this
+    /// environment and this payload; one that names neither comes from a control plane that does not say, and is held to the rest.
+    /// </summary>
+    /// <param name="token">The grant, as it arrived.</param>
+    /// <param name="certificate">The certificate the control plane presented on the tunnel.</param>
+    /// <param name="requestId">The id of the request.</param>
+    /// <param name="operation">The operation asked for.</param>
+    /// <param name="target">What the operation acts on.</param>
+    /// <param name="now">The time.</param>
+    /// <param name="audience">The identity of this environment, or null to leave it unchecked.</param>
+    /// <param name="requestPayload">The payload of the request, or null to leave it unchecked.</param>
+    /// <returns>The grant, or null when it does not allow the request.</returns>
+    public static ControlRoomGrant? Verify(string token, X509Certificate2 certificate, string requestId, string operation, string target, DateTimeOffset now, string? audience, byte[]? requestPayload)
     {
+        if (string.IsNullOrEmpty(token) || token.Length > MaximumTokenLength)
+        {
+            return null;
+        }
+
         var parts = token.Split('.');
         if (parts.Length != 2)
         {
@@ -82,13 +111,23 @@ public static class ControlRoomGrants
             || grant.ExpiresAt <= now
             || !string.Equals(grant.RequestId, requestId, StringComparison.Ordinal)
             || !string.Equals(grant.Operation, operation, StringComparison.Ordinal)
-            || !string.Equals(grant.Target, target, StringComparison.Ordinal))
+            || !string.Equals(grant.Target, target, StringComparison.Ordinal)
+            || grant.ExpiresAt - now > MaximumLifetime
+            || (audience is not null && !string.IsNullOrEmpty(grant.Audience) && !string.Equals(grant.Audience, audience, StringComparison.Ordinal))
+            || (requestPayload is not null && !string.IsNullOrEmpty(grant.PayloadDigest) && !string.Equals(grant.PayloadDigest, Digest(requestPayload), StringComparison.Ordinal)))
         {
             return null;
         }
 
         return grant;
     }
+
+    /// <summary>
+    /// Gets the digest of a payload as a grant carries it.
+    /// </summary>
+    /// <param name="payload">The payload of the request.</param>
+    /// <returns>The SHA-256 in lowercase hex.</returns>
+    public static string Digest(ReadOnlySpan<byte> payload) => Convert.ToHexStringLower(SHA256.HashData(payload));
 
     static bool SignatureIsValid(byte[] payload, byte[] signature, X509Certificate2 certificate)
     {

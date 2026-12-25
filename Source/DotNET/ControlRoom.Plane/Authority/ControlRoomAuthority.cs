@@ -16,7 +16,7 @@ namespace Cratis.Showrunner.ControlRoom.Plane.Authority;
 /// <param name="eventStores">Where the environments are recorded.</param>
 /// <param name="options">The <see cref="ControlRoomPlaneOptions"/>.</param>
 /// <param name="timeProvider">The clock.</param>
-public class ControlRoomAuthority(IControlRoomKeyStore keyStore, IControlRoomEventStores eventStores, IOptions<ControlRoomPlaneOptions> options, TimeProvider timeProvider) : IControlRoomAuthority, IDisposable
+public class ControlRoomAuthority(IControlRoomKeyStore keyStore, IControlRoomEventStores eventStores, IOptions<ControlRoomPlaneOptions> options, TimeProvider timeProvider) : IControlRoomAuthority, IControlRoomCertificates, IDisposable
 {
     static readonly TimeSpan _renewServerCertificateWhenLeft = TimeSpan.FromDays(30);
     readonly Lock _gate = new();
@@ -55,17 +55,25 @@ public class ControlRoomAuthority(IControlRoomKeyStore keyStore, IControlRoomEve
     }
 
     /// <inheritdoc/>
-    public async Task<string?> Resolve(string identity, CancellationToken cancellationToken)
+    public async Task<string?> Resolve(string identity, CancellationToken cancellationToken) =>
+        Environments.ControlRoomEnvironmentIds.IsValid(identity) && Enrolled(await SinceLastRevocation(identity)) ? identity : null;
+
+    /// <inheritdoc/>
+    public async Task<string?> Resolve(X509Certificate2 certificate, CancellationToken cancellationToken)
     {
-        if (!Environments.ControlRoomEnvironmentIds.IsValid(identity))
+        var identity = ControlRoomChain.GetIdentity(certificate);
+        if (identity is null || !Environments.ControlRoomEnvironmentIds.IsValid(identity))
         {
             return null;
         }
 
-        var eventStore = await eventStores.Get();
-        var eventTypes = new[] { typeof(ControlRoomEnrollmentRedeemed), typeof(ControlRoomEnvironmentRevoked) }.Select(eventStore.EventTypes.GetEventTypeFor).ToArray();
-        var events = await eventStore.EventLog.GetForEventSourceIdAndEventTypes(new EventSourceId(identity), eventTypes);
-        return events.Count > 0 && events[^1].Content is ControlRoomEnrollmentRedeemed ? identity : null;
+        // The certificate must be one that was issued since the environment was last revoked. A certificate from before a revocation stays refused
+        // after the environment is enrolled again, and one that was never recorded here, such as one signed with a copied authority key, is refused too.
+        var events = await SinceLastRevocation(identity);
+        var serial = certificate.SerialNumber;
+        return Enrolled(events) && events.Any(_ => _ is ControlRoomCertificateIssued issued && string.Equals(issued.Serial, serial, StringComparison.OrdinalIgnoreCase))
+            ? identity
+            : null;
     }
 
     /// <inheritdoc/>
@@ -74,6 +82,16 @@ public class ControlRoomAuthority(IControlRoomKeyStore keyStore, IControlRoomEve
         _authority?.Dispose();
         _server?.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    static bool Enrolled(object[] sinceLastRevocation) => sinceLastRevocation.Any(_ => _ is ControlRoomEnrollmentRedeemed);
+
+    async Task<object[]> SinceLastRevocation(string identity)
+    {
+        var eventStore = await eventStores.Get();
+        var eventTypes = new[] { typeof(ControlRoomEnrollmentRedeemed), typeof(ControlRoomEnvironmentRevoked), typeof(ControlRoomCertificateIssued) }.Select(eventStore.EventTypes.GetEventTypeFor).ToArray();
+        var events = (await eventStore.EventLog.GetForEventSourceIdAndEventTypes(new EventSourceId(identity), eventTypes)).Select(_ => _.Content).ToArray();
+        return events[(Array.FindLastIndex(events, _ => _ is ControlRoomEnvironmentRevoked) + 1)..];
     }
 
     X509Certificate2 Authority()

@@ -193,10 +193,9 @@ The host store, the host application URL and the public address of the invitatio
 `identity` runs the application's own access control: one per-application [Cratis Identity](https://github.com/Cratis/Identity/blob/main/Documentation/deployment/cratis-identity-application-image-contract.md). It answers AuthProxy for the roles of the person who signed in, receives what the product's operator decides, and records it in the application's event store. Turn it on and name the product:
 
 ```yaml
-spec:
-  identity:
-    enabled: true
-    product: 6b1c1a43-4a0e-4c8a-9d55-3a1d2b8e7f10
+identity:
+  enabled: true
+  product: 6b1c1a43-4a0e-4c8a-9d55-3a1d2b8e7f10
 ```
 
 `product` is the id of the product as its operator knows it, such as the product's id in Cratis Direct. Everything else the operator derives:

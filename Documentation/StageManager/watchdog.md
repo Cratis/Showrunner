@@ -83,6 +83,19 @@ The job runs as its own service account.
 
 The facts are public events appended to the outbox of an event store through the Production's operator client. The link that the environment's one enrollment sets up between its Chronicle and the operator carries them: the Chronicle dials out, and nothing connects in. The policy of that connection must list the watchdog's event types, or they stay in the outbox.
 
+## Findings of a product
+
+The watchdog sees the cluster. It cannot see that a sensor went silent or that a pipeline stopped, and a control plane should not need to know what those mean to react to them. A product states its own problems with two public events from `Cratis.Showrunner.Watchdog.Contracts`, appended to its own outbox:
+
+| Event | Meaning |
+| --- | --- |
+| `ProductFindingRaised(Product, Key, Kind, Subject, Severity, Summary, FirstSeen)` | A problem appeared, or its severity changed |
+| `ProductFindingRecovered(Product, Key, FirstSeen, RecoveredAt)` | The product checked again and it is gone |
+
+It is the shape of a watchdog finding with two fields added. `Kind` is stable across releases and says what sort of problem it is in the product's own vocabulary (`sensor.silent`, `pipeline.stalled`). The control plane matches its policy on it, such as "for `pipeline.stalled`, run the remedy `restart-ingest` at most twice an hour, then tell a person". `Subject` says what it is about, as an identifier. Like the watchdog, a product raises a finding once, and repeats it only when the severity changes. The remedy the policy names is a [remedy CronJob](./control-room.md#remedies-a-product-ships) the product ships, so the product decides what is safe and the control plane only decides when.
+
+As with the watchdog's facts, the policy of the connection must list these event types, or they stay in the outbox.
+
 ## Not part of this
 
 The job sends no email or webhook, and it runs no remedies. Whoever reads the facts decides who is told. The checks that need a client library that cannot be compiled natively (`runners`, `agent-harness`), and the ones that need settings of their own, stay with the other watchdog.

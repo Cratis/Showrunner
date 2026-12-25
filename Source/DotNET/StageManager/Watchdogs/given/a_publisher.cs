@@ -19,7 +19,7 @@ public class a_publisher : Specification
     protected RecordingOutboxes _outboxes = default!;
     protected WatchdogPublisher _publisher = default!;
     protected string? _report;
-    protected string? _published;
+    protected string? _published = WatchdogPublished.Announced.ToJson();
     protected List<V1ConfigMap> _applied = [];
 
     void Establish()

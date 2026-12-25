@@ -69,6 +69,11 @@ public sealed class Understudy : ComponentResource
             spec.Put("keys", keys.ToSpec(keysSecretName, certificate));
         }
 
+        if (args.Reporting is { } reporting)
+        {
+            spec.PutObject("reporting", reporting.ToSpec());
+        }
+
         StageManagerCustomResources.Declare(
             this,
             args.Provider,

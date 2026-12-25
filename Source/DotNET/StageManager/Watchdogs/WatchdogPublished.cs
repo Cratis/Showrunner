@@ -17,6 +17,11 @@ public record WatchdogPublished(string? Status, IReadOnlyDictionary<string, Watc
     public const string Key = "published";
 
     /// <summary>
+    /// Gets the state of a watchdog that announced it is healthy and has nothing open.
+    /// </summary>
+    public static WatchdogPublished Announced { get; } = new(WatchdogDiff.Healthy, new Dictionary<string, WatchdogOpenFinding>(StringComparer.Ordinal));
+
+    /// <summary>
     /// Gets the state of an operator that has published nothing.
     /// </summary>
     public static WatchdogPublished Nothing { get; } = new(null, new Dictionary<string, WatchdogOpenFinding>(StringComparer.Ordinal));

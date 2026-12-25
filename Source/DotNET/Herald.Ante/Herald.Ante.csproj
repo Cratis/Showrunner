@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <AssemblyName>Cratis.Showrunner.Herald.Ante</AssemblyName>
+        <RootNamespace>Cratis.Showrunner.Herald.Ante</RootNamespace>
+        <PackageId>Cratis.Showrunner.Herald.Ante</PackageId>
+        <Description>Herald for Ante — sends the invitation email for Ante's invitations with no code of the application's own: a reactor turns each token Ante issues into a Herald email, once per token, for both the join-an-organization and the create-an-organization flow, and reports Ante's rejections.</Description>
+        <PackageTags>cratis;showrunner;herald;ante;email;invitations;chronicle</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Cratis.Ante.Contracts" />
+        <PackageReference Include="Cratis.Chronicle" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../Herald/Herald.csproj" />
+    </ItemGroup>
+</Project>

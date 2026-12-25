@@ -11,12 +11,3 @@ namespace Cratis.Showrunner.ControlRoom;
 /// <param name="Truncated">Whether there were more pods than <see cref="MetricsRequest.MaximumPods"/>.</param>
 /// <param name="Pods">The pods, heaviest by CPU first.</param>
 public record ControlRoomMetricsAnswer(DateTimeOffset At, bool Available, bool Truncated, IReadOnlyList<ControlRoomPodUsage> Pods);
-
-/// <summary>
-/// What one pod uses.
-/// </summary>
-/// <param name="Namespace">The namespace.</param>
-/// <param name="Name">The name of the pod.</param>
-/// <param name="CpuMillis">The CPU in use, in millicores.</param>
-/// <param name="MemoryBytes">The memory in use.</param>
-public record ControlRoomPodUsage(string Namespace, string Name, long CpuMillis, long MemoryBytes);

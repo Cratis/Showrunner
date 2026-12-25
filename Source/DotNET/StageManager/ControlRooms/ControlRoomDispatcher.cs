@@ -91,9 +91,19 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
         }
     }
 
+    /// <summary>
+    /// Gets the short opaque id the log carries instead of a subject, which may identify a person. The same subject is always the same id.
+    /// </summary>
+    /// <param name="subject">The subject.</param>
+    /// <returns>The id.</returns>
     internal static string AuditId(string subject) =>
         subject.Length == 0 ? "unknown" : Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(subject)))[..12];
 
+    /// <summary>
+    /// Gets whether a value can be the name of a namespace or a resource.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
     static bool IsName(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 253;
 
     static TunnelFrame Answer<T>(TunnelFrame request, T value) => new()

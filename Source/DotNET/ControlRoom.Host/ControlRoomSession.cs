@@ -24,6 +24,11 @@ sealed class ControlRoomSession(ControlRoomSessionInfo info)
     /// <param name="now">When.</param>
     public void Seen(DateTimeOffset now) => Info = Info with { LastSeen = now };
 
+    /// <summary>
+    /// Records what the environment said before it closed the tunnel on purpose.
+    /// </summary>
+    /// <param name="goodbye">What it said.</param>
+    /// <param name="now">The time.</param>
     public void SaidGoodbye(ControlRoomGoodbye goodbye, DateTimeOffset now) =>
         Info = Info with { Goodbye = goodbye, ExpectedBackBy = now.AddSeconds(Math.Clamp(goodbye.ExpectedAwaySeconds, 0, 3600)) };
 

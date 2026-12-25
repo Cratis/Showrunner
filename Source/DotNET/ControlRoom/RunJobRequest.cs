@@ -10,7 +10,7 @@ namespace Cratis.Showrunner.ControlRoom;
 /// <param name="CronJob">The name of the CronJob.</param>
 public record RunJobRequest(string Namespace, string CronJob)
 {
-    /// <summary>The label a CronJob must carry, with the value <c>true</c>, for the tunnel to start it.</summary>
+    /// <summary>The label a CronJob must carry, with the value <c>"true"</c>, for the tunnel to start it.</summary>
     public const string RemedyLabel = "showrunner.cratis.io/remedy";
 
     /// <summary>The label of a Job the tunnel started, with the name of the CronJob as its value.</summary>

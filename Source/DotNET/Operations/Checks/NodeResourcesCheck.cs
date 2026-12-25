@@ -54,6 +54,18 @@ public sealed class NodeResourcesCheck(IClusterReader reader, NodeResourcesCheck
 
     static string Percent(double value) => value.ToString("F1", CultureInfo.InvariantCulture);
 
+    static (string Name, long Used, long Capacity) Worst(NodeStats stats)
+    {
+        var fs = ("root disk", stats.FsUsedBytes, stats.FsCapacityBytes);
+        if (stats.ImageFsCapacityBytes <= 0)
+        {
+            return fs;
+        }
+
+        var image = ("image disk", stats.ImageFsUsedBytes, stats.ImageFsCapacityBytes);
+        return stats.FsCapacityBytes <= 0 || stats.ImageFsUsedBytes * 1.0 / stats.ImageFsCapacityBytes > stats.FsUsedBytes * 1.0 / stats.FsCapacityBytes ? image : fs;
+    }
+
     async Task Disk(NodeInfo node, List<Finding> findings, CancellationToken cancellationToken)
     {
         NodeStats? stats = null;
@@ -91,18 +103,6 @@ public sealed class NodeResourcesCheck(IClusterReader reader, NodeResourcesCheck
                 $"node {node.Name} {name} is {Percent(percent)}% full ({used >> 30}Gi of {capacity >> 30}Gi); the kubelet removes images at 85% and evicts pods under disk pressure, so free space or remove unused images before the next release",
                 percent > options.DiskCriticalPercent ? AlertSeverity.Critical : AlertSeverity.Warning));
         }
-    }
-
-    static (string Name, long Used, long Capacity) Worst(NodeStats stats)
-    {
-        var fs = ("root disk", stats.FsUsedBytes, stats.FsCapacityBytes);
-        if (stats.ImageFsCapacityBytes <= 0)
-        {
-            return fs;
-        }
-
-        var image = ("image disk", stats.ImageFsUsedBytes, stats.ImageFsCapacityBytes);
-        return stats.FsCapacityBytes <= 0 || stats.ImageFsUsedBytes * 1.0 / stats.ImageFsCapacityBytes > stats.FsUsedBytes * 1.0 / stats.FsCapacityBytes ? image : fs;
     }
 
     void Cpu(NodeInfo node, IReadOnlyList<PodInfo> pods, List<Finding> findings)

@@ -28,6 +28,6 @@ public static class Quantity
             return long.TryParse(text[..^1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var millis) ? millis : 0;
         }
 
-        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var cores) ? (long)Math.Round(cores * 1000) : 0;
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var cores) ? (long)Math.Round(cores * 1000, MidpointRounding.AwayFromZero) : 0;
     }
 }

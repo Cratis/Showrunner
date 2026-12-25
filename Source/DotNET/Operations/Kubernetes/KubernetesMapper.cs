@@ -42,9 +42,6 @@ internal static class KubernetesMapper
         };
     }
 
-    static string? CpuRequest(V1Container container) =>
-        container.Resources?.Requests is { } requests && requests.TryGetValue("cpu", out var cpu) ? cpu.ToString() : null;
-
     /// <summary>
     /// Maps a container status.
     /// </summary>
@@ -213,6 +210,9 @@ internal static class KubernetesMapper
         var imageFs = Property(Property(node, "runtime"), "imageFs");
         return new NodeStats(capacity, used, Number(imageFs, "capacityBytes") ?? 0, Number(imageFs, "usedBytes") ?? 0);
     }
+
+    static string? CpuRequest(V1Container container) =>
+        container.Resources?.Requests is { } requests && requests.TryGetValue("cpu", out var cpu) ? cpu.ToString() : null;
 
     static JsonElement[] Items(JsonElement list) =>
         Property(list, "items") is { ValueKind: JsonValueKind.Array } items ? [.. items.EnumerateArray()] : [];

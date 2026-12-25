@@ -11,6 +11,7 @@ Control rooms are off until you turn them on with `controlRooms.enabled: true` i
 - Optionally the address of the control plane's tunnel (`spec.endpoint`, `https` only). Without it the operator connects to the address the enrollment code carries.
 - An enrollment code in a Secret (`spec.enrollmentSecretName`, key `code`). One code enrolls the whole environment: it carries the certificate authority that issues Stage Manager's certificate, so the control room and the Chronicle kernel trust the same root. A control room redeems its part once and the operator removes the code from the Secret.
 - The operations the control plane may run (`spec.allowedOperations`). Empty allows none.
+- The namespaces it may act in (`spec.namespaces`). Empty means the namespace of the resource. A control room declared in the operator's own namespace may name any managed namespace. One declared anywhere else acts in its own namespace only, because it acts with the operator's rights: set `controlRooms.crossNamespace: true` in the chart to let it name others, and only where everybody who can create a `ControlRoom` in a managed namespace may act in all of them.
 
 ```yaml
 apiVersion: showrunner.cratis.io/v1alpha1
@@ -29,7 +30,13 @@ spec:
 
 1. **Enrolls.** The operator makes its own key, sends a certificate request with the code to the authority the code names (pinned by its fingerprint) and stores the certificate in the Secret `<name>-tunnel` (or `spec.certificateSecretName`). The key never leaves the cluster. The certificate is renewed once half of its life has passed.
 2. **Connects.** It opens one gRPC stream to the control plane with mutual TLS over TLS 1.3. It trusts only the authority it enrolled with, and reconnects with a growing pause when the connection closes.
-3. **Answers.** A request is run only when the operation is known, `spec.allowedOperations` lists it, the grant is signed by the control plane's tunnel certificate for exactly this request, and what it acts on is in a namespace the control room may act in (`spec.namespaces`, or the namespace of the resource). Anything else is answered with a stable error and changes nothing. A grant is good for one delivery: a request id that was already run is refused. Every request is logged with an opaque id of the person it was run for, never the name.
+3. **Answers.** A request is run only when the operation is known, `spec.allowedOperations` lists it, the grant is signed by the control plane's tunnel certificate for exactly this request, this environment and this payload, and what it acts on is in a namespace the control room may act in (`spec.namespaces`, or the namespace of the resource). The names of a namespace, a deployment and a CronJob must be names the cluster accepts. Anything else is answered with a stable error and changes nothing. A grant is good for one delivery and for minutes: a request id that was already run is refused, and so is a grant that is good for longer than ten minutes. Every request is logged with an opaque id of the person it was run for, never the name.
+
+A control room whose spec is not valid gets no tunnel and runs nothing, and says why in `SpecValid`.
+
+**Which control plane.** The code names the authority the environment will trust and obey. When `spec.endpoint` is set, or the application that wrote the code wrote the address it trusts beside it (the key `tunnel` of the enrollment Secret, which the Box Office connection page writes), a code for another address is not redeemed and the `Enrolled` condition says `UnexpectedAuthority`.
+
+**Enrolling again.** Put a new code in the enrollment Secret. A code that is not the one the held certificate came from is redeemed and replaces what is held, so an environment that was revoked and given a new code connects again without anything being deleted by hand. When the new code is not accepted, what is held stays.
 
 | Operation | What it does |
 | --- | --- |
@@ -73,7 +80,9 @@ The control plane asks for `run-job` with the namespace and the name. The operat
 
 ## What the operator may do for it
 
-The chart grants it the `controlrooms` resources, reading and writing the Secrets named by the resource in the namespace of the resource, listing deployments and stateful sets in the managed namespaces, and updating a deployment's pod template to restart it. Nothing else.
+The chart grants it the `controlrooms` resources beside the rights the operator already has in the managed namespaces, which the control room uses: reading and writing Secrets, listing deployments, stateful sets and pods, updating a deployment, deleting pods and creating Jobs. A control room never uses more of them than `spec.allowedOperations` and its namespaces allow.
+
+The operator writes the certificate Secret only when it does not exist yet or already belongs to that control room: naming an existing Secret of something else in `spec.certificateSecretName` fails instead of overwriting it. From the enrollment Secret it removes the code and nothing else.
 
 ## The control plane's end
 

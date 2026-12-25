@@ -28,6 +28,8 @@ builder.WebHost.ConfigureKestrel((context, kestrel) =>
     kestrel.ListenControlRoomTunnel(8443, kestrel.ApplicationServices));
 ```
 
+The listener accepts TLS 1.3 only. The port answers the tunnel and the enrollment routes and nothing else, and those routes are answered on no other port: the port is reached with TLS passed through, so no proxy that signs people in stands in front of it. A host that opens the port itself instead of calling `ListenControlRoomTunnel` sets `ControlRoomPlaneOptions.ListenerPort` to get the same boundary.
+
 The server certificate is issued from the authority for the host of `Endpoint`, and it is issued again when less than thirty days are left. Run one replica of the control plane: tunnels are held in the process that accepted them, and a connected environment that sees the server certificate change reconnects.
 
 ## Where its facts live
@@ -47,7 +49,7 @@ Set `AuthorityName` and `AuthorityNamespace` to choose the Secret. Replace `ICon
 
 ## Enroll an environment
 
-`CreateEnrollment` makes the code. The environment is a lowercase label, which is also its identity in its certificate, and the result is a bundle to paste where the environment is connected. It is shown once; only a hash of its secret is kept; it can be redeemed once, and it expires after `EnrollmentLifetime` (one day).
+`CreateEnrollment` makes the code. The environment is a lowercase label, which is also its identity in its certificate, and the result is a bundle to paste where the environment is connected. It is shown once; only a hash of its secret is kept; it can be redeemed once, by one caller, and it expires after `EnrollmentLifetime` (one day). Making a new code for an environment replaces the one before it: only the newest code of an environment can be redeemed. The Chronicle code a bundle carries is a secret and is left out of what is recorded about the command.
 
 A host that creates connections itself asks `ControlRoomEnrollmentIssuer` for a bundle with the Chronicle kernel's code in it, so that one paste enrolls both:
 
@@ -56,7 +58,7 @@ var issued = await issuer.Issue("fossekall", "Fossekall", kernelCode, cancellati
 // issued.Bundle is what the person pastes.
 ```
 
-`RevokeEnvironment` closes the environment's tunnel at once, refuses it from then on and stops renewing its certificate. Enrolling it again is a new `CreateEnrollment` after the revocation.
+`RevokeEnvironment` closes the environment's tunnel at once, refuses it from then on and stops renewing its certificate. Enrolling it again is a new `CreateEnrollment` after the revocation. Every certificate issued before the revocation stays refused after the environment is enrolled again, for the tunnel and for renewal alike: a certificate is accepted only when it was issued since the environment was last revoked. A tunnel that is open is asked about again every minute and is closed when its certificate expires or its environment is no longer allowed.
 
 ## What the control plane can ask
 
@@ -74,3 +76,4 @@ var issued = await issuer.Issue("fossekall", "Fossekall", kernelCode, cancellati
 | `AuthorityName` | `control-room-authority` | The Secret, or the folder, the authority is kept in |
 | `AuthorityNamespace` | the pod's | The namespace of the Secret |
 | `AuthorityDirectory` | none | Keeps the authority in files in this folder instead |
+| `ListenerPort` | none | The port the tunnel listens on. `ListenControlRoomTunnel` sets it. When set, only the control room is answered on that port and the control room is answered on no other |

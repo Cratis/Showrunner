@@ -39,6 +39,8 @@ All packages are released under one semantic version. Stage Manager's image and 
 | `Cratis.Showrunner.GuestList.Authoring` | NuGet | The operator side of audiences: commands, queries and the outbox for granting and withdrawing | [GuestList](./GuestList/index.md) |
 | `Cratis.Showrunner.GuestList.Availability` | NuGet | Optional: feeds the Arc availability engine from the audiences a product has recorded locally, and reports what the product declares | [GuestList](./GuestList/index.md) |
 | `Cratis.Showrunner.GuestList.Contracts` | NuGet | GuestList's event contracts: the public events audiences are granted and withdrawn through | [GuestList](./GuestList/index.md) |
+| `Cratis.Showrunner.Herald.Authoring` | NuGet | The operator side of Herald: commands, queries and the outbox for defining templates, the look and the sender of a product's email, requesting an email and reading what became of it, with a preview rendered by Herald's own renderer | [Herald](./Herald/authoring.md) |
+| `@cratis/showrunner.herald.authoring` | npm | Generated TypeScript proxies for Herald's authoring commands and queries | [Herald](./Herald/authoring.md) |
 | `Cratis.Showrunner.Marquee.Authoring` | NuGet | Marquee's authoring backend — commands, query and outbox for writing announcements, built on Arc and Chronicle | [Marquee](./Marquee/index.md) |
 | `Cratis.Showrunner.Marquee` | NuGet | Marquee's backend for products — receives announcements once, shows each tenant what its audience matches and records acknowledgements | [Marquee](./Marquee/index.md) |
 | `Cratis.Showrunner.Usher` | NuGet | Usher's backend — Arc commands and queries over Chronicle | [Usher](./Usher/index.md) |

@@ -4,6 +4,7 @@
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.DependencyInjection;
+using Cratis.Showrunner.Herald.Operator;
 using Cratis.Showrunner.Herald.Rendering;
 using Cratis.Showrunner.Herald.Transport;
 using Microsoft.Extensions.Logging;
@@ -66,6 +67,7 @@ public class EmailDelivery
     /// <param name="time">The <see cref="TimeProvider"/>.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="eventStores">The <see cref="HeraldEventStore"/> naming the application's event store.</param>
+    /// <param name="overrides">What an operator overrode, such as the sender; <see langword="null" /> for nothing.</param>
     public EmailDelivery(
         IChronicleClient client,
         IOptions<ChronicleClientOptions> chronicle,
@@ -75,8 +77,13 @@ public class EmailDelivery
         FailureReasons reasons,
         TimeProvider time,
         ILogger<EmailDelivery> logger,
-        HeraldEventStore eventStores)
-        : this(client, chronicle, options, renderer, transport, reasons, time, logger) => EventStores = eventStores;
+        HeraldEventStore eventStores,
+        OperatorOverrides? overrides = null)
+        : this(client, chronicle, options, renderer, transport, reasons, time, logger)
+    {
+        EventStores = eventStores;
+        _dispatch.Overrides = overrides;
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EmailDelivery"/> class with the dispatch collaborators grouped.

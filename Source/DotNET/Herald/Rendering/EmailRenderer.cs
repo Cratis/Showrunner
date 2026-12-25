@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Cratis.DependencyInjection;
+using Cratis.Showrunner.Herald.Operator;
 using HandlebarsDotNet;
 using Microsoft.Extensions.Options;
 
@@ -28,8 +29,9 @@ namespace Cratis.Showrunner.Herald.Rendering;
 /// <param name="templates">The <see cref="TemplateStore"/>.</param>
 /// <param name="images">The <see cref="EmailImages"/>.</param>
 /// <param name="options">The <see cref="HeraldOptions"/>.</param>
+/// <param name="overrides">The look an operator set, which counts before the configured look; <see langword="null" /> for none.</param>
 [Singleton]
-public partial class EmailRenderer(TemplateStore templates, EmailImages images, IOptions<HeraldOptions> options)
+public partial class EmailRenderer(TemplateStore templates, EmailImages images, IOptions<HeraldOptions> options, OperatorOverrides? overrides = null)
 {
     [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Whitespace { get; }
@@ -48,7 +50,23 @@ public partial class EmailRenderer(TemplateStore templates, EmailImages images, 
     public RenderedEmail Render(EmailKind kind, EmailLanguage? language, IReadOnlyDictionary<string, string> values)
     {
         var template = templates.Find(kind, language);
-        var data = DataFor(template, values);
+        return Render(template, values, overrides?.Look ?? options.Value.Look);
+    }
+
+    /// <summary>
+    /// Renders an email from a template that is already read, with a look that is already chosen. It is what
+    /// <see cref="Render(EmailKind, EmailLanguage?, IReadOnlyDictionary{string, string})"/> does once it has found the template, so a
+    /// preview made from the same template, values and look is the email Herald sends, byte for byte.
+    /// </summary>
+    /// <param name="template">The template.</param>
+    /// <param name="values">The values, by the names the email declares.</param>
+    /// <param name="look">The look shared by every email.</param>
+    /// <returns>The <see cref="RenderedEmail"/>.</returns>
+    /// <exception cref="EmailCannotBeRendered">The email can not be rendered.</exception>
+    public RenderedEmail Render(EmailTemplate template, IReadOnlyDictionary<string, string> values, EmailLookOptions look)
+    {
+        var kind = template.Kind;
+        var data = DataFor(template, values, look);
         var culture = CultureFor(template.Language);
 
         var subject = Whitespace.Replace(Fill(template, template.Subject, data, culture, encode: false), " ").Trim();
@@ -152,7 +170,7 @@ public partial class EmailRenderer(TemplateStore templates, EmailImages images, 
         }
     }
 
-    Dictionary<string, object> DataFor(EmailTemplate template, IReadOnlyDictionary<string, string> values)
+    static Dictionary<string, object> DataFor(EmailTemplate template, IReadOnlyDictionary<string, string> values, EmailLookOptions look)
     {
         var unknown = values.Keys.FirstOrDefault(name => template.Manifest.Values.All(declared => declared.Name != name));
         if (unknown is not null)
@@ -172,8 +190,8 @@ public partial class EmailRenderer(TemplateStore templates, EmailImages images, 
             Set(data, declared.Name, values.GetValueOrDefault(declared.Name) ?? string.Empty);
         }
 
-        Set(data, "look.brandColor", options.Value.Look.BrandColor);
-        Set(data, "look.footer", options.Value.Look.Footer);
+        Set(data, "look.brandColor", look.BrandColor);
+        Set(data, "look.footer", look.Footer);
         return data;
     }
 }

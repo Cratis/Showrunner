@@ -14,4 +14,17 @@ public record Person(
     IdentityProviderName IdentityProvider,
     IdentityProviderSubject IdentityProviderSubject,
     PersonName Name,
-    Email Email);
+    Email Email)
+{
+    /// <summary>
+    /// Gets the person an operator names when it registers a tenant before anyone has signed in: nobody. The tenant is created with
+    /// no initial member, and its first invited person becomes the one who administers access.
+    /// </summary>
+    public static Person None { get; } = new(string.Empty, string.Empty, string.Empty, string.Empty);
+
+    /// <summary>
+    /// Gets whether this is a person, as opposed to <see cref="None"/>.
+    /// </summary>
+    /// <returns><see langword="true"/> when the person is known by an identity provider subject.</returns>
+    public bool IsKnown() => !string.IsNullOrWhiteSpace(IdentityProviderSubject.Value);
+}

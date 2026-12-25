@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Showrunner.Herald;
+using Cratis.Showrunner.Herald.Operator;
 using Cratis.Showrunner.Herald.Rendering;
 using Cratis.Showrunner.Herald.Sending;
 using Cratis.Showrunner.Herald.Transport;
@@ -41,6 +42,8 @@ public static class HeraldServiceCollectionExtensions
             .Validate(options => options.Look.BrandColor is ['#', .. var digits] && digits.Length == 6 && digits.All(char.IsAsciiHexDigit), "HeraldOptions.Look.BrandColor must be a color like #2563eb.")
             .Validate(options => options.Retry.MaxAttempts > 0 && options.Retry.InitialDelay > TimeSpan.Zero && options.Retry.MaxDelay >= options.Retry.InitialDelay, "HeraldOptions.Retry needs at least one attempt, a delay above zero and a longest delay that is not shorter.")
             .Validate(options => options.PollingInterval > TimeSpan.Zero, "Herald polls at an interval: set HeraldOptions.PollingInterval to more than zero.")
+            .Validate(options => !options.Operator.Listens || !string.IsNullOrWhiteSpace(options.Operator.ReadAudience), "Herald listens to an operator: set HeraldOptions.Operator.Product, or its ProductAudience, in AddHerald.")
+            .Validate(options => !options.Operator.Reports || options.Operator.RequestableKinds.All(kind => !string.IsNullOrWhiteSpace(kind)), "HeraldOptions.Operator.RequestableKinds has an empty entry.")
             .ValidateOnStart();
 
         services.TryAddSingleton(TimeProvider.System);
@@ -56,7 +59,12 @@ public static class HeraldServiceCollectionExtensions
         services.TryAddSingleton<HeraldEventStore>();
         services.TryAddSingleton<IEmails, Emails>();
         services.TryAddSingleton<EmailDelivery>();
+        services.TryAddSingleton<OperatorOverrides>();
+        services.TryAddSingleton<OperatorDeclaration>();
+        services.TryAddSingleton<OperatorInbox>();
+        services.TryAddSingleton<OperatorOutcomes>();
         services.AddHostedService<HeraldWorker>();
+        services.AddHostedService<OperatorWorker>();
         return services;
     }
 }

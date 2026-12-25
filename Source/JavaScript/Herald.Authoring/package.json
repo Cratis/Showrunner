@@ -1,0 +1,73 @@
+{
+    "type": "module",
+    "name": "@cratis/showrunner.herald.authoring",
+    "version": "1.0.0",
+    "description": "Generated TypeScript proxies for authoring Herald emails — the commands and queries for the screen where the people running a product define its templates, look and sender, request an email and see what became of it, built on Cratis Arc.",
+    "keywords": [
+        "cratis",
+        "showrunner",
+        "herald",
+        "email",
+        "authoring",
+        "arc",
+        "proxies",
+        "typescript"
+    ],
+    "homepage": "https://github.com/Cratis/Showrunner",
+    "author": "Cratis",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Cratis/Showrunner.git"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "files": [
+        "dist",
+        "**/*.ts",
+        "**/*.tsx",
+        "!**/for_*/**",
+        "!**/given/**",
+        "!Examples/**",
+        "!**/*.tsbuildinfo"
+    ],
+    "main": "dist/cjs/index.js",
+    "module": "dist/esm/index.js",
+    "types": "dist/esm/index.d.ts",
+    "exports": {
+        "./package.json": "./package.json",
+        ".": {
+            "import": {
+                "types": "./dist/esm/index.d.ts",
+                "default": "./dist/esm/index.js"
+            },
+            "require": {
+                "types": "./dist/cjs/index.d.ts",
+                "default": "./dist/cjs/index.js"
+            }
+        }
+    },
+    "scripts": {
+        "prepare": "yarn g:build",
+        "clean": "yarn g:clean",
+        "compile": "yarn g:compile",
+        "build": "yarn g:build",
+        "lint": "yarn g:lint",
+        "lint:ci": "yarn g:lint:ci",
+        "test": "yarn g:test",
+        "test:watch": "yarn g:test:watch",
+        "ci": "yarn g:ci",
+        "up": "yarn g:up"
+    },
+    "devDependencies": {
+        "@cratis/arc": "25.18.0",
+        "@cratis/arc.react": "25.18.0",
+        "@cratis/fundamentals": "7.34.4"
+    },
+    "peerDependencies": {
+        "@cratis/arc": "^24.8.0 || ^25.0.0",
+        "@cratis/arc.react": "^24.8.0 || ^25.0.0",
+        "@cratis/fundamentals": "^7.34.4"
+    }
+}

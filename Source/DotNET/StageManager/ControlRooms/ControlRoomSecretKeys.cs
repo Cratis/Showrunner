@@ -37,4 +37,14 @@ public static class ControlRoomSecretKeys
 
     /// <summary>The public endpoint of the authority.</summary>
     public const string Endpoint = "endpoint";
+
+    /// <summary>
+    /// The id of the enrollment the certificate came from, in the certificate Secret. It tells a code that was spent on this certificate from a new one.
+    /// </summary>
+    public const string Enrollment = "enrollment";
+
+    /// <summary>
+    /// The address the enrollment is expected to be for, in the enrollment Secret, written by whoever put the code there. A code for another address is not redeemed.
+    /// </summary>
+    public const string Tunnel = "tunnel";
 }

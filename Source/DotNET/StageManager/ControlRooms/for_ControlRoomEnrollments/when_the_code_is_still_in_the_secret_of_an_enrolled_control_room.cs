@@ -41,6 +41,7 @@ public class when_the_code_is_still_in_the_secret_of_an_enrolled_control_room : 
     void Value(string key, string value) => _cluster.GetSecretValue("shop", "direct-tunnel", key, Arg.Any<CancellationToken>()).Returns(value);
 
     [Fact] void should_be_enrolled() => _state.Enrolled.ShouldBeTrue();
-    [Fact] void should_remove_the_spent_code() => _cluster.Received(1).WriteSecret("shop", "enrollment", Arg.Is<IReadOnlyDictionary<string, string>>(_ => !_.ContainsKey(ControlRoomSecretKeys.Code)), null, Arg.Any<CancellationToken>());
+    [Fact] void should_remove_the_spent_code() => _cluster.Received(1).RemoveSecretKey("shop", "enrollment", ControlRoomSecretKeys.Code, Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+    [Fact] void should_leave_the_rest_of_the_secret_alone() => _cluster.DidNotReceive().WriteSecret("shop", "enrollment", Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<ControlRoom>(), Arg.Any<CancellationToken>());
 }
 #endif

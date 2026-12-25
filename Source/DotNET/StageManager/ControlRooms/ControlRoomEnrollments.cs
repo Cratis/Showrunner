@@ -18,6 +18,7 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 public class ControlRoomEnrollments(IControlRoomCluster cluster, ControlRoomEnrollmentClient client, TimeProvider timeProvider, ILogger<ControlRoomEnrollments> logger)
 {
     readonly ConcurrentDictionary<string, ControlRoomCredentials> _unsaved = new(StringComparer.Ordinal);
+    readonly ConcurrentDictionary<string, string> _enrollmentOf = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Reads the credentials a control room holds, without asking the authority for anything.
@@ -68,7 +69,21 @@ public class ControlRoomEnrollments(IControlRoomCluster cluster, ControlRoomEnro
         var held = await Read(controlRoom, cancellationToken);
         if (held is { } current)
         {
-            await RemoveSpentCode(controlRoom, current.Credentials, cancellationToken);
+            // A code beside a certificate is either the one the certificate came from, which is spent and removed, or a new one a person put there to
+            // enroll again, after a revocation or an expiry. The new one replaces what is held; when it is not accepted, what is held stays.
+            if (await NewCode(controlRoom, current.Credentials, now, cancellationToken) is { } code)
+            {
+                var replaced = await Redeem(controlRoom, code, now, cancellationToken);
+                if (replaced.Enrolled)
+                {
+                    return replaced;
+                }
+            }
+            else
+            {
+                await RemoveSpentCode(controlRoom, current.Credentials, cancellationToken);
+            }
+
             if (current.Credentials.NotAfter <= now)
             {
                 return new(null, "CertificateExpired", "The certificate has expired. Enroll again with a new code.");
@@ -95,6 +110,13 @@ public class ControlRoomEnrollments(IControlRoomCluster cluster, ControlRoomEnro
         return await Redeem(controlRoom, now, cancellationToken);
     }
 
+    static bool IsFor(ControlRoomEnrollmentCode code, string? expected) =>
+        string.IsNullOrWhiteSpace(expected)
+        || (Uri.TryCreate(expected.Trim(), UriKind.Absolute, out var wanted)
+            && Uri.TryCreate(code.Endpoint, UriKind.Absolute, out var carried)
+            && wanted.Scheme == Uri.UriSchemeHttps
+            && string.Equals(wanted.Authority, carried.Authority, StringComparison.OrdinalIgnoreCase));
+
     async Task<ControlRoomEnrollmentState> Redeem(ControlRoom controlRoom, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var @namespace = controlRoom.Metadata.NamespaceProperty;
@@ -114,6 +136,38 @@ public class ControlRoomEnrollments(IControlRoomCluster cluster, ControlRoomEnro
             return new(null, "InvalidCode", "The enrollment code could not be read.");
         }
 
+        return await Redeem(controlRoom, code, now, cancellationToken);
+    }
+
+    async Task<ControlRoomEnrollmentCode?> NewCode(ControlRoom controlRoom, ControlRoomCredentials held, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var @namespace = controlRoom.Metadata.NamespaceProperty;
+        if (string.IsNullOrWhiteSpace(controlRoom.Spec.EnrollmentSecretName)
+            || !ControlRoomEnrollmentCode.TryParse(await cluster.GetSecretValue(@namespace, controlRoom.Spec.EnrollmentSecretName, ControlRoomSecretKeys.Code, cancellationToken), out var code))
+        {
+            return null;
+        }
+
+        // A certificate stored before the enrollment was written beside it cannot tell the two apart, so its code counts as spent until the certificate expires.
+        var enrollment = await cluster.GetSecretValue(@namespace, ControlRoomNames.CertificateSecret(controlRoom), ControlRoomSecretKeys.Enrollment, cancellationToken);
+        var isNew = string.IsNullOrEmpty(enrollment)
+            ? held.NotAfter <= now
+            : !string.Equals(enrollment, code.EnrollmentId, StringComparison.Ordinal);
+        return isNew ? code : null;
+    }
+
+    async Task<ControlRoomEnrollmentState> Redeem(ControlRoom controlRoom, ControlRoomEnrollmentCode code, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var @namespace = controlRoom.Metadata.NamespaceProperty;
+
+        // Whoever put the code there may have said which control plane it is expected to be for; so may the resource. A code that names another is not redeemed:
+        // the code decides which authority this environment will trust and obey.
+        var expected = await cluster.GetSecretValue(@namespace, controlRoom.Spec.EnrollmentSecretName, ControlRoomSecretKeys.Tunnel, cancellationToken);
+        if (!IsFor(code, expected) || !IsFor(code, controlRoom.Spec.Endpoint))
+        {
+            return new(null, "UnexpectedAuthority", "The enrollment code is for another control plane than the one this control room is declared for, so it was not redeemed.");
+        }
+
         var credentials = await client.Redeem(code, cancellationToken);
         if (credentials is null)
         {
@@ -123,6 +177,7 @@ public class ControlRoomEnrollments(IControlRoomCluster cluster, ControlRoomEnro
 
         var key = @namespace + "/" + controlRoom.Metadata.Name;
         _unsaved[key] = credentials;
+        _enrollmentOf[credentials.Serial] = code.EnrollmentId;
         await Store(controlRoom, credentials, now, cancellationToken);
         _unsaved.TryRemove(key, out _);
         logger.Redeemed(@namespace, controlRoom.Metadata.Name, credentials.Identity);
@@ -140,25 +195,35 @@ public class ControlRoomEnrollments(IControlRoomCluster cluster, ControlRoomEnro
             return;
         }
 
-        // The code is spent. It is removed so that it is not kept where it could be read, and a new one is needed to enroll again.
-        await cluster.WriteSecret(controlRoom.Metadata.NamespaceProperty, name, new Dictionary<string, string> { [ControlRoomSecretKeys.Redeemed] = credentials.Serial }, null, cancellationToken);
+        // The code is spent. It is removed so that it is not kept where it could be read, and a new one is needed to enroll again. Only the code is
+        // taken out: whatever else the Secret holds is not this operator's to remove.
+        await cluster.RemoveSecretKey(controlRoom.Metadata.NamespaceProperty, name, ControlRoomSecretKeys.Code, new Dictionary<string, string> { [ControlRoomSecretKeys.Redeemed] = credentials.Serial }, cancellationToken);
     }
 
-    Task Store(ControlRoom controlRoom, ControlRoomCredentials credentials, DateTimeOffset issuedAt, CancellationToken cancellationToken) =>
-        cluster.WriteSecret(
-            controlRoom.Metadata.NamespaceProperty,
-            ControlRoomNames.CertificateSecret(controlRoom),
-            new Dictionary<string, string>
-            {
-                [ControlRoomSecretKeys.Certificate] = credentials.CertificatePem,
-                [ControlRoomSecretKeys.PrivateKey] = credentials.PrivateKeyPem,
-                [ControlRoomSecretKeys.Authority] = credentials.AuthorityPem,
-                [ControlRoomSecretKeys.Identity] = credentials.Identity,
-                [ControlRoomSecretKeys.Serial] = credentials.Serial,
-                [ControlRoomSecretKeys.Endpoint] = credentials.Endpoint,
-                [ControlRoomSecretKeys.IssuedAt] = issuedAt.ToString("O", CultureInfo.InvariantCulture),
-                [ControlRoomSecretKeys.NotAfter] = credentials.NotAfter.ToString("O", CultureInfo.InvariantCulture)
-            },
-            controlRoom,
-            cancellationToken);
+    async Task Store(ControlRoom controlRoom, ControlRoomCredentials credentials, DateTimeOffset issuedAt, CancellationToken cancellationToken)
+    {
+        var values = new Dictionary<string, string>
+        {
+            [ControlRoomSecretKeys.Certificate] = credentials.CertificatePem,
+            [ControlRoomSecretKeys.PrivateKey] = credentials.PrivateKeyPem,
+            [ControlRoomSecretKeys.Authority] = credentials.AuthorityPem,
+            [ControlRoomSecretKeys.Identity] = credentials.Identity,
+            [ControlRoomSecretKeys.Serial] = credentials.Serial,
+            [ControlRoomSecretKeys.Endpoint] = credentials.Endpoint,
+            [ControlRoomSecretKeys.IssuedAt] = issuedAt.ToString("O", CultureInfo.InvariantCulture),
+            [ControlRoomSecretKeys.NotAfter] = credentials.NotAfter.ToString("O", CultureInfo.InvariantCulture)
+        };
+
+        // A renewed certificate comes from the same enrollment as the one it replaces.
+        var enrollment = _enrollmentOf.TryGetValue(credentials.Serial, out var redeemed)
+            ? redeemed
+            : await cluster.GetSecretValue(controlRoom.Metadata.NamespaceProperty, ControlRoomNames.CertificateSecret(controlRoom), ControlRoomSecretKeys.Enrollment, cancellationToken);
+        if (!string.IsNullOrEmpty(enrollment))
+        {
+            values[ControlRoomSecretKeys.Enrollment] = enrollment;
+        }
+
+        await cluster.WriteSecret(controlRoom.Metadata.NamespaceProperty, ControlRoomNames.CertificateSecret(controlRoom), values, controlRoom, cancellationToken);
+        _enrollmentOf.TryRemove(credentials.Serial, out _);
+    }
 }

@@ -15,6 +15,8 @@ namespace Cratis.Showrunner.ControlRoom.Host;
 public static class ControlRoomEnrollmentEndpoints
 {
     const int MaximumBytes = 16 * 1024;
+    const int MaximumIdLength = 128;
+    const int MaximumSecretLength = 256;
 
     /// <summary>
     /// Registers the enrollment authority. The caller registers an <see cref="IControlRoomAuthority"/>, an <see cref="IControlRoomEnrollments"/> and the
@@ -42,7 +44,9 @@ public static class ControlRoomEnrollmentEndpoints
             async (HttpContext http, ControlRoomEnrollmentAuthority enrollment) =>
             {
                 var body = await Read<RedeemBody>(http);
-                if (body is null || body.EnrollmentId is null || body.Secret is null || Decode(body.Csr) is not { } csr)
+
+                // An id or a secret longer than any this authority makes is not looked up, and is never written to a log.
+                if (body is null || body.EnrollmentId is not { Length: > 0 and <= MaximumIdLength } || body.Secret is not { Length: > 0 and <= MaximumSecretLength } || Decode(body.Csr) is not { } csr)
                 {
                     return Respond(ControlRoomIssuance.Refused(2));
                 }

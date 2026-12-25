@@ -41,11 +41,15 @@ public class ControlRoomEnrollmentLedger(IControlRoomEventStores eventStores, Ti
 
         var spent = events.OfType<ControlRoomEnrollmentRedeemed>().Any(_ => _.EnrollmentId == enrollmentId);
         var revokedAfter = events.Skip(createdAt + 1).Any(_ => _ is ControlRoomEnvironmentRevoked);
+
+        // Only the newest code of an environment can be redeemed: a later code replaces this one, and so does the redemption of any other,
+        // so a code that leaked or was left behind cannot enroll a second holder of the same identity.
+        var superseded = events.Skip(createdAt + 1).Any(_ => _ is ControlRoomEnrollmentCreated or ControlRoomEnrollmentRedeemed);
         var expired = enrollment.ExpiresAt <= timeProvider.GetUtcNow();
         var matches = ControlRoomSecrets.Matches(secret, enrollment.SecretHash);
-        if (spent || revokedAfter || expired || !matches)
+        if (spent || revokedAfter || superseded || expired || !matches)
         {
-            logger?.NotClaimable(enrollmentId, spent, revokedAfter, expired, matches);
+            logger?.NotClaimable(enrollmentId, spent, revokedAfter || superseded, expired, matches);
             return null;
         }
 
@@ -59,7 +63,9 @@ public class ControlRoomEnrollmentLedger(IControlRoomEventStores eventStores, Ti
             logger?.NotAppended(enrollmentId, string.Join("; ", result.ConstraintViolations.Select(_ => _.Message)), string.Join("; ", result.Errors));
         }
 
-        return result.IsSuccess ? environment : null;
+        // An append under a key that was already used is answered as done already, not as a failure, so two callers racing with the same code
+        // would both look successful: only the one whose append was the first holds the code.
+        return result.IsSuccess && !result.WasAlreadyAppended ? environment : null;
     }
 
     /// <inheritdoc/>

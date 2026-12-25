@@ -6,21 +6,29 @@ using Microsoft.Extensions.Configuration;
 namespace Cratis.Showrunner.StageManager.ControlRooms;
 
 /// <summary>
-/// Whether this operator acts on <see cref="ControlRoom"/> resources. It is off unless the operator is told to, because a control room hands an outside
-/// control plane the ability to restart workloads, and a resource that was only schema before must not start doing that on an upgrade.
+/// Whether the operator takes part in control rooms, and how far one may reach. Off until the installation turns it on, because a control room lets its
+/// control plane restart workloads.
 /// </summary>
-/// <param name="Enabled">Whether control rooms are enrolled and connected.</param>
-public record ControlRoomOptions(bool Enabled)
+/// <param name="Enabled">Whether control rooms are enrolled and their tunnels kept open.</param>
+/// <param name="OperatorNamespace">The namespace the operator itself runs in. A control room declared there is the installation's own and may name other namespaces.</param>
+/// <param name="CrossNamespace">Whether a control room declared outside the operator's namespace may name namespaces other than its own.</param>
+public record ControlRoomOptions(bool Enabled, string OperatorNamespace = "", bool CrossNamespace = false)
 {
     /// <summary>
-    /// The configuration key that turns control rooms on, <c>ControlRooms:Enabled</c>, which is the environment variable <c>ControlRooms__Enabled</c>.
+    /// The setting that turns control rooms on.
     /// </summary>
     public const string EnabledKey = "ControlRooms:Enabled";
 
     /// <summary>
+    /// The setting that lets a control room outside the operator's namespace name namespaces other than its own.
+    /// </summary>
+    public const string CrossNamespaceKey = "ControlRooms:CrossNamespace";
+
+    /// <summary>
     /// Reads the options from configuration.
     /// </summary>
-    /// <param name="configuration">The <see cref="IConfiguration"/>.</param>
+    /// <param name="configuration">The configuration.</param>
     /// <returns>The options.</returns>
-    public static ControlRoomOptions From(IConfiguration configuration) => new(configuration.GetValue<bool>(EnabledKey));
+    public static ControlRoomOptions From(IConfiguration configuration) =>
+        new(configuration.GetValue<bool>(EnabledKey), configuration["POD_NAMESPACE"] ?? string.Empty, configuration.GetValue<bool>(CrossNamespaceKey));
 }

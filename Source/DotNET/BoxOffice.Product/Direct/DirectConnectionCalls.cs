@@ -1,7 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Security.Claims;
 using Cratis.Showrunner.BoxOffice.Product.SignIns;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -46,7 +48,7 @@ public class DirectConnectionCalls(
         headers.XContentTypeOptions = "nosniff";
         headers["Referrer-Policy"] = "no-referrer";
 
-        var person = http.Request.Headers[SignInHeaders.PrincipalId].ToString();
+        var person = await Person(http);
         if (string.IsNullOrWhiteSpace(person))
         {
             return Refusal(StatusCodes.Status401Unauthorized, "Sign in to use this page.");
@@ -69,6 +71,25 @@ public class DirectConnectionCalls(
             : Page(person, state.Stage, null);
     }
 
+    static async Task<string> Verified(HttpContext http)
+    {
+        try
+        {
+            var result = await http.AuthenticateAsync();
+            if (!result.Succeeded || result.Principal?.Identity?.IsAuthenticated != true)
+            {
+                return string.Empty;
+            }
+
+            return result.Principal.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? result.Principal.FindFirst("sub")?.Value ?? string.Empty;
+        }
+        catch (InvalidOperationException)
+        {
+            // No authentication is set up to ask, so nobody is known: the page stays shut rather than falling back to a header anyone can send.
+            return string.Empty;
+        }
+    }
+
     static string Field(IFormCollection form, string name) => form.TryGetValue(name, out var value) ? value.ToString() : string.Empty;
 
     static bool IsCrossSite(HttpRequest request)
@@ -81,6 +102,11 @@ public class DirectConnectionCalls(
         Results.Content(DirectPage.RenderRefusal(message), "text/html; charset=utf-8", statusCode: status);
 
     static IResult NotFound() => Refusal(StatusCodes.Status404NotFound, "There is nothing here.");
+
+    Task<string> Person(HttpContext http) =>
+        options.Value.Direct.RequireVerifiedIdentity
+            ? Verified(http)
+            : Task.FromResult(http.Request.Headers[SignInHeaders.PrincipalId].ToString());
 
     async Task<IResult> Post(HttpContext http, string person, DirectLinkStage stage)
     {

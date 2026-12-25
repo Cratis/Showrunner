@@ -16,11 +16,11 @@ public class a_bundle_whose_tunnel_is_the_one_the_deployment_sets : a_direct_con
         _options.Direct.TunnelEndpoint = "https://tunnel.example.com";
         Redeems();
         Connects(DirectLinkHealth.Healthy);
-        var bundle = new ControlRoomEnrollmentBundle("kernel-code", "control-room-code", "https://tunnel.example.com").Format();
+        var bundle = new ControlRoomEnrollmentBundle("kernel-code", ControlRoomCode, "https://tunnel.example.com").Format();
         _result = await _connection.Attempt(bundle, null, CancellationToken.None);
     }
 
     [Fact] void should_connect() => _result.ShouldEqual(DirectAttemptResult.Connected);
-    [Fact] void should_hand_the_control_room_to_its_registration() => _controlRooms.Received(1).Register("control-room-code", "https://tunnel.example.com", Arg.Any<CancellationToken>());
+    [Fact] void should_hand_the_control_room_to_its_registration() => _controlRooms.Received(1).Register(ControlRoomCode, "https://tunnel.example.com", Arg.Any<CancellationToken>());
 }
 #endif

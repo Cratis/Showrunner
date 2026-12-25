@@ -21,10 +21,11 @@ builder.AddBoxOfficeProduct(options =>
 | `Enabled` | `false` | The page, and redemption from configuration, exist. |
 | `Path` | `/.cratis/showrunner/direct` | The page's path. |
 | `Administrators` | empty | The subjects, as AuthProxy presents them, who may use the page. Empty means nobody; the first person to arrive never becomes the administrator. |
+| `RequireVerifiedIdentity` | `false` | Takes the person from the application's own authentication (its default scheme) and never from the header. Turn it on wherever the application verifies forwarded identity, as an application run by Stage Manager with a signed hop does: a caller that reaches the application around the proxy can then not name itself an administrator. |
 | `ExpectedEndpointHost` | empty | The one host the product may link to. A manually typed endpoint is accepted only when this is set and the endpoint is HTTPS on this host. |
 | `AllowReenrollment` | `false` | The page may open again, but only when the link is also unrecoverable. |
 | `LinkEndpoint` | empty | The address of the link, such as `https://link.cratis.direct`. When set, the code must carry that host and the page does not ask for it. When empty the page offers an optional field whose placeholder is Cratis Direct's address; left empty it uses the address the code carries. |
-| `TunnelEndpoint` | empty | The address of the control plane's tunnel, such as `https://tunnel.cratis.direct`. When set, a bundle's control room must carry that address and the page does not ask for it. When empty the page offers an optional field, with the same placeholder behavior. |
+| `TunnelEndpoint` | empty | The address of the control plane's tunnel, such as `https://tunnel.cratis.direct`. When set, the code of a bundle's control room must be for that address and the page does not ask for it. When empty the page offers an optional field, with the same placeholder behavior. Set it whenever the link is pinned: see [One code for the kernel and the control room](#one-code-for-the-kernel-and-the-control-room). |
 | `EnrollmentCode` | empty | A code to redeem at startup without the page. Supply it from a secret store or the environment. |
 | `MaximumAttempts` / `AttemptWindow` | 5 / 15 minutes | How many attempts the page and the configured code may make together. |
 
@@ -32,7 +33,7 @@ Redeeming needs Chronicle prerequisites; see [What Chronicle needs](#what-chroni
 
 ## Three factors
 
-1. The request comes through AuthProxy with an authenticated principal (`x-ms-client-principal-id`). Without one the page answers `401`.
+1. The request comes through AuthProxy with an authenticated principal (`x-ms-client-principal-id`). Without one the page answers `401`. The header is trusted as the proxy sets it, so the application must be reachable through the proxy only; where it is not, turn on `RequireVerifiedIdentity`.
 2. The principal is in `Administrators`. Otherwise it answers `403`.
 3. The enrollment code, which carries the endpoint, the fingerprint of the certificate authority and a secret.
 
@@ -110,7 +111,17 @@ A Chronicle that the Stage Manager operator runs as a `Production` with federati
 
 ## One code for the kernel and the control room
 
-The code a person pastes can be a bundle (it starts with `cro1.`) that carries the code of the Chronicle kernel and the code of the product's control room, so there is one enrollment to make and one to revoke. A plain Chronicle code still works and enrolls the kernel only. The page redeems the kernel's part with `IDirectEnrollment` and hands the control room's part to `IControlRoomRegistration`, an optional port: its `Register(enrollmentCode, tunnel)` keeps the code where the operator reads it and declares the `ControlRoom` resource, so [Stage Manager](../StageManager/control-room.md) enrolls it and opens the tunnel. The default is `KubernetesControlRoomRegistration`: it writes the code to the Secret named by `Direct.ControlRoomEnrollmentSecret` (`direct-enrollment`) in the namespace the application runs in, with the application's own service account. Declare that Secret, the `ControlRoom` and the right to write it with the `ControlRoom` Pulumi component of `Cratis.Showrunner.StageManager.Pulumi` (`EnrollmentWriter` names the application's service account); a product needs nothing else. Register your own `IControlRoomRegistration` to keep the code somewhere else. Outside a cluster, or without that right, the part is left alone and logged. A control room that cannot be set up never undoes the link to Chronicle, and the code is never logged.
+The code a person pastes can be a bundle (it starts with `cro1.`) that carries the code of the Chronicle kernel and the code of the product's control room, so there is one enrollment to make and one to revoke. A plain Chronicle code still works and enrolls the kernel only. The page redeems the kernel's part with `IDirectEnrollment` and hands the control room's part to `IControlRoomRegistration`, an optional port: its `Register(enrollmentCode, tunnel)` keeps the code where the operator reads it and declares the `ControlRoom` resource, so [Stage Manager](../StageManager/control-room.md) enrolls it and opens the tunnel. The address that counts for a control room is the one inside its own code, because that is the authority the operator enrolls with and then obeys. The page decides about it before anything is spent:
+
+| What is set | What the control room's code must be for |
+| --- | --- |
+| `TunnelEndpoint`, or a tunnel typed on the page | That address. Anything else refuses the whole attempt. |
+| Only a pinned link (`ExpectedEndpointHost` or `LinkEndpoint`) | The pinned host. A control room elsewhere is left alone and logged, and the link to Chronicle is still made. |
+| Nothing | Any address, and only when the bundle's Chronicle code was itself accepted: a bundle pasted over a link that already exists does not set up a control room. |
+
+The address the bundle carries beside the code must agree with the code. The registration writes the address it accepted next to the code, and the operator redeems the code only there.
+
+The default is `KubernetesControlRoomRegistration`: it writes the code to the Secret named by `Direct.ControlRoomEnrollmentSecret` (`direct-enrollment`) in the namespace the application runs in, with the application's own service account. Declare that Secret, the `ControlRoom` and the right to write it with the `ControlRoom` Pulumi component of `Cratis.Showrunner.StageManager.Pulumi` (`EnrollmentWriter` names the application's service account); a product needs nothing else. Register your own `IControlRoomRegistration` to keep the code somewhere else. Outside a cluster, or without that right, the part is left alone and logged. A control room that cannot be set up never undoes the link to Chronicle, and the code is never logged.
 
 ## The port
 

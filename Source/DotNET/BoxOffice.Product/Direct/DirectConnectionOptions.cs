@@ -31,6 +31,14 @@ public class DirectConnectionOptions
     public IList<string> Administrators { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets whether the person is taken from the application's own authentication instead of the header the proxy sets. With it on, the page
+    /// asks the default authentication scheme who is signed in and never reads the header itself, so a caller that reaches the application around the
+    /// proxy cannot name itself an administrator. Turn it on wherever the application verifies forwarded identity, as an application run by Stage
+    /// Manager with a signed hop does. Off by default, where the page trusts the header as the proxy sets it.
+    /// </summary>
+    public bool RequireVerifiedIdentity { get; set; }
+
+    /// <summary>
     /// Gets or sets the one host the product may be linked to. A manually typed endpoint is only accepted when this is
     /// set and the endpoint is on this host over HTTPS; an endpoint carried by the code must be on it too.
     /// </summary>

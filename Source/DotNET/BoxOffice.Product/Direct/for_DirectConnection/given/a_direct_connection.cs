@@ -10,6 +10,11 @@ public class a_direct_connection : Specification
 {
     protected const string Code = "the-enrollment-code";
     protected const string Endpoint = "https://chronicle.example.com:35000";
+    protected const string Tunnel = "https://tunnel.example.com";
+    protected static readonly string ControlRoomCode = ControlRoomCodeAt(Tunnel);
+
+    protected static string ControlRoomCodeAt(string endpoint) =>
+        new Cratis.Showrunner.ControlRoom.ControlRoomEnrollmentCode(endpoint, "ab12", "shop.0011223344556677", "a-secret").Format();
 
     protected BoxOfficeProductOptions _options;
     protected IDirectEnrollment _enrollment;

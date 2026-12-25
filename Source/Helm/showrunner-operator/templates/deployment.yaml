@@ -75,6 +75,9 @@ spec:
             # Whether ControlRoom resources are enrolled and connected. Off unless the chart turns it on.
             - name: ControlRooms__Enabled
               value: {{ (.Values.controlRooms).enabled | default false | quote }}
+            # Whether a ControlRoom outside the operator's namespace may name namespaces other than its own. Off unless the chart turns it on.
+            - name: ControlRooms__CrossNamespace
+              value: {{ (.Values.controlRooms).crossNamespace | default false | quote }}
             {{- with .Values.watchdog }}
             {{- if .enabled }}
             # The watchdog the operator schedules: Watchdog__Enabled turns it on, the rest says how it runs and where its facts go.

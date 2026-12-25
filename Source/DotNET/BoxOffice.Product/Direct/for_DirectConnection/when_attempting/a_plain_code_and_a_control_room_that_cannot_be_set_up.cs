@@ -19,7 +19,7 @@ public class a_plain_code_and_a_control_room_that_cannot_be_set_up : a_direct_co
         _plain = await _connection.Attempt(Code, null, CancellationToken.None);
         await _record.Reopened(CancellationToken.None);
         _controlRooms.Register(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns<Task>(_ => throw new InvalidOperationException("the cluster said no"));
-        _failing = await _connection.Attempt(new ControlRoomEnrollmentBundle("kernel-code", "control-room-code").Format(), null, CancellationToken.None);
+        _failing = await _connection.Attempt(new ControlRoomEnrollmentBundle("kernel-code", ControlRoomCode).Format(), null, CancellationToken.None);
     }
 
     [Fact] void should_link_chronicle_from_a_plain_code() => _plain.ShouldEqual(DirectAttemptResult.Connected);

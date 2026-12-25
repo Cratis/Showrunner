@@ -15,7 +15,7 @@ public class a_bundle_whose_tunnel_is_not_the_one_the_deployment_sets : a_direct
     {
         _options.Direct.TunnelEndpoint = "https://tunnel.example.com";
         Redeems();
-        var bundle = new ControlRoomEnrollmentBundle("kernel-code", "control-room-code", "https://elsewhere.example.net").Format();
+        var bundle = new ControlRoomEnrollmentBundle("kernel-code", ControlRoomCode, "https://elsewhere.example.net").Format();
         _result = await _connection.Attempt(bundle, null, CancellationToken.None);
     }
 

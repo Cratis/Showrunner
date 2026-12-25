@@ -30,6 +30,9 @@ public static class ControlRoomOperations
     /// <summary>Reports the CPU and memory the pods of the allowed namespaces use, from the cluster's metrics API.</summary>
     public const string Metrics = "metrics";
 
+    /// <summary>Reports the findings of the environment's watchdog that are open, so the control plane can correct what it believes after a missed fact.</summary>
+    public const string Findings = "findings";
+
     /// <summary>Every operation the tunnel knows.</summary>
-    public static readonly IReadOnlyList<string> All = [Status, RestartDeployment, ScaleDeployment, DeleteEvictedPods, RunJob, Metrics];
+    public static readonly IReadOnlyList<string> All = [Status, RestartDeployment, ScaleDeployment, DeleteEvictedPods, RunJob, Metrics, Findings];
 }

@@ -85,6 +85,13 @@ public interface IControlRoomCluster
     Task<IReadOnlyList<ControlRoomPodUsage>?> ListPodUsage(IEnumerable<string> namespaces, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Lists the findings of the watchdog that were published and have not recovered.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The open findings, or an empty list when the watchdog publishes nothing.</returns>
+    Task<IReadOnlyList<ControlRoomFinding>> ListOpenFindings(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Lists the control rooms in the cluster.
     /// </summary>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>

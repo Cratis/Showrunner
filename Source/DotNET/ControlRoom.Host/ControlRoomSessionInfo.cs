@@ -14,6 +14,11 @@ namespace Cratis.Showrunner.ControlRoom.Host;
 public record ControlRoomSessionInfo(string Environment, string Identity, ControlRoomHello Hello, DateTimeOffset ConnectedAt, DateTimeOffset LastSeen)
 {
     /// <summary>
+    /// Gets the summary of the open findings the last heartbeat carried, or <see langword="null"/> when no heartbeat has carried one.
+    /// </summary>
+    public ControlRoomDigest? Digest { get; init; }
+
+    /// <summary>
     /// Gets what the environment said before it closed the tunnel on purpose, or <see langword="null"/> when it has not.
     /// </summary>
     public ControlRoomGoodbye? Goodbye { get; init; }

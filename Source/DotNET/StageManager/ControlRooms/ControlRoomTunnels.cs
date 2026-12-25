@@ -296,12 +296,26 @@ public class ControlRoomTunnels(
                     return;
                 }
 
-                writer.TryWrite(new() { Kind = TunnelFrameKind.Heartbeat });
+                writer.TryWrite(new() { Kind = TunnelFrameKind.Heartbeat, Payload = await DigestOfOpenFindings(session.Token) });
             }
         }
         catch (OperationCanceledException)
         {
             // The tunnel closed.
+        }
+    }
+
+    async Task<byte[]> DigestOfOpenFindings(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return ControlRoomJson.Write(ControlRoomDigest.Of(await cluster.ListOpenFindings(cancellationToken)));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // A heartbeat without a digest still says the connection is alive; the control plane then has nothing to compare and asks for the list.
+            logger.ListingFailed(exception);
+            return [];
         }
     }
 

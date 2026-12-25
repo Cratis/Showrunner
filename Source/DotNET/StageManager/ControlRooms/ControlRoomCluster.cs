@@ -13,8 +13,9 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 /// </summary>
 /// <param name="client">The <see cref="IKubernetesClient"/>.</param>
 /// <param name="resources">The <see cref="IClusterResources"/>.</param>
+/// <param name="watchdog">The settings of the operator's watchdog, which say where it records what it published.</param>
 /// <param name="timeProvider">The <see cref="TimeProvider"/>.</param>
-public class ControlRoomCluster(IKubernetesClient client, IClusterResources resources, TimeProvider timeProvider) : IControlRoomCluster
+public class ControlRoomCluster(IKubernetesClient client, IClusterResources resources, Watchdogs.WatchdogSettings watchdog, TimeProvider timeProvider) : IControlRoomCluster
 {
     const string RestartedAt = "kubectl.kubernetes.io/restartedAt";
 
@@ -195,6 +196,13 @@ public class ControlRoomCluster(IKubernetesClient client, IClusterResources reso
         }
 
         return usage;
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<ControlRoomFinding>> ListOpenFindings(CancellationToken cancellationToken)
+    {
+        var published = Watchdogs.WatchdogPublished.Parse(await resources.GetConfigMapValueAsync(watchdog.Namespace, watchdog.PublishedConfigMap, Watchdogs.WatchdogPublished.Key, cancellationToken));
+        return [.. published.Open.Select(open => new ControlRoomFinding(open.Key, open.Value.Severity, open.Value.FirstSeen))];
     }
 
     /// <inheritdoc/>

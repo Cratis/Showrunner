@@ -25,6 +25,12 @@ sealed class ControlRoomSession(ControlRoomSessionInfo info)
     public void Seen(DateTimeOffset now) => Info = Info with { LastSeen = now };
 
     /// <summary>
+    /// Records the summary of the open findings a heartbeat carried.
+    /// </summary>
+    /// <param name="digest">The digest.</param>
+    public void Summarized(ControlRoomDigest digest) => Info = Info with { Digest = digest };
+
+    /// <summary>
     /// Records what the environment said before it closed the tunnel on purpose.
     /// </summary>
     /// <param name="goodbye">What it said.</param>

@@ -105,6 +105,10 @@ public class ControlRoomTunnelService(
                 {
                     session.Answer(frame);
                 }
+                else if (frame.Kind == TunnelFrameKind.Heartbeat && frame.Payload.Length > 0 && ControlRoomJson.Read<ControlRoomDigest>(frame.Payload) is { } digest)
+                {
+                    session.Summarized(digest);
+                }
                 else if (frame.Kind == TunnelFrameKind.Goodbye && ControlRoomJson.Read<ControlRoomGoodbye>(frame.Payload) is { } goodbye)
                 {
                     session.SaidGoodbye(goodbye, timeProvider.GetUtcNow());

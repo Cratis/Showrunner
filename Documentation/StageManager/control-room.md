@@ -35,6 +35,37 @@ spec:
 | --- | --- |
 | `status` | Reports the version and whether each deployment and stateful set in the allowed namespaces has all its replicas ready. |
 | `restart-deployment` | Restarts one deployment with a rolling restart. |
+| `scale-deployment` | Sets the replicas of one deployment, from 0 to 20. The replicas are part of what the grant is signed for. |
+| `delete-evicted-pods` | Deletes the pods of one namespace that the kubelet evicted (phase Failed, reason Evicted). No other pod is touched. |
+| `run-job` | Starts one run of a CronJob that carries the label `showrunner.cratis.io/remedy: "true"`. The Job is named after the request, so a repeat starts no second one. |
+| `metrics` | Reports the CPU and memory the pods of the allowed namespaces use, from the cluster's metrics API: at most 200 pods, the heaviest by CPU first, with a flag when it cut the list. A cluster without a metrics API answers `available: false`. |
+
+### Remedies a product ships
+
+A product that wants a problem fixed automatically declares the fix as a CronJob. It keeps the CronJob suspended and labels it as a remedy:
+
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: restart-ingest
+  namespace: shop
+  labels:
+    showrunner.cratis.io/remedy: "true"
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: fix
+              image: ghcr.io/example/shop-remedies:1.2.0
+```
+
+The control plane asks for `run-job` with the namespace and the name. The operator creates one Job from the template, owned by the CronJob, and labelled `showrunner.cratis.io/remedy-of`. The operator does not know what the fix does and runs no command of its own: the product's image does the work, so the product decides what is safe. Direct holds the policy that says which finding starts which remedy, how often, and when to give up and tell a person.
 
 ## Status
 

@@ -14,4 +14,22 @@ public static class ControlRoomOperations
 
     /// <summary>Restarts one deployment with a rolling restart.</summary>
     public const string RestartDeployment = "restart-deployment";
+
+    /// <summary>Sets the replicas of one deployment, from 0 to <see cref="ScaleDeploymentRequest.MaximumReplicas"/>.</summary>
+    public const string ScaleDeployment = "scale-deployment";
+
+    /// <summary>Deletes the pods of a namespace that the kubelet evicted. A pod that is Failed for another reason is left alone.</summary>
+    public const string DeleteEvictedPods = "delete-evicted-pods";
+
+    /// <summary>
+    /// Starts one run of a CronJob that its owner has marked as a remedy (the label <see cref="RunJobRequest.RemedyLabel"/>). The product ships the fix as a CronJob it keeps suspended; the
+    /// environment only starts it, and does not know what it does.
+    /// </summary>
+    public const string RunJob = "run-job";
+
+    /// <summary>Reports the CPU and memory the pods of the allowed namespaces use, from the cluster's metrics API.</summary>
+    public const string Metrics = "metrics";
+
+    /// <summary>Every operation the tunnel knows.</summary>
+    public static readonly IReadOnlyList<string> All = [Status, RestartDeployment, ScaleDeployment, DeleteEvictedPods, RunJob, Metrics];
 }

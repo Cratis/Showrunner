@@ -87,6 +87,117 @@ public class ControlRoomCluster(IKubernetesClient client, IClusterResources reso
     }
 
     /// <inheritdoc/>
+    public async Task<bool> ScaleDeployment(string @namespace, string name, int replicas, CancellationToken cancellationToken)
+    {
+        var deployment = await client.GetAsync<V1Deployment>(name, @namespace, cancellationToken);
+        if (deployment?.Spec is null)
+        {
+            return false;
+        }
+
+        if (deployment.Spec.Replicas != replicas)
+        {
+            deployment.Spec.Replicas = replicas;
+            await client.UpdateAsync(deployment, cancellationToken);
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public async Task<int> DeleteEvictedPods(string @namespace, CancellationToken cancellationToken)
+    {
+        var deleted = 0;
+        foreach (var pod in await client.ListAsync<V1Pod>(@namespace, cancellationToken: cancellationToken))
+        {
+            if (pod.Status?.Phase == "Failed" && pod.Status.Reason == "Evicted")
+            {
+                await client.DeleteAsync(pod, cancellationToken);
+                deleted++;
+            }
+        }
+
+        return deleted;
+    }
+
+    /// <inheritdoc/>
+    public async Task<string?> RunJob(string @namespace, string cronJob, string runId, CancellationToken cancellationToken)
+    {
+        var source = await client.GetAsync<V1CronJob>(cronJob, @namespace, cancellationToken);
+        if (source?.Spec?.JobTemplate?.Spec is null
+            || source.Metadata.Labels is not { } labels
+            || !labels.TryGetValue(RunJobRequest.RemedyLabel, out var marked)
+            || marked != "true")
+        {
+            return null;
+        }
+
+        var name = $"{cronJob}-remedy-{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(runId)))[..8]}";
+        if (name.Length > 63)
+        {
+            name = name[^63..].TrimStart('-', '.');
+        }
+
+        if (await client.GetAsync<V1Job>(name, @namespace, cancellationToken) is not null)
+        {
+            return name;
+        }
+
+        var template = source.Spec.JobTemplate;
+        var jobLabels = new Dictionary<string, string>(template.Metadata?.Labels ?? new Dictionary<string, string>(), StringComparer.Ordinal)
+        {
+            [RunJobRequest.RemedyOfLabel] = cronJob
+        };
+        await client.CreateAsync(
+            new V1Job
+            {
+                ApiVersion = "batch/v1",
+                Kind = "Job",
+                Metadata = new()
+                {
+                    Name = name,
+                    NamespaceProperty = @namespace,
+                    Labels = jobLabels,
+                    OwnerReferences = [new() { ApiVersion = "batch/v1", Kind = "CronJob", Name = cronJob, Uid = source.Metadata.Uid }]
+                },
+                Spec = template.Spec
+            },
+            cancellationToken);
+        return name;
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<ControlRoomPodUsage>?> ListPodUsage(IEnumerable<string> namespaces, CancellationToken cancellationToken)
+    {
+        var usage = new List<ControlRoomPodUsage>();
+        foreach (var @namespace in namespaces.Distinct(StringComparer.Ordinal))
+        {
+            IList<Performances.PodMetrics> pods;
+            try
+            {
+                pods = await client.ListAsync<Performances.PodMetrics>(@namespace, cancellationToken: cancellationToken);
+            }
+            catch (k8s.Autorest.HttpOperationException)
+            {
+                // The metrics API is an add-on; a cluster without it has no usage to report.
+                return null;
+            }
+
+            foreach (var pod in pods)
+            {
+                var containers = pod.Containers;
+                usage.Add(new(
+                    @namespace,
+                    pod.Metadata.Name,
+                    (long)Math.Round(containers.Sum(container => container.Usage.TryGetValue("cpu", out var cpu) ? (double)cpu.ToDecimal() : 0) * 1000, MidpointRounding.AwayFromZero),
+                    (long)containers.Sum(container => container.Usage.TryGetValue("memory", out var memory) ? (double)memory.ToDecimal() : 0)));
+            }
+        }
+
+        return usage;
+    }
+
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<ControlRoom>> ListControlRooms(CancellationToken cancellationToken) =>
         [.. await client.ListAsync<ControlRoom>(cancellationToken: cancellationToken)];
 

@@ -33,7 +33,7 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
     public async Task<TunnelFrame> Handle(ControlRoom controlRoom, TunnelFrame request, X509Certificate2 controlPlane, string version, CancellationToken cancellationToken)
     {
         var operation = request.Operation;
-        if (operation is not (ControlRoomOperations.Status or ControlRoomOperations.RestartDeployment))
+        if (!ControlRoomOperations.All.Contains(operation, StringComparer.Ordinal))
         {
             return Refuse(controlRoom, request, ControlRoomErrors.UnknownOperation, string.Empty);
         }
@@ -43,20 +43,13 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
             return Refuse(controlRoom, request, ControlRoomErrors.NotAllowed, string.Empty);
         }
 
-        RestartDeploymentRequest? restart = null;
-        var target = string.Empty;
-        if (operation == ControlRoomOperations.RestartDeployment)
+        var plan = Plan(request, version);
+        if (plan is null)
         {
-            restart = ControlRoomJson.Read<RestartDeploymentRequest>(request.Payload);
-            if (restart is null || string.IsNullOrWhiteSpace(restart.Namespace) || string.IsNullOrWhiteSpace(restart.Name))
-            {
-                return Refuse(controlRoom, request, ControlRoomErrors.InvalidRequest, string.Empty);
-            }
-
-            target = restart.Namespace + "/" + restart.Name;
+            return Refuse(controlRoom, request, ControlRoomErrors.InvalidRequest, string.Empty);
         }
 
-        var grant = ControlRoomGrants.Verify(request.Grant, controlPlane, request.RequestId, operation, target, timeProvider.GetUtcNow());
+        var grant = ControlRoomGrants.Verify(request.Grant, controlPlane, request.RequestId, operation, plan.Target, timeProvider.GetUtcNow());
         if (grant is null)
         {
             return Refuse(controlRoom, request, ControlRoomErrors.NoGrant, string.Empty);
@@ -75,27 +68,21 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
         }
 
         var namespaces = ControlRoomNames.Namespaces(controlRoom);
+        if (plan.Namespace.Length > 0 && !namespaces.Contains(plan.Namespace, StringComparer.Ordinal))
+        {
+            return Refuse(controlRoom, request, ControlRoomErrors.NotAllowed, grant.Subject);
+        }
+
         try
         {
-            if (restart is not null)
+            var (succeeded, answer, outcome) = await plan.Run(namespaces.Count > 0 && plan.Namespace.Length > 0 ? [plan.Namespace] : namespaces, cancellationToken);
+            if (!succeeded)
             {
-                if (!namespaces.Contains(restart.Namespace, StringComparer.Ordinal))
-                {
-                    return Refuse(controlRoom, request, ControlRoomErrors.NotAllowed, grant.Subject);
-                }
-
-                if (!await cluster.RestartDeployment(restart.Namespace, restart.Name, cancellationToken))
-                {
-                    return Refuse(controlRoom, request, ControlRoomErrors.Failed, grant.Subject);
-                }
-
-                Record(controlRoom, request, grant.Subject, "restarted " + target);
-                return Answer(request, new { restarted = true });
+                return Refuse(controlRoom, request, ControlRoomErrors.Failed, grant.Subject);
             }
 
-            var workloads = await cluster.ListWorkloads(namespaces, cancellationToken);
-            Record(controlRoom, request, grant.Subject, "reported " + workloads.Count + " workloads");
-            return Answer(request, new ControlRoomStatusAnswer(version, timeProvider.GetUtcNow(), workloads));
+            Record(controlRoom, request, grant.Subject, outcome);
+            return Answer(request, answer);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -104,13 +91,10 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
         }
     }
 
-    /// <summary>
-    /// Gets the short opaque id the log carries instead of a subject, which may identify a person. The same subject is always the same id.
-    /// </summary>
-    /// <param name="subject">The subject.</param>
-    /// <returns>The id.</returns>
     internal static string AuditId(string subject) =>
         subject.Length == 0 ? "unknown" : Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(subject)))[..12];
+
+    static bool IsName(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 253;
 
     static TunnelFrame Answer<T>(TunnelFrame request, T value) => new()
     {
@@ -129,4 +113,75 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
 
     void Record(ControlRoom controlRoom, TunnelFrame request, string subject, string outcome) =>
         logger.OperationRan(controlRoom.Metadata.NamespaceProperty, controlRoom.Metadata.Name, request.Operation, AuditId(subject), outcome);
+
+    /// <summary>
+    /// Plans one operation.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <param name="version">The version of the operator.</param>
+    /// <returns>The plan, or <see langword="null"/> when the payload is not valid.</returns>
+    PlannedOperation? Plan(TunnelFrame request, string version)
+    {
+        switch (request.Operation)
+        {
+            case ControlRoomOperations.Status:
+                return new(string.Empty, string.Empty, async (namespaces, token) =>
+                {
+                    var workloads = await cluster.ListWorkloads(namespaces, token);
+                    return (true, new ControlRoomStatusAnswer(version, timeProvider.GetUtcNow(), workloads), "reported " + workloads.Count + " workloads");
+                });
+
+            case ControlRoomOperations.RestartDeployment:
+                var restart = ControlRoomJson.Read<RestartDeploymentRequest>(request.Payload);
+                return restart is null || !IsName(restart.Namespace) || !IsName(restart.Name)
+                    ? null
+                    : new(restart.Namespace + "/" + restart.Name, restart.Namespace, async (_, token) =>
+                        await cluster.RestartDeployment(restart.Namespace, restart.Name, token)
+                            ? (true, new { restarted = true }, "restarted " + restart.Namespace + "/" + restart.Name)
+                            : (false, new { }, string.Empty));
+
+            case ControlRoomOperations.ScaleDeployment:
+                var scale = ControlRoomJson.Read<ScaleDeploymentRequest>(request.Payload);
+                return scale is null || !IsName(scale.Namespace) || !IsName(scale.Name) || scale.Replicas is < 0 or > ScaleDeploymentRequest.MaximumReplicas
+                    ? null
+                    : new(scale.Target(), scale.Namespace, async (_, token) =>
+                        await cluster.ScaleDeployment(scale.Namespace, scale.Name, scale.Replicas, token)
+                            ? (true, new { replicas = scale.Replicas }, $"scaled {scale.Namespace}/{scale.Name} to {scale.Replicas}")
+                            : (false, new { }, string.Empty));
+
+            case ControlRoomOperations.DeleteEvictedPods:
+                var evicted = ControlRoomJson.Read<DeleteEvictedPodsRequest>(request.Payload);
+                return evicted is null || !IsName(evicted.Namespace)
+                    ? null
+                    : new(evicted.Namespace, evicted.Namespace, async (_, token) =>
+                    {
+                        var deleted = await cluster.DeleteEvictedPods(evicted.Namespace, token);
+                        return (true, new { deleted }, $"deleted {deleted} evicted pods in {evicted.Namespace}");
+                    });
+
+            case ControlRoomOperations.RunJob:
+                var job = ControlRoomJson.Read<RunJobRequest>(request.Payload);
+                return job is null || !IsName(job.Namespace) || !IsName(job.CronJob)
+                    ? null
+                    : new(job.Namespace + "/" + job.CronJob, job.Namespace, async (_, token) =>
+                        await cluster.RunJob(job.Namespace, job.CronJob, request.RequestId, token) is { } started
+                            ? (true, new { job = started }, $"started {job.Namespace}/{started}")
+                            : (false, new { }, string.Empty));
+
+            case ControlRoomOperations.Metrics:
+                var metrics = ControlRoomJson.Read<MetricsRequest>(request.Payload) ?? new MetricsRequest(string.Empty);
+                return new(metrics.Namespace ?? string.Empty, metrics.Namespace ?? string.Empty, async (namespaces, token) =>
+                {
+                    var usage = await cluster.ListPodUsage(namespaces, token);
+                    var heaviest = (usage ?? []).OrderByDescending(pod => pod.CpuMillis).Take(MetricsRequest.MaximumPods + 1).ToList();
+                    var truncated = heaviest.Count > MetricsRequest.MaximumPods;
+                    return (true, new ControlRoomMetricsAnswer(timeProvider.GetUtcNow(), usage is not null, truncated, [.. heaviest.Take(MetricsRequest.MaximumPods)]), "reported the usage of " + heaviest.Count + " pods");
+                });
+
+            default:
+                return null;
+        }
+    }
+
+    sealed record PlannedOperation(string Target, string Namespace, Func<IEnumerable<string>, CancellationToken, Task<(bool Succeeded, object Answer, string Outcome)>> Run);
 }

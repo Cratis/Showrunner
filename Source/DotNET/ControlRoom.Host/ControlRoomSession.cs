@@ -24,6 +24,9 @@ sealed class ControlRoomSession(ControlRoomSessionInfo info)
     /// <param name="now">When.</param>
     public void Seen(DateTimeOffset now) => Info = Info with { LastSeen = now };
 
+    public void SaidGoodbye(ControlRoomGoodbye goodbye, DateTimeOffset now) =>
+        Info = Info with { Goodbye = goodbye, ExpectedBackBy = now.AddSeconds(Math.Clamp(goodbye.ExpectedAwaySeconds, 0, 3600)) };
+
     /// <summary>Starts waiting for the answer to a request.</summary>
     /// <param name="requestId">The id of the request.</param>
     /// <param name="cancellationToken">Stops the wait.</param>

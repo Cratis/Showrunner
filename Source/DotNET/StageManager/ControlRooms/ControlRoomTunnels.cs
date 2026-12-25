@@ -35,6 +35,7 @@ public class ControlRoomTunnels(
     static readonly TimeSpan _heartbeat = TimeSpan.FromSeconds(15);
     static readonly TimeSpan _silenceMeansGone = TimeSpan.FromSeconds(60);
     static readonly TimeSpan _longestPause = TimeSpan.FromSeconds(60);
+    static readonly TimeSpan _goodbyeGrace = TimeSpan.FromSeconds(2);
     static readonly string _version = typeof(ControlRoomTunnels).Assembly.GetName().Version?.ToString() ?? "0.0.0";
 
     readonly ConcurrentDictionary<string, Runner> _runners = new(StringComparer.Ordinal);
@@ -213,7 +214,14 @@ public class ControlRoomTunnels(
             },
             cancellationToken);
 
-        using var session = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        // When the operator stops or the control room changes, it says goodbye and gives the frame a moment to leave before it closes, so the control plane
+        // knows the gap is on purpose and how long to expect it to last.
+        using var session = new CancellationTokenSource();
+        await using var goodbye = cancellationToken.Register(() =>
+        {
+            outgoing.Writer.TryWrite(new() { Kind = TunnelFrameKind.Goodbye, Payload = ControlRoomJson.Write(new ControlRoomGoodbye("restarting", 120)) });
+            session.CancelAfter(_goodbyeGrace);
+        });
         var running = new ConcurrentDictionary<string, CancellationTokenSource>(StringComparer.Ordinal);
         var lastHeard = timeProvider.GetUtcNow();
         var pulse = Task.Run(() => Pulse(outgoing.Writer, () => timeProvider.GetUtcNow() - lastHeard > _silenceMeansGone, session), CancellationToken.None);

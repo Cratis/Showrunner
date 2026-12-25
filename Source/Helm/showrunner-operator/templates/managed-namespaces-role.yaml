@@ -46,6 +46,10 @@ rules:
   - apiGroups: ["apps"]
     resources: ["deployments", "statefulsets"]
     verbs: ["list"]
+  # A control room's delete-evicted-pods operation lists pods and deletes the ones the kubelet evicted (phase Failed, reason Evicted). It deletes no other pod.
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list", "delete"]
   # Chronicle, the managed Vault and the managed Neo4j of a Production.
   - apiGroups: ["apps"]
     resources: ["statefulsets"]

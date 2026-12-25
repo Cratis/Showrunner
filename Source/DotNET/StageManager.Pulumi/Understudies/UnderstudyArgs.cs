@@ -69,6 +69,11 @@ public sealed class UnderstudyArgs
     public UnderstudyKeysArgs? Keys { get; init; }
 
     /// <summary>
+    /// Gets where the Understudy reports what it did, or null for no reporting.
+    /// </summary>
+    public UnderstudyReportingArgs? Reporting { get; init; }
+
+    /// <summary>
     /// Gets the image of the job that takes the backups, or null for the Understudy image of the operator's release.
     /// </summary>
     public string? Image { get; init; }

@@ -20,7 +20,7 @@ public class when_the_watchdog_itself_is_not_working : Specification
 
     void Because()
     {
-        var (_, withFinding) = WatchdogDiff.Compute("kelda", new WatchdogReport(_now.AddMinutes(-10), _now.AddMinutes(-9), null, [_open]), WatchdogPublished.Nothing, _now.AddMinutes(-9), _interval);
+        var (_, withFinding) = WatchdogDiff.Compute("kelda", new WatchdogReport(_now.AddMinutes(-10), _now.AddMinutes(-9), null, [_open]), WatchdogPublished.Announced, _now.AddMinutes(-9), _interval);
 
         // The run after it did not complete. It carries the open findings of the run before, as the job does.
         var failedReport = new WatchdogReport(_now.AddMinutes(-1), null, "ClusterReadException: could not read pods", [_open]);

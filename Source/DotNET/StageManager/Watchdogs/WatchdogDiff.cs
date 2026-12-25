@@ -75,7 +75,7 @@ public static class WatchdogDiff
         }
 
         var status = StatusOf(report, now, interval);
-        var announced = published.Status ?? Healthy;
+        var announced = published.Status;
         if (status != announced)
         {
             var reason = status switch
@@ -89,7 +89,7 @@ public static class WatchdogDiff
             facts.Add(new WatchdogFact($"{watchdog}:status:{status}:{Stamp(report.CompletedAt ?? report.StartedAt)}", new WatchdogStatusChanged(watchdog, status, reason, now)));
         }
 
-        return (facts, new WatchdogPublished(status == Healthy ? null : status, open));
+        return (facts, new WatchdogPublished(status, open));
     }
 
     /// <summary>

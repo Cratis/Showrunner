@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.Chronicle.EventSequences;
 using Cratis.Showrunner.Herald.Rendering;
 using Microsoft.Extensions.Options;
 using MimeKit;
@@ -66,6 +67,21 @@ public class Emails(
             time.GetUtcNow());
 
         var store = await client.GetEventStore(EventStores.Name, options.Value.Namespace).WaitAsync(cancellationToken);
+        if (request.IdempotencyKey is not null)
+        {
+            var once = request.Subject is null
+                ? await store.EventLog.AppendOnce(request.About, queued, new IdempotencyKey(request.IdempotencyKey))
+                : await store.EventLog.AppendOnce(request.About, queued, new IdempotencyKey(request.IdempotencyKey), subject: request.Subject);
+
+            // The same key with another id and time is the same request again: it is already queued.
+            if (!once.IsSuccess && !once.WasAlreadyAppended && !once.HasIdempotencyConflicts)
+            {
+                throw new EmailNotQueued(typeof(EmailQueued), request.About, once);
+            }
+
+            return id;
+        }
+
         var result = request.Subject is null
             ? await store.EventLog.Append(request.About, queued)
             : await store.EventLog.Append(request.About, queued, subject: request.Subject);

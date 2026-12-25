@@ -77,6 +77,7 @@ Choose the backend packages for the part you are hosting, then add its TypeScrip
 | `Cratis.Showrunner.GuestList` | NuGet | The product side of audiences: records an operator's grants and answers which audiences apply |
 | `Cratis.Showrunner.GuestList.Authoring` | NuGet | The operator side of audiences: commands, queries and the outbox for granting and withdrawing |
 | `Cratis.Showrunner.GuestList.Contracts` | NuGet | GuestList's event contracts: the public events audiences are granted and withdrawn through |
+| `Cratis.Showrunner.Herald.Ante` | NuGet | Sends the invitation email for Ante's invitations, for both flows, once per token, with no code of the application's own |
 | `Cratis.Showrunner.Herald.Authoring` | NuGet | The operator side of Herald: commands, queries and the outbox for defining templates, the look and the sender of a product's email, requesting an email and reading what became of it |
 | `Cratis.Showrunner.Marquee.Authoring` | NuGet | Marquee's authoring backend — commands, query and outbox for writing announcements, built on Arc and Chronicle |
 | `Cratis.Showrunner.Marquee` | NuGet | Marquee's backend for products — receives announcements once, shows each tenant what its audience matches and records acknowledgements |

@@ -29,4 +29,10 @@ public record EmailRequest(EmailKind Kind, EventSourceId About, string To, IRead
     /// Gets the compliance subject the email's personal data belongs to, for erasure; null to use the event source.
     /// </summary>
     public Subject? Subject { get; init; }
+
+    /// <summary>
+    /// Gets a key that makes the request happen once: a second request with the same key queues nothing. Null to queue every
+    /// request.
+    /// </summary>
+    public string? IdempotencyKey { get; init; }
 }

@@ -14,5 +14,7 @@
   href: operator.md
 - name: Manage a product's email as an operator
   href: authoring.md
+- name: Send Ante's invitation emails
+  href: ante.md
 - name: Event reference
   href: event-reference.md

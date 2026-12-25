@@ -36,6 +36,15 @@ public interface IClusterReader
     Task<IReadOnlyList<VolumeUsage>> GetVolumeUsage(string node, TimeSpan timeout, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reads the disk usage of a node as its kubelet reports it.
+    /// </summary>
+    /// <param name="node">The node name.</param>
+    /// <param name="timeout">How long to wait for the kubelet.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The usage of the node's file systems.</returns>
+    Task<NodeStats> GetNodeStats(string node, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Lists persistent volume claims in all namespaces.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>

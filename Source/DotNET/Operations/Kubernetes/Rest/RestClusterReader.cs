@@ -40,6 +40,14 @@ public sealed class RestClusterReader(KubernetesRest api) : IClusterReader
     }
 
     /// <inheritdoc/>
+    public async Task<NodeStats> GetNodeStats(string node, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        using var timeLimit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeLimit.CancelAfter(timeout);
+        return KubernetesMapper.NodeStats(await api.GetText($"/api/v1/nodes/{Uri.EscapeDataString(node)}/proxy/stats/summary", "kubelet summary", timeLimit.Token));
+    }
+
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<ClaimInfo>> ListClaims(CancellationToken cancellationToken)
     {
         using var list = await api.Get("/api/v1/persistentvolumeclaims", "persistent volume claims", cancellationToken);

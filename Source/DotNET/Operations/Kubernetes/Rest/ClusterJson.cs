@@ -79,8 +79,16 @@ internal static class ClusterJson
             Text(spec, "nodeName"),
             disrupted.ValueKind == JsonValueKind.Object ? Time(Text(disrupted, "lastTransitionTime")) : null,
             [.. Array(spec, "volumes").Select(volume => Text(Property(volume, "persistentVolumeClaim"), "claimName")).OfType<string>()],
-            Strings(Property(metadata, "labels")) is { Count: > 0 } labels ? labels : null);
+            Strings(Property(metadata, "labels")) is { Count: > 0 } labels ? labels : null)
+        {
+            CpuRequestMillis = Math.Max(
+                Array(spec, "containers").Sum(CpuRequest),
+                Array(spec, "initContainers").Select(CpuRequest).DefaultIfEmpty(0).Max())
+        };
     }
+
+    static long CpuRequest(JsonElement container) =>
+        Quantity.CpuMillis(Text(Property(Property(container, "resources"), "requests"), "cpu"));
 
     static ContainerInfo Container(JsonElement status)
     {
@@ -105,7 +113,8 @@ internal static class ClusterJson
             Labels = Strings(Property(metadata, "labels")),
             Created = Time(Text(metadata, "creationTimestamp")),
             Deleting = Text(metadata, "deletionTimestamp") is not null,
-            TaintKeys = [.. Array(Property(node, "spec"), "taints").Select(taint => Text(taint, "key")).OfType<string>()]
+            TaintKeys = [.. Array(Property(node, "spec"), "taints").Select(taint => Text(taint, "key")).OfType<string>()],
+            AllocatableCpuMillis = Quantity.CpuMillis(Text(Property(Property(node, "status"), "allocatable"), "cpu"))
         };
     }
 

@@ -21,6 +21,7 @@ public static class JobChecks
     [
         PodsCheck.CheckName,
         NodesCheck.CheckName,
+        NodeResourcesCheck.CheckName,
         VolumesCheck.CheckName,
         CertificatesCheck.CheckName,
         CronJobFreshnessCheck.CheckName,
@@ -48,6 +49,7 @@ public static class JobChecks
             {
                 PodsCheck.CheckName => new PodsCheck(reader),
                 NodesCheck.CheckName => new NodesCheck(reader),
+                NodeResourcesCheck.CheckName => new NodeResourcesCheck(reader, settings.NodeResources),
                 VolumesCheck.CheckName => new VolumesCheck(reader, settings.Volumes),
                 CertificatesCheck.CheckName => new CertificatesCheck(reader),
                 CronJobFreshnessCheck.CheckName => new CronJobFreshnessCheck(reader, settings.CronJobs),

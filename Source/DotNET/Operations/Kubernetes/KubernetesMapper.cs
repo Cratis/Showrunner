@@ -34,7 +34,12 @@ internal static class KubernetesMapper
             pod.Spec?.NodeName,
             At(disrupted),
             [.. (pod.Spec?.Volumes ?? []).Where(volume => volume.PersistentVolumeClaim is not null).Select(volume => volume.PersistentVolumeClaim.ClaimName)],
-            pod.Metadata.Labels is null ? null : new Dictionary<string, string>(pod.Metadata.Labels, StringComparer.Ordinal));
+            pod.Metadata.Labels is null ? null : new Dictionary<string, string>(pod.Metadata.Labels, StringComparer.Ordinal))
+        {
+            CpuRequestMillis = Math.Max(
+                (pod.Spec?.Containers ?? []).Sum(container => Quantity.CpuMillis(CpuRequest(container))),
+                (pod.Spec?.InitContainers ?? []).Select(container => Quantity.CpuMillis(CpuRequest(container))).DefaultIfEmpty(0).Max())
+        };
     }
 
     /// <summary>
@@ -62,7 +67,8 @@ internal static class KubernetesMapper
         Labels = new Dictionary<string, string>(node.Metadata.Labels ?? new Dictionary<string, string>()),
         Created = At(node.Metadata.CreationTimestamp),
         Deleting = node.Metadata.DeletionTimestamp is not null,
-        TaintKeys = [.. (node.Spec?.Taints ?? []).Select(taint => taint.Key)]
+        TaintKeys = [.. (node.Spec?.Taints ?? []).Select(taint => taint.Key)],
+        AllocatableCpuMillis = node.Status?.Allocatable is { } allocatable && allocatable.TryGetValue("cpu", out var cpu) ? Quantity.CpuMillis(cpu.ToString()) : 0
     };
 
     /// <summary>
@@ -184,6 +190,29 @@ internal static class KubernetesMapper
 
         return usage;
     }
+
+    /// <summary>
+    /// Maps the node part of a kubelet summary.
+    /// </summary>
+    /// <param name="summary">The JSON of the summary.</param>
+    /// <returns>The usage of the node's file systems.</returns>
+    /// <exception cref="ClusterReadException">The summary has no node file system.</exception>
+    internal static NodeStats NodeStats(string summary)
+    {
+        using var document = JsonDocument.Parse(summary);
+        var node = Property(document.RootElement, "node");
+        var fs = Property(node, "fs");
+        if (Number(fs, "capacityBytes") is not { } capacity || Number(fs, "usedBytes") is not { } used)
+        {
+            throw new ClusterReadException("kubelet summary has no readable node file system");
+        }
+
+        var imageFs = Property(Property(node, "runtime"), "imageFs");
+        return new NodeStats(capacity, used, Number(imageFs, "capacityBytes") ?? 0, Number(imageFs, "usedBytes") ?? 0);
+    }
+
+    static string? CpuRequest(V1Container container) =>
+        container.Resources?.Requests is { } requests && requests.TryGetValue("cpu", out var cpu) ? cpu.ToString() : null;
 
     static JsonElement[] Items(JsonElement list) =>
         Property(list, "items") is { ValueKind: JsonValueKind.Array } items ? [.. items.EnumerateArray()] : [];

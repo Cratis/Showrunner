@@ -21,6 +21,11 @@ public sealed record NodeInfo(string Name, IReadOnlyList<NodeCondition> Conditio
     public const string BatchWorkload = "batch";
 
     /// <summary>
+    /// Gets the CPU the node offers to pods, in millicores, or 0 when it does not say.
+    /// </summary>
+    public long AllocatableCpuMillis { get; init; }
+
+    /// <summary>
     /// Gets the node labels.
     /// </summary>
     public IReadOnlyDictionary<string, string> Labels { get; init; } = new Dictionary<string, string>();

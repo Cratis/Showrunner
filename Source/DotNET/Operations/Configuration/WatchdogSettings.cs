@@ -60,6 +60,11 @@ public sealed record WatchdogSettings
     public VolumesCheckOptions Volumes { get; init; } = new();
 
     /// <summary>
+    /// Gets the options of the node resources check.
+    /// </summary>
+    public NodeResourcesCheckOptions NodeResources { get; init; } = new();
+
+    /// <summary>
     /// Gets the CronJobs that must keep succeeding.
     /// </summary>
     public IReadOnlyList<CronJobExpectation> CronJobs { get; init; } = [];

@@ -14,6 +14,7 @@
     <Project Path="Source/DotNET/ControlRoom.Host/ControlRoom.Host.csproj" />
     <Project Path="Source/DotNET/ControlRoom.Plane/ControlRoom.Plane.csproj" />
     <Project Path="Source/DotNET/Cue/Cue.csproj" />
+    <Project Path="Source/DotNET/Herald.Authoring/Herald.Authoring.csproj" />
     <Project Path="Source/DotNET/Herald.Contracts/Herald.Contracts.csproj" />
     <Project Path="Source/DotNET/Herald/Herald.csproj" />
     <Project Path="Source/DotNET/Payments.Mollie/Payments.Mollie.csproj" />

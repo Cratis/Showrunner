@@ -60,6 +60,9 @@
             "path": "./Source/JavaScript/Cue.React"
         },
         {
+            "path": "./Source/JavaScript/Herald.Authoring"
+        },
+        {
             "path": "./Source/JavaScript/Marquee"
         },
         {

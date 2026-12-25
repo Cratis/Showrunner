@@ -3,6 +3,7 @@
 
 using System.Text.RegularExpressions;
 using Cratis.DependencyInjection;
+using Cratis.Showrunner.Herald.Operator;
 using Microsoft.Extensions.Options;
 
 namespace Cratis.Showrunner.Herald.Rendering;
@@ -23,8 +24,9 @@ namespace Cratis.Showrunner.Herald.Rendering;
 /// Templates are read when an email is rendered, so editing a file takes effect on the next email.
 /// </remarks>
 /// <param name="options">The <see cref="HeraldOptions"/>.</param>
+/// <param name="overrides">The templates an operator defined, which count before the files; <see langword="null" /> for none.</param>
 [Singleton]
-public partial class TemplateStore(IOptions<HeraldOptions> options)
+public partial class TemplateStore(IOptions<HeraldOptions> options, OperatorOverrides? overrides = null)
 {
     [GeneratedRegex(@"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex LanguageName { get; }
@@ -56,6 +58,11 @@ public partial class TemplateStore(IOptions<HeraldOptions> options)
 
         foreach (var candidate in Candidates(language))
         {
+            if (overrides?.Template(kind, candidate) is { } defined)
+            {
+                return Build(kind, candidate, EmailManifest.Parse(kind, File.ReadAllText(manifestPath)), defined.Subject, defined.Preview, defined.Body);
+            }
+
             var path = System.IO.Path.Combine(folder, $"{kind}.{candidate}.html");
             if (File.Exists(path))
             {
@@ -64,6 +71,38 @@ public partial class TemplateStore(IOptions<HeraldOptions> options)
         }
 
         throw new EmailCannotBeRendered($"The '{kind}' email has no template in '{language?.Value ?? options.Value.DefaultLanguage.Value}' or in the default language '{options.Value.DefaultLanguage}'.");
+    }
+
+    /// <summary>
+    /// Checks a template an operator sends against the rules of its kind, as a file is checked when it is read: the kind has a
+    /// manifest, the subject is there, only declared values are used, and only the supported constructs.
+    /// </summary>
+    /// <param name="kind">The kind of email.</param>
+    /// <param name="language">The language of the template.</param>
+    /// <param name="subject">The subject.</param>
+    /// <param name="preview">The preview text; empty for none.</param>
+    /// <param name="body">The body.</param>
+    /// <returns>The template.</returns>
+    /// <exception cref="EmailCannotBeRendered">The template does not follow the rules.</exception>
+    public EmailTemplate Validate(EmailKind kind, EmailLanguage language, string subject, string preview, string body)
+    {
+        if (!KindName.IsMatch(kind.Value))
+        {
+            throw new EmailCannotBeRendered($"'{kind}' is not an email kind: use lowercase letters, digits and dashes.");
+        }
+
+        if (!LanguageName.IsMatch(language.Value))
+        {
+            throw new EmailCannotBeRendered($"'{language}' is not a language: use a culture name such as 'en' or 'nb-NO'.");
+        }
+
+        var manifestPath = System.IO.Path.Combine(options.Value.TemplatesFolder, $"{kind}.json");
+        if (!File.Exists(manifestPath))
+        {
+            throw new EmailCannotBeRendered($"There is no email '{kind}': the product does not declare it.");
+        }
+
+        return Build(kind, language, EmailManifest.Parse(kind, File.ReadAllText(manifestPath)), subject.Trim(), preview.Trim(), body);
     }
 
     static EmailTemplate Read(EmailKind kind, EmailLanguage language, EmailManifest manifest, string content)
@@ -99,12 +138,16 @@ public partial class TemplateStore(IOptions<HeraldOptions> options)
             }
         }
 
+        return Build(kind, language, manifest, subject, preview, string.Join('\n', lines[(end + 1)..]));
+    }
+
+    static EmailTemplate Build(EmailKind kind, EmailLanguage language, EmailManifest manifest, string subject, string preview, string body)
+    {
         if (subject.Length == 0)
         {
             throw new EmailCannotBeRendered($"The '{kind}' template in '{language}' has no subject.");
         }
 
-        var body = string.Join('\n', lines[(end + 1)..]);
         TemplateTags.Check(kind, "subject", subject, manifest);
         TemplateTags.Check(kind, "preview text", preview, manifest);
         TemplateTags.Check(kind, "body", body, manifest);

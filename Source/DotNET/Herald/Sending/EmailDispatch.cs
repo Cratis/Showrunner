@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Showrunner.Herald.Operator;
 using Cratis.Showrunner.Herald.Rendering;
 using Cratis.Showrunner.Herald.Transport;
 using Microsoft.Extensions.Options;
@@ -16,6 +17,11 @@ namespace Cratis.Showrunner.Herald.Sending;
 /// <param name="options">The sender options.</param>
 sealed class EmailDispatch(EmailRenderer renderer, IEmailTransport transport, FailureReasons reasons, IOptions<HeraldOptions> options)
 {
+    /// <summary>
+    /// Gets or sets the operator's overrides; its sender counts before the configured one.
+    /// </summary>
+    internal OperatorOverrides? Overrides { get; set; }
+
     /// <summary>
     /// Renders the queued email in its requested language.
     /// </summary>
@@ -44,7 +50,7 @@ sealed class EmailDispatch(EmailRenderer renderer, IEmailTransport transport, Fa
 
     EmailMessage MessageFor(EmailQueued queued, RenderedEmail rendered)
     {
-        var sender = options.Value.Sender;
+        var sender = Overrides?.Sender ?? options.Value.Sender;
         return new(
             new(sender.Address, sender.Name),
             new(queued.Address.Value, queued.Name.Value),

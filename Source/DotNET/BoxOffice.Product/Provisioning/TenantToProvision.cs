@@ -8,8 +8,8 @@ namespace Cratis.Showrunner.BoxOffice.Product.Provisioning;
 /// </summary>
 /// <param name="Tenant">The tenant to create: the name of its Chronicle namespace.</param>
 /// <param name="Name">The name of the tenant as a person reads it.</param>
-/// <param name="Creator">The person who registered the tenant.</param>
-/// <param name="CreatorRole">The role the creator holds in the tenant.</param>
+/// <param name="Creator">The person who registered the tenant, or <see cref="Person.None"/> when the operator registered it before anyone signed in: create the tenant with no initial member.</param>
+/// <param name="CreatorRole">The role the creator holds in the tenant; empty when there is no creator.</param>
 public record TenantToProvision(TenantId Tenant, TenantName Name, Person Creator, TenantRole CreatorRole)
 {
     /// <summary>

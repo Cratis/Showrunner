@@ -75,5 +75,371 @@
       "attempts"
     ],
     "title": "EmailSent"
+  },
+  "EmailDeliveryReportedBounced:1": {
+    "type": "object",
+    "properties": {
+      "emailId": {
+        "type": "string",
+        "format": "guid"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "requestId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "emailId",
+      "kind",
+      "reason",
+      "requestId"
+    ],
+    "title": "EmailDeliveryReportedBounced"
+  },
+  "EmailDeliveryReportedFailed:1": {
+    "type": "object",
+    "properties": {
+      "emailId": {
+        "type": "string",
+        "format": "guid"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "language": {
+        "type": "string"
+      },
+      "attempts": {
+        "type": "integer",
+        "format": "int32"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "requestId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "emailId",
+      "kind",
+      "language",
+      "attempts",
+      "reason",
+      "requestId"
+    ],
+    "title": "EmailDeliveryReportedFailed"
+  },
+  "EmailDeliveryReportedSent:1": {
+    "type": "object",
+    "properties": {
+      "emailId": {
+        "type": "string",
+        "format": "guid"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "language": {
+        "type": "string"
+      },
+      "attempts": {
+        "type": "integer",
+        "format": "int32"
+      },
+      "requestId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "emailId",
+      "kind",
+      "language",
+      "attempts",
+      "requestId"
+    ],
+    "title": "EmailDeliveryReportedSent"
+  },
+  "EmailKindsDeclared:1": {
+    "type": "object",
+    "properties": {
+      "environment": {
+        "type": "string"
+      },
+      "kinds": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "languages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "language": {
+                    "type": "string"
+                  },
+                  "hasSubject": {
+                    "type": "boolean"
+                  },
+                  "hasPreview": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "language",
+                  "hasSubject",
+                  "hasPreview"
+                ],
+                "title": "DeclaredEmailLanguage"
+              }
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "required"
+                ],
+                "title": "DeclaredEmailValue"
+              }
+            },
+            "requestable": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "languages",
+            "values",
+            "requestable"
+          ],
+          "title": "DeclaredEmailKind"
+        }
+      },
+      "brandColor": {
+        "type": "string"
+      },
+      "footer": {
+        "type": "string"
+      },
+      "senderName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "environment",
+      "kinds",
+      "brandColor",
+      "footer",
+      "senderName"
+    ],
+    "title": "EmailKindsDeclared"
+  },
+  "EmailLookSet:1": {
+    "type": "object",
+    "properties": {
+      "environment": {
+        "type": "string"
+      },
+      "brandColor": {
+        "type": "string"
+      },
+      "footer": {
+        "type": "string"
+      },
+      "requestId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "environment",
+      "brandColor",
+      "footer",
+      "requestId"
+    ],
+    "title": "EmailLookSet"
+  },
+  "EmailRefused:1": {
+    "type": "object",
+    "properties": {
+      "requestId": {
+        "type": "string"
+      },
+      "subject": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "requestId",
+      "subject",
+      "kind",
+      "reason"
+    ],
+    "title": "EmailRefused"
+  },
+  "EmailRequested:1": {
+    "type": "object",
+    "properties": {
+      "requestId": {
+        "type": "string"
+      },
+      "environment": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "recipient": {
+        "type": "string",
+        "compliance": [
+          {
+            "metadataType": "PII",
+            "details": ""
+          }
+        ]
+      },
+      "recipientName": {
+        "type": "string",
+        "compliance": [
+          {
+            "metadataType": "PII",
+            "details": ""
+          }
+        ]
+      },
+      "language": {
+        "type": "string"
+      },
+      "values": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "compliance": [
+          {
+            "metadataType": "PII",
+            "details": ""
+          }
+        ]
+      }
+    },
+    "required": [
+      "requestId",
+      "environment",
+      "kind",
+      "recipient",
+      "recipientName",
+      "language",
+      "values"
+    ],
+    "title": "EmailRequested"
+  },
+  "EmailSenderSet:1": {
+    "type": "object",
+    "properties": {
+      "environment": {
+        "type": "string"
+      },
+      "displayName": {
+        "type": "string"
+      },
+      "address": {
+        "type": "string"
+      },
+      "replyTo": {
+        "type": "string"
+      },
+      "requestId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "environment",
+      "displayName",
+      "address",
+      "replyTo",
+      "requestId"
+    ],
+    "title": "EmailSenderSet"
+  },
+  "EmailTemplateDefined:1": {
+    "type": "object",
+    "properties": {
+      "environment": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "language": {
+        "type": "string"
+      },
+      "subject": {
+        "type": "string"
+      },
+      "preview": {
+        "type": "string"
+      },
+      "body": {
+        "type": "string"
+      },
+      "requestId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "environment",
+      "kind",
+      "language",
+      "subject",
+      "preview",
+      "body",
+      "requestId"
+    ],
+    "title": "EmailTemplateDefined"
+  },
+  "EmailTemplateRemoved:1": {
+    "type": "object",
+    "properties": {
+      "environment": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "language": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "environment",
+      "kind",
+      "language"
+    ],
+    "title": "EmailTemplateRemoved"
   }
 }

@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Chronicle;
+using Cratis.Showrunner.Herald.Operator;
 
 namespace Cratis.Showrunner.Herald;
 
@@ -70,6 +71,11 @@ public class HeraldOptions
     /// Gets or sets the event store namespace the facts are recorded in. Defaults to the default namespace.
     /// </summary>
     public EventStoreNamespaceName Namespace { get; set; } = EventStoreNamespaceName.Default;
+
+    /// <summary>
+    /// Gets or sets how an operator application may drive Herald. Nothing changes until it is configured.
+    /// </summary>
+    public HeraldOperatorOptions Operator { get; set; } = new();
 
     /// <summary>
     /// Gets or sets the event store the facts are recorded in. Defaults to <see cref="EventStoreName.NotSet"/>, which

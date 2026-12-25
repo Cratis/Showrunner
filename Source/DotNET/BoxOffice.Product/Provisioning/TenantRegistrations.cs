@@ -119,11 +119,16 @@ public class TenantRegistrations(
                 OperatorEventTranslator.OrganizationKeyFor(context.EventSourceId));
         }
 
-        await Record(
-            tenant,
-            arrival,
-            new TenantCreatorIdentified(registered.Creator, registered.CreatorRole),
-            new($"creator-{registered.TenantId.Value}"));
+        // An operator that registers an organization before anyone has signed in names nobody: the tenant starts with no initial member,
+        // nobody is asked for a seat until the first invited person administers access, and the trial runs from provisioning as always.
+        if (registered.Creator.IsKnown())
+        {
+            await Record(
+                tenant,
+                arrival,
+                new TenantCreatorIdentified(registered.Creator, registered.CreatorRole),
+                new($"creator-{registered.TenantId.Value}"));
+        }
     }
 
     async Task Record(IEventStore tenant, Arrival arrival, object fact, IdempotencyKey key)

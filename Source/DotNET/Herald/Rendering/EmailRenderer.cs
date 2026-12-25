@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Cratis.DependencyInjection;
+using Cratis.Showrunner.Herald.Operator;
 using HandlebarsDotNet;
 using Microsoft.Extensions.Options;
 
@@ -28,8 +29,9 @@ namespace Cratis.Showrunner.Herald.Rendering;
 /// <param name="templates">The <see cref="TemplateStore"/>.</param>
 /// <param name="images">The <see cref="EmailImages"/>.</param>
 /// <param name="options">The <see cref="HeraldOptions"/>.</param>
+/// <param name="overrides">The look an operator set, which counts before the configured look; <see langword="null" /> for none.</param>
 [Singleton]
-public partial class EmailRenderer(TemplateStore templates, EmailImages images, IOptions<HeraldOptions> options)
+public partial class EmailRenderer(TemplateStore templates, EmailImages images, IOptions<HeraldOptions> options, OperatorOverrides? overrides = null)
 {
     [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Whitespace { get; }
@@ -172,8 +174,9 @@ public partial class EmailRenderer(TemplateStore templates, EmailImages images, 
             Set(data, declared.Name, values.GetValueOrDefault(declared.Name) ?? string.Empty);
         }
 
-        Set(data, "look.brandColor", options.Value.Look.BrandColor);
-        Set(data, "look.footer", options.Value.Look.Footer);
+        var look = overrides?.Look ?? options.Value.Look;
+        Set(data, "look.brandColor", look.BrandColor);
+        Set(data, "look.footer", look.Footer);
         return data;
     }
 }

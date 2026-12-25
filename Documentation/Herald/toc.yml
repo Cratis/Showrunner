@@ -10,5 +10,7 @@
   href: sending.md
 - name: Delivery and retries
   href: delivery-and-retries.md
+- name: Let an operator manage a product's email
+  href: operator.md
 - name: Event reference
   href: event-reference.md

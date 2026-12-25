@@ -38,6 +38,11 @@ public static class AuthProxyContract
     /// </summary>
     public const string LobbyService = "lobby";
 
+    /// <summary>
+    /// The prefix of the role authorities AuthProxy asks for the application.
+    /// </summary>
+    public const string RoleAuthorities = $"{ServicesPrefix}RoleAuthorities__";
+
     const string Prefix = "Cratis__AuthProxy__Application__";
     const string Root = "Cratis__AuthProxy__";
     const string ServicesPrefix = $"Cratis__AuthProxy__Services__{ApplicationService}__";

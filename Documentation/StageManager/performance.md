@@ -101,9 +101,10 @@ For a Performance named `crm`:
 | Deployment and Service | `crm-app` | The application. ClusterIP. Not created for a [gateway](#run-only-authproxy-in-front-of-a-service). With AuthProxy and [rehearsals](#rehearsals), it also serves HTTPS on port 8443 for AuthProxy alone; see [Signed forwarded identity](#signed-forwarded-identity) |
 | Deployment and Service | `crm-authproxy` | When `authProxy.enabled`. ClusterIP |
 | Deployment and Service | `crm-ante` | When `onboarding.enabled`. One replica, ClusterIP |
+| Deployment and Service | `crm-identity` | When `identity.enabled`. One replica, ClusterIP, serving HTTPS on port 8443 for AuthProxy alone; see [Run a Cratis Identity](#run-a-cratis-identity) |
 | NetworkPolicy | `crm-app` | For a published Stage application: only AuthProxy of the Performance may connect to the application |
 | Ingress | `crm` | When `ingress.enabled`. Every host routes to AuthProxy and nothing else, with a certificate from cert-manager. `ingress.annotations` are added to it |
-| Secrets | `crm-app-environment`, `crm-authproxy-environment`, `crm-ante-secrets`, `crm-signing-keys`, and `crm-forwarded-identity` with rehearsals | What is mounted into each workload, the generated keys, and what AuthProxy and the application share to sign forwarded identity |
+| Secrets | `crm-app-environment`, `crm-authproxy-environment`, `crm-ante-secrets`, `crm-signing-keys`, `crm-forwarded-identity` with rehearsals, and `crm-identity-keys` with `identity.enabled` | What is mounted into each workload, the generated keys, and what AuthProxy and the application share to sign forwarded identity |
 
 AuthProxy is the only public entry point. The application and Ante are ClusterIP Services behind it.
 
@@ -117,6 +118,7 @@ A Performance is only the application until you ask for more. Each part exists b
 | --- | --- |
 | `authProxy` (or `enabled: false`) | No AuthProxy runs. The application is reachable only inside the cluster, so `ingress` and `onboarding` are refused with a clear message: AuthProxy is the only public entry point and the place invitations are exchanged. |
 | `onboarding` | No Ante runs. AuthProxy gets no invitation settings and routes nothing to `/_invite` or `/.well-known/ante`. The environment needs no `ante.mongodb.server`. |
+| `identity` (or `enabled: false`) | No Cratis Identity runs. AuthProxy asks only the role authorities `authProxy.roleAuthorities` names. |
 | `ingress` | No Ingress and no certificate. The workloads still run and can be reached by other workloads in the cluster. |
 
 Every setting below is optional too. Leave one out and the operator writes nothing for it, so AuthProxy or Ante keeps its own default.
@@ -185,6 +187,38 @@ Beyond the [contract the operator derives](#onboarding-values-the-operator-deriv
 | `branding.assets` | `configMapRef` and `files`: the keys of a ConfigMap Ante serves itself under `/brand/<key>`. Each key is its own mount, because a mounted folder exposes symbolic links that the file server reports with the wrong length |
 
 The host store, the host application URL and the public address of the invitation links come from `application.eventStores[0]` and the first ingress host. Nothing to set.
+
+## Run a Cratis Identity
+
+`identity` runs the application's own access control: one per-application [Cratis Identity](https://github.com/Cratis/Identity/blob/main/Documentation/deployment/cratis-identity-application-image-contract.md). It answers AuthProxy for the roles of the person who signed in, receives what the product's operator decides, and records it in the application's event store. Turn it on and name the product:
+
+```yaml
+spec:
+  identity:
+    enabled: true
+    product: 6b1c1a43-4a0e-4c8a-9d55-3a1d2b8e7f10
+```
+
+`product` is the id of the product as its operator knows it, such as the product's id in Cratis Direct. Everything else the operator derives:
+
+| What | How |
+| --- | --- |
+| The key AuthProxy signs its calls with, and the certificate the service answers with | Generated, kept in `crm-signing-keys` and handed out through `crm-identity-keys`. They are the service's own: not the key or the authority of the [signed hop](#signed-forwarded-identity) to the application |
+| AuthProxy's role authority | Added after the ones `authProxy.roleAuthorities` names, as `identity`, at `https://crm-identity:8443/.cratis/access/<product>/me`, signed. AuthProxy trusts the service's certificate authority beside the public roots |
+| Where decisions are recorded | `application.eventStores[0]`, in the namespace of the tenant they are about |
+| The service's own event store | `identity-crm`, or `identity.eventStore` |
+| The Ante lobby, with `onboarding` | The service asks the lobby as `crm.identity`, the lobby listens to it beside the application, and an invitation may grant the roles the application declares |
+
+| Field | What it does |
+| --- | --- |
+| `image` | The per-application Cratis Identity image. Defaults to the version this operator was built for |
+| `operatorStores` | The stores whose outbox publishes the operator's decisions. `Direct` when omitted |
+| `declarationEnvironment` | The environment whose declaration of roles counts. `Production` when omitted |
+| `ownerTenant` | The tenant of the organization that owns the solution, whose system owner roles go with its people into every tenant |
+| `operators` | The subjects who may operate from the service's own shell. Nobody when empty |
+| `resources` | The requests and limits of the container |
+
+It needs `authProxy.enabled` and an entry in `application.eventStores`, and cannot be used with a gateway or a published Stage application. The service is reachable inside the cluster only, and only AuthProxy calls it. Turning `identity` off again leaves the Deployment, the Service and the Secret in place until the Performance is deleted, as for Ante.
 
 ## An application with AuthProxy and Ante
 
@@ -321,13 +355,13 @@ Use the condition to identify the missing input, supply the referenced resource 
 | `phase` | `Pending`, `Blocked`, `Progressing`, `Ready` or `Expired` |
 | `publicUrl` | `https://` and the first ingress host |
 | `missingEnvironmentKeys` | The keys the environment lacks, while the phase is `Blocked` |
-| `conditions` | `SpecValid`, `ChronicleConnection`, `SinksMapped`, `SinksReadable` and `SinksBound` (with `productionRef`), `GraphBound` (when the application reads the graph), `EnvironmentResolved`, `ProviderCredentialsResolved` (when a provider names `credentialsSecretRef`), `EnvironmentComplete`, `RehearsalSelectionSource` (with `rehearsals.selectionSource`), `SignedHopRemoved` (while `rehearsals` is being removed), and `ApplicationReady`, `AuthProxyReady`, `AnteReady` per component |
+| `conditions` | `SpecValid`, `ChronicleConnection`, `SinksMapped`, `SinksReadable` and `SinksBound` (with `productionRef`), `GraphBound` (when the application reads the graph), `EnvironmentResolved`, `ProviderCredentialsResolved` (when a provider names `credentialsSecretRef`), `EnvironmentComplete`, `RehearsalSelectionSource` (with `rehearsals.selectionSource`), `SignedHopRemoved` (while `rehearsals` is being removed), and `ApplicationReady`, `AuthProxyReady`, `AnteReady`, `IdentityReady` per component |
 | `signingKeys` | The key ids in use, including the forwarded identity key when the Performance sets rehearsals, the rotation counter applied and how many previous public keys are pinned |
 | `runningVersion`, `versions`, `rollout` | The version of a [published Stage application](./published-stage-applications.md) that runs, its history and the rollout under way |
 | `expiresAt`, `dataRetainedUntil` | When a [lifetime](./published-stage-applications.md#lifetime) ends, and until when the publisher should keep the data |
 | `resourceUsage`, `currentPeriodUsage`, `lastPeriodUsage` | CPU and memory of the pods, accumulated from `metrics.k8s.io` |
 
-After the workloads are applied, `Progressing` means one or more enabled component Deployments are not ready, or the Secret of a removed signed hop is not deleted yet; `Ready` means they are all ready. Use `ApplicationReady`, `AuthProxyReady` and `AnteReady` to see which enabled component is still waiting. `publicUrl` reports the ingress address; it does not confirm DNS, TLS or sign-in.
+After the workloads are applied, `Progressing` means one or more enabled component Deployments are not ready, or the Secret of a removed signed hop is not deleted yet; `Ready` means they are all ready. Use `ApplicationReady`, `AuthProxyReady`, `AnteReady` and `IdentityReady` to see which enabled component is still waiting. `publicUrl` reports the ingress address; it does not confirm DNS, TLS or sign-in.
 
 Conditions and the status never contain a secret value.
 
@@ -383,7 +417,7 @@ An application that runs more than one component, such as an ingest or processin
 
 ## Signing keys
 
-The operator generates the key Ante signs invitations with, the key AuthProxy signs attestations with and, with rehearsals, the [forwarded identity key and certificates](#signed-forwarded-identity), and keeps them in `crm-signing-keys`. Raise `spec.signingKeys.rotation` to rotate them all. The public half of each replaced key stays pinned (`signingKeys.retainPrevious`, two by default): Ante verifies invitations signed with a previous key, and Ante's attestation trust lists every pinned AuthProxy key. The application keeps accepting as many replaced forwarded identity keys, at most seven, and AuthProxy keeps trusting as many replaced certificate authorities.
+The operator generates the key Ante signs invitations with, the key AuthProxy signs attestations with, with rehearsals the [forwarded identity key and certificates](#signed-forwarded-identity), and with `identity.enabled` the key and the certificate of the [Cratis Identity](#run-a-cratis-identity), and keeps them in `crm-signing-keys`. Raise `spec.signingKeys.rotation` to rotate them all. The public half of each replaced key stays pinned (`signingKeys.retainPrevious`, two by default): Ante verifies invitations signed with a previous key, and Ante's attestation trust lists every pinned AuthProxy key. The application keeps accepting as many replaced forwarded identity keys, at most seven, and AuthProxy keeps trusting as many replaced certificate authorities.
 
 With the signed hop, rotation restarts AuthProxy and the application together. Until both have rolled, a request signed with the new key can reach an application pod that only knows the old one, and is refused as unsigned: rotate when a short interruption is acceptable.
 

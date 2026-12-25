@@ -429,6 +429,22 @@ var operations = new Performance(
 
 Declare one gateway for each console, each with its own host and its own GitHub OAuth app.
 
+### A Cratis Identity
+
+Declare `Identity` with the id of the product to run the application's own [Cratis Identity](./performance.md#run-a-cratis-identity). It needs `AuthProxy` and an event store of the application; the operator derives the rest.
+
+```csharp
+_ = new Performance("crm", new PerformanceArgs
+{
+    Namespace = "apps",
+    ProductionName = "crm",
+    Application = new ApplicationArgs { Image = "ghcr.io/example/crm:1.4.0", EventStores = ["Crm"] },
+    Environment = new PerformanceEnvironmentArgs { Name = "production", ConfigMapName = "crm-environment" },
+    AuthProxy = new AuthProxyArgs { Providers = [new AuthProxyProviderArgs { Kind = AuthProxyProviderKind.GitHub, Identity = "GitHub" }] },
+    Identity = new IdentityArgs { Product = "6b1c1a43-4a0e-4c8a-9d55-3a1d2b8e7f10" },
+});
+```
+
 ## Declare an Understudy
 
 An `Understudy` backs up a Production's databases and, optionally, its Vault keys to object storage. The operator refuses a key backup whose bucket is the data bucket, so the keys get a bucket and credentials of their own.

@@ -51,6 +51,7 @@ public class PerformanceReconciler(IClusterResources cluster, PerformancePrepara
     {
         "authproxy" => "AuthProxyReady",
         "ante" => "AnteReady",
+        IdentityContract.Name => "IdentityReady",
         _ => "ApplicationReady"
     };
 
@@ -62,7 +63,8 @@ public class PerformanceReconciler(IClusterResources cluster, PerformancePrepara
 
         var stored = SigningKeyState.Deserialize(await cluster.GetSecretValueAsync(@namespace, names.SigningKeysSecret, SigningKeyState.SecretKey, cancellationToken));
         var signedHop = ForwardedIdentityContract.IsSigned(spec) ? BackendHosts.For(performance) : null;
-        var keys = SigningKeys.Ensure(stored, spec.SigningKeys.Rotation, spec.SigningKeys.RetainPrevious, signedHop, time.GetUtcNow());
+        var identity = spec.Identity.Enabled ? IdentityHosts.For(performance) : null;
+        var keys = SigningKeys.Ensure(stored, spec.SigningKeys.Rotation, spec.SigningKeys.RetainPrevious, signedHop, identity, time.GetUtcNow());
 
         // A hop that is no longer signed keeps its material in the stored state until its shared Secret is deleted, so a delete that fails is tried again and no key is left behind.
         var retiring = stored?.ForwardedIdentity is not null && keys.ForwardedIdentity is null;
@@ -206,6 +208,11 @@ public class PerformanceReconciler(IClusterResources cluster, PerformancePrepara
         if (spec.Onboarding.Enabled)
         {
             await cluster.ScaleDeploymentAsync(@namespace, names.Ante, 0, cancellationToken);
+        }
+
+        if (spec.Identity.Enabled)
+        {
+            await cluster.ScaleDeploymentAsync(@namespace, names.Identity, 0, cancellationToken);
         }
 
         performance.Status.RunningVersion = string.Empty;

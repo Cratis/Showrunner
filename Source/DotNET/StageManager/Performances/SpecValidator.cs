@@ -25,6 +25,7 @@ public static partial class SpecValidator
         ValidateStorage(spec, problems);
         ValidateProviders(spec, problems);
         ValidateOnboarding(spec, problems);
+        ValidateIdentity(spec, problems);
         ValidatePublished(spec, problems);
         ValidateLifetime(spec, problems);
         ValidateIngress(spec, problems);
@@ -146,6 +147,51 @@ public static partial class SpecValidator
             {
                 problems.Add($"The provider identity '{provider.Identity}' is used twice.");
             }
+        }
+    }
+
+    static void ValidateIdentity(PerformanceSpec spec, List<string> problems)
+    {
+        var identity = spec.Identity;
+        if (!identity.Enabled)
+        {
+            return;
+        }
+
+        if (GatewayMode.IsGateway(spec) || spec.Application.Published is not null)
+        {
+            problems.Add("identity needs an application the operator runs from an image: a gateway and a published application have no product to answer for.");
+        }
+
+        if (!spec.AuthProxy.Enabled)
+        {
+            problems.Add("identity needs authProxy.enabled: AuthProxy is what asks it for the roles of the person who signed in.");
+        }
+
+        if (spec.Application.EventStores.Count == 0)
+        {
+            problems.Add("identity needs application.eventStores: the decisions about the product are recorded in the first one.");
+        }
+
+        if (!Guid.TryParse(identity.Product, out var product) || product == Guid.Empty)
+        {
+            problems.Add("identity.product must be the id of the product, a Guid, as its operator knows it.");
+        }
+
+        if (string.IsNullOrWhiteSpace(identity.Image))
+        {
+            problems.Add("identity.image is required.");
+        }
+
+        var store = identity.EventStore;
+        if (!string.IsNullOrWhiteSpace(store) && (spec.Application.EventStores.Contains(store, StringComparer.Ordinal) || string.Equals(store, spec.Onboarding.EventStore, StringComparison.Ordinal)))
+        {
+            problems.Add("identity.eventStore must differ from the application's event stores and from onboarding.eventStore: the service keeps its own store.");
+        }
+
+        if (spec.AuthProxy.RoleAuthorities.Any(authority => string.Equals(authority.Name, IdentityContract.Name, StringComparison.Ordinal)))
+        {
+            problems.Add($"authProxy.roleAuthorities may not name one '{IdentityContract.Name}' beside identity.enabled: the operator adds that one itself.");
         }
     }
 

@@ -58,7 +58,7 @@ public record WatchdogSettings(
     /// Every check the operator can schedule. The others of the watchdog that runs on the runtime need settings the operator does not give the job (the
     /// CronJobs to expect, the backup namespace, the readiness address), so a job told to run one would fail on every run; they are refused up front instead.
     /// </summary>
-    public static readonly IReadOnlyList<string> SupportedChecks = [.. DefaultChecks, "public-urls"];
+    public static readonly IReadOnlyList<string> SupportedChecks = [.. DefaultChecks, "node-resources", "public-urls"];
 
     /// <summary>
     /// Gets the name of the ConfigMap the job leaves its state and its report in.

@@ -32,4 +32,10 @@ public sealed record PodInfo(
     string? NodeName = null,
     DateTimeOffset? DisruptedAt = null,
     IReadOnlyList<string>? Claims = null,
-    IReadOnlyDictionary<string, string>? Labels = null);
+    IReadOnlyDictionary<string, string>? Labels = null)
+{
+    /// <summary>
+    /// Gets the CPU the pod requests, in millicores: the larger of the sum of its containers and its biggest init container.
+    /// </summary>
+    public long CpuRequestMillis { get; init; }
+}

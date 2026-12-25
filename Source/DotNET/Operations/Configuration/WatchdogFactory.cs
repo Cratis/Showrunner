@@ -205,6 +205,7 @@ public sealed class WatchdogFactory(
     {
         PodsCheck.CheckName => new PodsCheck(reader),
         NodesCheck.CheckName => new NodesCheck(reader),
+        NodeResourcesCheck.CheckName => new NodeResourcesCheck(reader, settings.NodeResources),
         VolumesCheck.CheckName => new VolumesCheck(reader, settings.Volumes),
         CertificatesCheck.CheckName => new CertificatesCheck(reader),
         CronJobFreshnessCheck.CheckName => new CronJobFreshnessCheck(reader, settings.CronJobs),

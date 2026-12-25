@@ -40,6 +40,17 @@ public sealed class KubernetesClusterReader(IKubernetes client) : IClusterReader
         });
 
     /// <inheritdoc/>
+    public Task<NodeStats> GetNodeStats(string node, TimeSpan timeout, CancellationToken cancellationToken) =>
+        Guard("kubelet summary", async () =>
+        {
+            using var timeLimit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeLimit.CancelAfter(timeout);
+            await using var stream = await client.CoreV1.ConnectGetNodeProxyWithPathAsync(node, "stats/summary", cancellationToken: timeLimit.Token);
+            using var text = new StreamReader(stream);
+            return KubernetesMapper.NodeStats(await text.ReadToEndAsync(timeLimit.Token));
+        });
+
+    /// <inheritdoc/>
     public Task<IReadOnlyList<ClaimInfo>> ListClaims(CancellationToken cancellationToken) =>
         Guard("persistent volume claims", async () =>
         {

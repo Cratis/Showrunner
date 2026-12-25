@@ -3,7 +3,7 @@ The watchdog the operator schedules (watchdog.enabled). Three separate grants, a
 
   - The job runs as its own service account, which can only READ: pods, nodes, volume claims and, for the checks that are on, certificates, CronJobs, Jobs
     and the Percona backups. It writes nothing but its own two ConfigMaps in the release namespace, so a compromised job can report falsely but change nothing.
-  - nodes/proxy is granted only when the volumes check is on: the kubelet's volume statistics are read through it. It is the one broad read here, which
+  - nodes/proxy is granted only when the volumes or node-resources check is on: the kubelet's volume and disk statistics are read through it. It is the one broad read here, which
     is why it is not granted by default for a check that is off.
   - The operator's own Role for the CronJob is in watchdog-operator.yaml, and is rendered whether or not the watchdog is on.
 */}}
@@ -31,7 +31,7 @@ rules:
   - apiGroups: [""]
     resources: ["pods", "nodes", "persistentvolumeclaims"]
     verbs: ["get", "list"]
-  {{- if has "volumes" $checks }}
+  {{- if or (has "volumes" $checks) (has "node-resources" $checks) }}
   - apiGroups: [""]
     resources: ["nodes/proxy"]
     verbs: ["get"]

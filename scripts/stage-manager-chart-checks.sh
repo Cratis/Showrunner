@@ -84,6 +84,9 @@ grep -q 'nodes/proxy' <<<"$(watchdog_role_for)" || fail "the volumes check is on
 if grep -q 'nodes/proxy' <<<"$(watchdog_role_for --set 'watchdog.checks={pods,nodes}')"; then
   fail "nodes/proxy is granted although the volumes check is off"
 fi
+if ! grep -q 'nodes/proxy' <<<"$(watchdog_role_for --set 'watchdog.checks={pods,node-resources}')"; then
+  fail "the node-resources check reads the kubelet but nodes/proxy is not granted for it"
+fi
 
 # The job writes only its own ConfigMap by name (creating needs no name), never a Secret, and the operator's ClusterRole is untouched by all of this.
 watchdog_namespaced="$(helm template stage-manager "$chart" --namespace stage-manager --set watchdog.enabled=true --show-only templates/watchdog.yaml)"

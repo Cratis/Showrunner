@@ -24,6 +24,7 @@ public static class WatchdogSettingsReader
     [
         PodsCheck.CheckName,
         NodesCheck.CheckName,
+        NodeResourcesCheck.CheckName,
         VolumesCheck.CheckName,
         CertificatesCheck.CheckName,
         CronJobFreshnessCheck.CheckName,
@@ -93,6 +94,12 @@ public static class WatchdogSettingsReader
             {
                 ThresholdPercent = int.TryParse(Get("VOLUME_THRESHOLD_PERCENT"), CultureInfo.InvariantCulture, out var threshold) ? threshold : 85,
                 Advice = Get("VOLUME_ADVICE") ?? new VolumesCheckOptions().Advice
+            },
+            NodeResources = new NodeResourcesCheckOptions
+            {
+                DiskWarningPercent = int.TryParse(Get("NODE_DISK_WARNING_PERCENT"), CultureInfo.InvariantCulture, out var diskWarning) ? diskWarning : 80,
+                DiskCriticalPercent = int.TryParse(Get("NODE_DISK_CRITICAL_PERCENT"), CultureInfo.InvariantCulture, out var diskCritical) ? diskCritical : 90,
+                CpuRequestsWarningPercent = int.TryParse(Get("NODE_CPU_REQUESTS_WARNING_PERCENT"), CultureInfo.InvariantCulture, out var cpuRequests) ? cpuRequests : 90
             },
             CronJobs = cronJobs,
             Pbm = pbm,

@@ -90,6 +90,11 @@ public sealed class FakeClusterReader : IClusterReader
     }
 
     /// <inheritdoc/>
+    public Dictionary<string, NodeStats> NodeDisks { get; } = [];
+
+    public Task<NodeStats> GetNodeStats(string node, TimeSpan timeout, CancellationToken cancellationToken) =>
+        NodeDisks.TryGetValue(node, out var stats) ? Task.FromResult(stats) : throw new ClusterReadException($"the summary of {node} timed out");
+
     public Task<IReadOnlyList<VolumeUsage>> GetVolumeUsage(string node, TimeSpan timeout, CancellationToken cancellationToken)
     {
         SummaryReads.Add((node, timeout));

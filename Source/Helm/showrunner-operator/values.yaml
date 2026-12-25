@@ -34,8 +34,8 @@ watchdog:
   resourceName: showrunner-watchdog
   # The name its findings carry, which says which cluster they are about. Defaults to the release namespace.
   name: ""
-  # The checks it runs. Empty means pods, nodes, volumes and certificates, which need nothing but read rights. Also public-urls, which needs publicUrls. The checks of the watchdog that runs on the runtime (cronjobs, pbm-backups,
-  # restore-drill, readiness) need settings the operator does not pass, so the operator refuses them. Volumes grants read on nodes/proxy, which the kubelet statistics need.
+  # The checks it runs. Empty means pods, nodes, volumes and certificates, which need nothing but read rights. Also node-resources (a node's disk and the CPU its pods request, before the kubelet reports pressure) and public-urls, which needs publicUrls. The checks of the watchdog that runs on the runtime (cronjobs, pbm-backups,
+  # restore-drill, readiness) need settings the operator does not pass, so the operator refuses them. Volumes and node-resources grant read on nodes/proxy, which the kubelet statistics need.
   checks: []
   # Public addresses the public-urls check calls.
   publicUrls: []

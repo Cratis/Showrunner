@@ -49,6 +49,42 @@ public interface IControlRoomCluster
     Task<bool> RestartDeployment(string @namespace, string name, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Sets the replicas of a deployment.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="name">The name.</param>
+    /// <param name="replicas">The replicas.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when the deployment exists.</returns>
+    Task<bool> ScaleDeployment(string @namespace, string name, int replicas, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes the evicted pods of a namespace.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>How many pods were deleted.</returns>
+    Task<int> DeleteEvictedPods(string @namespace, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Starts one run of a CronJob that is marked as a remedy.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="cronJob">The CronJob.</param>
+    /// <param name="runId">A stable id of the request, which names the Job so a repeat does not start a second.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The name of the Job, or <see langword="null"/> when the CronJob does not exist or is not marked as a remedy.</returns>
+    Task<string?> RunJob(string @namespace, string cronJob, string runId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads what the pods of the namespaces use.
+    /// </summary>
+    /// <param name="namespaces">The namespaces.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The usage, or <see langword="null"/> when the cluster has no metrics API.</returns>
+    Task<IReadOnlyList<ControlRoomPodUsage>?> ListPodUsage(IEnumerable<string> namespaces, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Lists the control rooms in the cluster.
     /// </summary>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>

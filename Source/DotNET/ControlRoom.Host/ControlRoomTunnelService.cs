@@ -105,6 +105,10 @@ public class ControlRoomTunnelService(
                 {
                     session.Answer(frame);
                 }
+                else if (frame.Kind == TunnelFrameKind.Goodbye && ControlRoomJson.Read<ControlRoomGoodbye>(frame.Payload) is { } goodbye)
+                {
+                    session.SaidGoodbye(goodbye, timeProvider.GetUtcNow());
+                }
             }
         }
         catch (Exception ex) when (ex is OperationCanceledException or RpcException or IOException)

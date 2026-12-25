@@ -24,5 +24,8 @@ public enum TunnelFrameKind
     Error = 4,
 
     /// <summary>The control plane no longer wants the answer to a request.</summary>
-    Cancel = 5
+    Cancel = 5,
+
+    /// <summary>The environment is about to close the tunnel on purpose, such as for an upgrade or a restart of the operator, and says for how long it expects to be away.</summary>
+    Goodbye = 6
 }

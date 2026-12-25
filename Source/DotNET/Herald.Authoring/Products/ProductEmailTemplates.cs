@@ -28,7 +28,7 @@ public record ProductEmailTemplates(Product Product, IEnumerable<OperatorTemplat
     /// <param name="readModels">The <see cref="IReadModels"/> of the current event store namespace.</param>
     /// <returns>What was decided, again every time it changes.</returns>
     [Authorize(Policy = HeraldAuthoring.ReadPolicy)]
-    public static System.Reactive.Subjects.ISubject<IEnumerable<ProductEmailTemplates>> ForProduct(Product product, IReadModels readModels) =>
+    public static System.Reactive.Subjects.ISubject<IEnumerable<ProductEmailTemplates>> TemplatesForProduct(Product product, IReadModels readModels) =>
         readModels.Observe<ProductEmailTemplates>(templates => templates.Product == product);
 
     /// <summary>

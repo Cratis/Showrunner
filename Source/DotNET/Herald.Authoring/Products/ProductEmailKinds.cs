@@ -26,7 +26,7 @@ public record ProductEmailKinds(Product Product, IEnumerable<EnvironmentEmailKin
     /// <param name="readModels">The <see cref="IReadModels"/> of the current event store namespace.</param>
     /// <returns>What the product declared, again every time it declares.</returns>
     [Authorize(Policy = HeraldAuthoring.ReadPolicy)]
-    public static System.Reactive.Subjects.ISubject<IEnumerable<ProductEmailKinds>> ForProduct(Product product, IReadModels readModels) =>
+    public static System.Reactive.Subjects.ISubject<IEnumerable<ProductEmailKinds>> KindsForProduct(Product product, IReadModels readModels) =>
         readModels.Observe<ProductEmailKinds>(kinds => kinds.Product == product);
 
     /// <summary>

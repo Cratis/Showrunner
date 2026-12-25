@@ -21,7 +21,7 @@ public record ProductEmailRefusals(Product Product, IEnumerable<EmailRefusal> Re
     /// <param name="readModels">The <see cref="IReadModels"/> of the current event store namespace.</param>
     /// <returns>What the product refused, again every time it refuses something.</returns>
     [Authorize(Policy = HeraldAuthoring.ReadPolicy)]
-    public static System.Reactive.Subjects.ISubject<IEnumerable<ProductEmailRefusals>> ForProduct(Product product, IReadModels readModels) =>
+    public static System.Reactive.Subjects.ISubject<IEnumerable<ProductEmailRefusals>> RefusalsForProduct(Product product, IReadModels readModels) =>
         readModels.Observe<ProductEmailRefusals>(refusals => refusals.Product == product);
 
     /// <summary>

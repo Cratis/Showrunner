@@ -25,7 +25,7 @@ public record ProductEmailOutcomes(Product Product, IEnumerable<EmailOutcome> Ou
     /// <param name="readModels">The <see cref="IReadModels"/> of the current event store namespace.</param>
     /// <returns>The outcomes, again every time one is reported.</returns>
     [Authorize(Policy = HeraldAuthoring.ReadPolicy)]
-    public static System.Reactive.Subjects.ISubject<IEnumerable<ProductEmailOutcomes>> ForProduct(Product product, IReadModels readModels) =>
+    public static System.Reactive.Subjects.ISubject<IEnumerable<ProductEmailOutcomes>> OutcomesForProduct(Product product, IReadModels readModels) =>
         readModels.Observe<ProductEmailOutcomes>(outcomes => outcomes.Product == product);
 
     /// <summary>

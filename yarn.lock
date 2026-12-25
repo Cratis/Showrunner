@@ -423,6 +423,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@cratis/showrunner.herald.authoring@workspace:Source/JavaScript/Herald.Authoring":
+  version: 0.0.0-use.local
+  resolution: "@cratis/showrunner.herald.authoring@workspace:Source/JavaScript/Herald.Authoring"
+  dependencies:
+    "@cratis/arc": "npm:25.18.0"
+    "@cratis/arc.react": "npm:25.18.0"
+    "@cratis/fundamentals": "npm:7.34.4"
+  peerDependencies:
+    "@cratis/arc": ^24.8.0 || ^25.0.0
+    "@cratis/arc.react": ^24.8.0 || ^25.0.0
+    "@cratis/fundamentals": ^7.34.4
+  languageName: unknown
+  linkType: soft
+
 "@cratis/showrunner.marquee.authoring@workspace:Source/JavaScript/Marquee.Authoring":
   version: 0.0.0-use.local
   resolution: "@cratis/showrunner.marquee.authoring@workspace:Source/JavaScript/Marquee.Authoring"

@@ -21,7 +21,7 @@ public class ChronicleUnderstudyOutboxes : IUnderstudyOutboxes
         ChronicleClient? client = null;
         try
         {
-            client = new ChronicleClient(new ChronicleOptions(new ChronicleConnectionString(connectionString)));
+            client = new ChronicleClient(new ChronicleOptions(new ChronicleConnectionString(connectionString)), new DefaultClientArtifactsProvider(OutboxContractAssemblies.Instance));
             var store = await client.GetEventStore(eventStore, @namespace);
             var outbox = new Outbox(client, store.GetEventSequence(EventSequenceId.Outbox));
             client = null;

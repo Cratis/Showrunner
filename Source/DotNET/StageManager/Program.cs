@@ -70,6 +70,7 @@ builder.Services.AddHostedService(provider => provider.GetRequiredService<Contro
 // The watchdog is configuration of the operator (Watchdog__Enabled, Watchdog__Interval, ...), not a resource: the operator schedules it and publishes what it finds.
 builder.Services.AddSingleton(WatchdogSettings.From(builder.Configuration, Environment.GetEnvironmentVariable("POD_NAMESPACE") ?? "default"));
 builder.Services.AddSingleton<WatchdogPublisher>();
+builder.Services.AddSingleton<SystemsPublisher>();
 builder.Services.AddHostedService<WatchdogService>();
 
 await builder.Build().RunAsync();

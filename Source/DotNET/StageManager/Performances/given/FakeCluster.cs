@@ -93,6 +93,16 @@ public class FakeCluster : IClusterResources
     public Task<DeploymentReadiness?> GetDeploymentReadinessAsync(string @namespace, string name, CancellationToken cancellationToken) =>
         Task.FromResult<DeploymentReadiness?>(DeploymentsReady ? new(1, 1, 1) : new(1, 0, 0));
 
+    public IList<Performance> Performances { get; } = [];
+
+    public ISet<string> LabelledDeployments { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+    public Task<IReadOnlyList<Performance>> ListPerformancesAsync(string @namespace, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Performance>>([.. Performances]);
+
+    public Task<bool> AnyDeploymentLabelledAsync(string @namespace, string label, string value, CancellationToken cancellationToken) =>
+        Task.FromResult(LabelledDeployments.Contains($"{label}={value}"));
+
     public Task<PackageState?> GetPackageStateAsync(string @namespace, string name, string key, CancellationToken cancellationToken) =>
         Task.FromResult(Packages.TryGetValue($"{@namespace}/{name}", out var state) ? state : null);
 

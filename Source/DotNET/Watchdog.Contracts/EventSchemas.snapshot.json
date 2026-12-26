@@ -78,5 +78,37 @@
       "at"
     ],
     "title": "WatchdogStatusChanged"
+  },
+  "IdentityDetected:1": {
+    "type": "object",
+    "title": "IdentityDetected"
+  },
+  "IdentityNoLongerDetected:1": {
+    "type": "object",
+    "title": "IdentityNoLongerDetected"
+  },
+  "LobbyDetected:1": {
+    "type": "object",
+    "properties": {
+      "address": {
+        "type": "string"
+      },
+      "audience": {
+        "type": "string"
+      },
+      "registrationOpen": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "address",
+      "audience",
+      "registrationOpen"
+    ],
+    "title": "LobbyDetected"
+  },
+  "LobbyNoLongerDetected:1": {
+    "type": "object",
+    "title": "LobbyNoLongerDetected"
   }
 }

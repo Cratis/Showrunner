@@ -83,6 +83,19 @@ The job runs as its own service account.
 
 The facts are public events appended to the outbox of an event store through the Production's operator client. The link that the environment's one enrollment sets up between its Chronicle and the operator carries them: the Chronicle dials out, and nothing connects in. The policy of that connection must list the watchdog's event types, or they stay in the outbox.
 
+## Which systems the environment runs
+
+Besides how the environment is, the operator tells its own operator which systems the environment runs, so nobody has to type their addresses in again. It reads the Performances of the Production the watchdog reports through, and publishes a fact when one appears, changes or goes away, never as a heartbeat:
+
+| Fact | When |
+|---|---|
+| `LobbyDetected` (`Address`, `Audience`, `RegistrationOpen`) | A Performance of the Production has `onboarding.enabled`. The address is its public address, what an invitation link is built on. |
+| `LobbyNoLongerDetected` | The lobby is no longer there. |
+| `IdentityDetected` | A Performance has `identity.enabled`, or a Deployment in the namespace carries the label `showrunner.cratis.io/system: identity`, for a Cratis Identity that no Performance runs. |
+| `IdentityNoLongerDetected` | The Identity is no longer there. |
+
+What was published is kept in the ConfigMap `<name>-systems`.
+
 ## Not part of this
 
 The job sends no email or webhook, and it runs no remedies. Whoever reads the facts decides who is told. The checks that need a client library that cannot be compiled natively (`runners`, `agent-harness`), and the ones that need settings of their own, stay with the other watchdog.

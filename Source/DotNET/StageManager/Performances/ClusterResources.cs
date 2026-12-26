@@ -48,6 +48,14 @@ public class ClusterResources(IKubernetesClient client) : IClusterResources
         (await client.GetAsync<Production>(name, @namespace, cancellationToken))?.Spec;
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<Performance>> ListPerformancesAsync(string @namespace, CancellationToken cancellationToken) =>
+        [.. await client.ListAsync<Performance>(@namespace, cancellationToken: cancellationToken)];
+
+    /// <inheritdoc/>
+    public async Task<bool> AnyDeploymentLabelledAsync(string @namespace, string label, string value, CancellationToken cancellationToken) =>
+        (await client.ListAsync<V1Deployment>(@namespace, labelSelector: $"{label}={value}", cancellationToken: cancellationToken)).Count > 0;
+
+    /// <inheritdoc/>
     public async Task ApplyAsync<TResource>(TResource desired, CancellationToken cancellationToken)
         where TResource : IKubernetesObject<V1ObjectMeta>
     {

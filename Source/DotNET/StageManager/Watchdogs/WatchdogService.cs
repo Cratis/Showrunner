@@ -13,9 +13,10 @@ namespace Cratis.Showrunner.StageManager.Watchdogs;
 /// <param name="settings">The settings of the watchdog.</param>
 /// <param name="resources">The cluster resources.</param>
 /// <param name="publisher">Publishes what changed.</param>
+/// <param name="systems">Publishes which systems the environment runs.</param>
 /// <param name="timeProvider">The clock.</param>
 /// <param name="logger">The logger.</param>
-public class WatchdogService(WatchdogSettings settings, IClusterResources resources, WatchdogPublisher publisher, TimeProvider timeProvider, ILogger<WatchdogService> logger) : BackgroundService
+public class WatchdogService(WatchdogSettings settings, IClusterResources resources, WatchdogPublisher publisher, SystemsPublisher systems, TimeProvider timeProvider, ILogger<WatchdogService> logger) : BackgroundService
 {
     /// <summary>
     /// How often the operator looks at the report. The job runs at its own interval; reading a ConfigMap is cheap, and looking often is what makes a failed or
@@ -72,6 +73,11 @@ public class WatchdogService(WatchdogSettings settings, IClusterResources resour
             if (await publisher.PublishAsync(settings, cancellationToken) is var count and > 0)
             {
                 logger.Published(count);
+            }
+
+            if (await systems.PublishAsync(settings, cancellationToken) is var found and > 0)
+            {
+                logger.PublishedSystems(found);
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

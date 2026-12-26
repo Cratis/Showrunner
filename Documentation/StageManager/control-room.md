@@ -45,7 +45,14 @@ A control room whose spec is not valid gets no tunnel and runs nothing, and says
 | `scale-deployment` | Sets the replicas of one deployment, from 0 to 20. The replicas are part of what the grant is signed for. |
 | `delete-evicted-pods` | Deletes the pods of one namespace that the kubelet evicted (phase Failed, reason Evicted). No other pod is touched. |
 | `run-job` | Starts one run of a CronJob that carries the label `showrunner.cratis.io/remedy: "true"`. The Job is named after the request, so a repeat starts no second one. |
+| `findings` | Reports the findings of the operator's [watchdog](./watchdog.md) that are open: key, severity and when first seen, the critical and oldest first, at most 200. It is how the control plane corrects what it believes after a missed fact. |
 | `metrics` | Reports the CPU and memory the pods of the allowed namespaces use, from the cluster's metrics API: at most 200 pods, the heaviest by CPU first, with a flag when it cut the list. A cluster without a metrics API answers `available: false`. |
+
+### Staying in step
+
+The watchdog publishes a finding once when it opens and once when it recovers. A control plane that missed one fact would be wrong for good, so every heartbeat carries a digest of the open findings: how many, and a hash of their keys and severities that does not depend on order. The control plane compares it with the findings it believes are open and asks for `findings` only when they differ. Keeping hundreds of environments in step costs a few bytes a heartbeat, and nobody has to be looking.
+
+Before the operator stops, or when its control room changes, it sends a goodbye with the reason and how long it expects to be away. The host records it on the session, so a gap that was announced is not a silent environment.
 
 ### Remedies a product ships
 

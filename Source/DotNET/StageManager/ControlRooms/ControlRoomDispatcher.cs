@@ -197,6 +197,14 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
                             ? (true, new { job = started }, $"started {job.Namespace}/{started}")
                             : (false, new { }, string.Empty));
 
+            case ControlRoomOperations.Findings:
+                return new(string.Empty, string.Empty, async (_, token) =>
+                {
+                    var open = await cluster.ListOpenFindings(token);
+                    var ordered = open.OrderByDescending(finding => finding.Severity == "Critical").ThenBy(finding => finding.FirstSeen).Take(ControlRoomFindingsAnswer.Maximum + 1).ToList();
+                    return (true, new ControlRoomFindingsAnswer(timeProvider.GetUtcNow(), [.. ordered.Take(ControlRoomFindingsAnswer.Maximum)], ordered.Count > ControlRoomFindingsAnswer.Maximum), "reported " + ordered.Count + " open findings");
+                });
+
             case ControlRoomOperations.Metrics:
                 var metrics = ControlRoomJson.Read<MetricsRequest>(request.Payload) ?? new MetricsRequest(string.Empty);
                 return new(metrics.Namespace ?? string.Empty, metrics.Namespace ?? string.Empty, async (namespaces, token) =>

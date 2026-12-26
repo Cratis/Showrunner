@@ -19,7 +19,7 @@ public class when_inspecting_the_contracts : Specification
         .. typeof(WatchdogFindingRaised).Assembly.GetTypes().Where(type => Attribute.IsDefined(type, typeof(EventTypeAttribute))),
     ];
 
-    [Fact] void should_find_the_three_facts() => Assert.Equal(["WatchdogFindingRaised", "WatchdogFindingRecovered", "WatchdogStatusChanged"], _eventTypes.Select(type => type.Name).Order(StringComparer.Ordinal));
+    [Fact] void should_find_the_facts() => Assert.Equal(["ProductFindingRaised", "ProductFindingRecovered", "WatchdogFindingRaised", "WatchdogFindingRecovered", "WatchdogStatusChanged"], _eventTypes.Select(type => type.Name).Order(StringComparer.Ordinal));
     [Fact] void should_publish_every_contract() => Assert.All(_eventTypes, type => Assert.True(Attribute.IsDefined(type, typeof(PublicAttribute), false), type.Name));
     [Fact] void should_not_declare_an_origin_store_on_the_assembly() => Assert.False(Attribute.IsDefined(typeof(WatchdogFindingRaised).Assembly, typeof(EventStoreAttribute)));
     [Fact] void should_not_declare_an_origin_store_on_any_contract() => Assert.DoesNotContain(_eventTypes, type => type.GetEventStoreName() is not null);

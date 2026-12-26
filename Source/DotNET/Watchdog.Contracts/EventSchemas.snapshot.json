@@ -1,4 +1,67 @@
 {
+  "ProductFindingRaised:1": {
+    "type": "object",
+    "properties": {
+      "product": {
+        "type": "string"
+      },
+      "key": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "subject": {
+        "type": "string"
+      },
+      "severity": {
+        "type": "string"
+      },
+      "summary": {
+        "type": "string"
+      },
+      "firstSeen": {
+        "type": "string",
+        "format": "date-time-offset"
+      }
+    },
+    "required": [
+      "product",
+      "key",
+      "kind",
+      "subject",
+      "severity",
+      "summary",
+      "firstSeen"
+    ],
+    "title": "ProductFindingRaised"
+  },
+  "ProductFindingRecovered:1": {
+    "type": "object",
+    "properties": {
+      "product": {
+        "type": "string"
+      },
+      "key": {
+        "type": "string"
+      },
+      "firstSeen": {
+        "type": "string",
+        "format": "date-time-offset"
+      },
+      "recoveredAt": {
+        "type": "string",
+        "format": "date-time-offset"
+      }
+    },
+    "required": [
+      "product",
+      "key",
+      "firstSeen",
+      "recoveredAt"
+    ],
+    "title": "ProductFindingRecovered"
+  },
   "WatchdogFindingRaised:1": {
     "type": "object",
     "properties": {

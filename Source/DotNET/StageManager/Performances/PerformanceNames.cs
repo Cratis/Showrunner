@@ -25,6 +25,16 @@ public readonly record struct PerformanceNames(string Performance)
     public string Ante => $"{Performance}-ante";
 
     /// <summary>
+    /// Gets the name of the per-application Cratis Identity workload and Service.
+    /// </summary>
+    public string Identity => $"{Performance}-identity";
+
+    /// <summary>
+    /// Gets the name of the Secret holding what the Cratis Identity and AuthProxy share: the signing keys and the certificates.
+    /// </summary>
+    public string IdentitySecret => $"{Performance}-identity-keys";
+
+    /// <summary>
     /// Gets the name of the Secret mounted into the application.
     /// </summary>
     public string ApplicationSecret => $"{Performance}-app-environment";

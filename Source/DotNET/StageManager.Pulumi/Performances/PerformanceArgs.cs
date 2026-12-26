@@ -62,6 +62,11 @@ public sealed class PerformanceArgs
     public OnboardingArgs? Onboarding { get; init; }
 
     /// <summary>
+    /// Gets the access control service, one per-application Cratis Identity, or null to run none.
+    /// </summary>
+    public IdentityArgs? Identity { get; init; }
+
+    /// <summary>
     /// Gets how the application is reached from outside the cluster, or null to create no Ingress.
     /// </summary>
     public IngressArgs? Ingress { get; init; }

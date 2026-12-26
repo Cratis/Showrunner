@@ -45,6 +45,12 @@ public class PerformanceSpec
     public OnboardingSpec Onboarding { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets the access control service, one Cratis Identity for this application.
+    /// </summary>
+    [Description("The access control service: exactly one per-application Cratis Identity for this application. Off unless enabled.")]
+    public IdentitySpec Identity { get; set; } = new();
+
+    /// <summary>
     /// Gets or sets how the application is reached from outside the cluster.
     /// </summary>
     [Description("How the application is reached from outside the cluster. AuthProxy is the only public entry point.")]

@@ -29,7 +29,7 @@ public static class ForwardedIdentityKeys
     /// <summary>
     /// How many replaced keys the application accepts at most: it takes eight keys, the current one and seven it replaced.
     /// </summary>
-    const int MaximumPrevious = 7;
+    internal const int MaximumPrevious = 7;
     const int SecretSizeInBytes = 32;
     const string ServerAuthentication = "1.3.6.1.5.5.7.3.1";
     const string ClientAuthentication = "1.3.6.1.5.5.7.3.2";
@@ -75,8 +75,40 @@ public static class ForwardedIdentityKeys
         return new(certificate.NotAfter.ToUniversalTime(), TimeSpan.Zero);
     }
 
-    static ForwardedIdentityKey NewKey(int rotation) =>
+    /// <summary>
+    /// Makes a new shared key.
+    /// </summary>
+    /// <param name="rotation">The rotation the key belongs to, which its id starts with.</param>
+    /// <returns>The key.</returns>
+    internal static ForwardedIdentityKey NewKey(int rotation) =>
         new($"k{rotation}-{Base64Url(RandomNumberGenerator.GetBytes(6))}", Convert.ToBase64String(RandomNumberGenerator.GetBytes(SecretSizeInBytes)));
+
+    /// <summary>
+    /// Makes a certificate authority that only signs leaf certificates.
+    /// </summary>
+    /// <param name="name">What the authority is called.</param>
+    /// <param name="now">The time.</param>
+    /// <returns>The authority, with its key.</returns>
+    internal static CertificateMaterial NewAuthority(string name, DateTimeOffset now)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = new CertificateRequest(CommonName(name), key, HashAlgorithmName.SHA256);
+        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(certificateAuthority: true, hasPathLengthConstraint: true, pathLengthConstraint: 0, critical: true));
+        request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, critical: true));
+        request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, critical: false));
+        using var certificate = request.CreateSelfSigned(now.AddMinutes(-5), now.Add(AuthorityLifetime));
+        return new(certificate.ExportCertificatePem(), key.ExportPkcs8PrivateKeyPem());
+    }
+
+    /// <summary>
+    /// Issues a server certificate for a set of names.
+    /// </summary>
+    /// <param name="authority">The authority that signs it.</param>
+    /// <param name="dnsNames">The names it is valid for, the first being its common name.</param>
+    /// <param name="now">The time.</param>
+    /// <returns>The certificate, with its key.</returns>
+    internal static CertificateMaterial IssueServerCertificate(CertificateMaterial authority, IReadOnlyList<string> dnsNames, DateTimeOffset now) =>
+        IssueCertificate(authority, dnsNames, ServerAuthentication, now);
 
     static BackendCertificates Renew(BackendCertificates certificates, int retain, BackendHosts hosts, DateTimeOffset now)
     {
@@ -110,16 +142,7 @@ public static class ForwardedIdentityKeys
             IssueCertificate(authority, hosts.Application, ServerAuthentication, now),
             IssueCertificate(authority, hosts.AuthProxy, ClientAuthentication, now));
 
-    static CertificateMaterial NewAuthority(BackendHosts hosts, DateTimeOffset now)
-    {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var request = new CertificateRequest(CommonName(hosts.Authority), key, HashAlgorithmName.SHA256);
-        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(certificateAuthority: true, hasPathLengthConstraint: true, pathLengthConstraint: 0, critical: true));
-        request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, critical: true));
-        request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, critical: false));
-        using var certificate = request.CreateSelfSigned(now.AddMinutes(-5), now.Add(AuthorityLifetime));
-        return new(certificate.ExportCertificatePem(), key.ExportPkcs8PrivateKeyPem());
-    }
+    static CertificateMaterial NewAuthority(BackendHosts hosts, DateTimeOffset now) => NewAuthority(hosts.Authority, now);
 
     static CertificateMaterial IssueCertificate(CertificateMaterial authority, IReadOnlyList<string> dnsNames, string usage, DateTimeOffset now)
     {

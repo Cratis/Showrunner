@@ -67,6 +67,14 @@ public static class AnteContract
             variables["Ante__Onboarding__RegistrationReview"] = "true";
         }
 
+        // The application's own Cratis Identity asks the lobby too: it is a second host, beside the application, and what the application
+        // declares of roles decides which of them an invitation may grant. The onboarding contract takes the first host store only.
+        if (spec.Identity.Enabled)
+        {
+            variables["Ante__HostStores__1"] = IdentityContract.EventStoreOf(performance);
+            variables["Ante__Onboarding__AccessControl__DeclarationStores__0"] = spec.Application.EventStores[0];
+        }
+
         AddBranding(variables, onboarding.Branding);
         if (onboarding.Legal is not null)
         {

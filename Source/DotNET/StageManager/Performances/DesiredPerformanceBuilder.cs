@@ -33,12 +33,23 @@ public static class DesiredPerformanceBuilder
             .Where(pair => EnvironmentKeys.IsForApplication(pair.Key))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
+        // What AuthProxy and the Performance's own Cratis Identity share: the key its calls are signed with and the certificate it answers with.
+        IdentityShared? identity = null;
+        if (spec.Identity.Enabled)
+        {
+            var material = keys.Identity ?? throw new InvalidOperationException($"The signing keys of '{names.Performance}' hold no material for its Cratis Identity.");
+            identity = new(material, IdentityContract.SecretFiles(material, SystemTrust.Roots));
+            secrets.Add(SecretFactory.Create(performance, names.IdentitySecret, IdentityContract.Name, identity.Files));
+        }
+
         // What AuthProxy and the application share to sign and verify forwarded identity over HTTPS. The signed hop comes with rehearsals.
         SharedMaterial? shared = null;
         if (ForwardedIdentityContract.IsSigned(spec))
         {
             var material = keys.ForwardedIdentity ?? throw new InvalidOperationException($"The signing keys of '{names.Performance}' hold no forwarded identity material, which a signed hop needs.");
-            shared = new(material, ForwardedIdentityContract.SecretFiles(material, SystemTrust.Roots));
+
+            // AuthProxy has one file of authorities it trusts: with a Cratis Identity of its own, that file names the service's authority too.
+            shared = new(material, ForwardedIdentityContract.SecretFiles(material, (identity is null ? string.Empty : IdentityContract.Authorities(identity.Material)) + SystemTrust.Roots));
             secrets.Add(SecretFactory.Create(performance, names.ForwardedIdentitySecret, "forwarded-identity", shared.Files));
         }
 
@@ -55,7 +66,7 @@ public static class DesiredPerformanceBuilder
         {
             var files = AuthProxyContract.SecretFiles(performance, environment, keys);
             secrets.Add(SecretFactory.Create(performance, names.AuthProxySecret, "authproxy", files));
-            workloads.Add(AuthProxy(performance, names, files, revisionKey, shared));
+            workloads.Add(AuthProxy(performance, names, files, revisionKey, shared, identity));
         }
 
         if (spec.Onboarding.Enabled)
@@ -63,6 +74,11 @@ public static class DesiredPerformanceBuilder
             var files = AnteContract.SecretFiles(performance, environment, keys);
             secrets.Add(SecretFactory.Create(performance, names.AnteSecret, "ante", files));
             workloads.Add(Ante(performance, names, connection!, files, revisionKey));
+        }
+
+        if (identity is not null)
+        {
+            workloads.Add(Identity(performance, names, connection!, identity, revisionKey));
         }
 
         return new(
@@ -184,7 +200,28 @@ public static class DesiredPerformanceBuilder
             StopBeforeRollout: true);
     }
 
-    static WorkloadDefinition AuthProxy(Performance performance, PerformanceNames names, IReadOnlyDictionary<string, string> files, string revisionKey, SharedMaterial? shared)
+    static WorkloadDefinition Identity(Performance performance, PerformanceNames names, ChronicleConnectionRef connection, IdentityShared identity, string revisionKey)
+    {
+        var secretVariables = IdentityContract.SecretVariables(performance, identity.Material, connection);
+
+        // Exactly one Cratis Identity per Performance, so one replica: it owns its own event store.
+        return new(
+            names.Identity,
+            IdentityContract.Name,
+            performance.Spec.Identity.Image,
+            IdentityContract.Port,
+            1,
+            IdentityContract.EnvironmentVariables(performance, identity.Material),
+            [IdentityContract.ServiceMount(performance)],
+            [],
+            ConfigRevision.Of(revisionKey, IdentityContract.Used(identity.Files, [IdentityContract.ServerCertificateFile, .. secretVariables.Values.Select(reference => reference.Key)])),
+            ApplicationPod.ResourcesOf(performance.Spec.Identity.Resources),
+            IdentityContract.ReadinessPath,
+            SecretEnvironment: secretVariables,
+            HttpsPort: IdentityContract.HttpsPort);
+    }
+
+    static WorkloadDefinition AuthProxy(Performance performance, PerformanceNames names, IReadOnlyDictionary<string, string> files, string revisionKey, SharedMaterial? shared, IdentityShared? identity)
     {
         var proxy = performance.Spec.AuthProxy;
         var variables = AuthProxyContract.EnvironmentVariables(performance).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
@@ -208,6 +245,24 @@ public static class DesiredPerformanceBuilder
 
             secretMounts.Add(ForwardedIdentityContract.AuthProxyMount(performance));
             revisionFiles = With(files, ForwardedIdentityContract.Used(shared.Files, [ForwardedIdentityContract.TrustedAuthoritiesFile, ForwardedIdentityContract.ClientCertificateFile, ForwardedIdentityContract.SecretKeyOf(0)]));
+        }
+
+        if (identity is not null)
+        {
+            // The Performance's own Cratis Identity is a role authority of the application, asked over HTTPS with a signed call.
+            Merge(variables, IdentityContract.RoleAuthorityVariables(performance, identity.Material, AuthProxyContract.RoleAuthorities));
+            var key = IdentityContract.RoleAuthoritySecret(performance, AuthProxyContract.RoleAuthorities);
+            secretVariables[key.Key] = key.Value;
+            string[] used = [IdentityContract.SecretKeyOf(0)];
+            if (shared is null)
+            {
+                // No signed hop carries a file of trusted authorities, so the service's own is mounted and named.
+                variables["Cratis__AuthProxy__BackendTls__TrustedCertificateAuthoritiesPath"] = $"{IdentityContract.CertificatesDirectory}/{IdentityContract.TrustedAuthoritiesFile}";
+                secretMounts.Add(IdentityContract.AuthProxyMount(performance));
+                used = [.. used, IdentityContract.TrustedAuthoritiesFile];
+            }
+
+            revisionFiles = With(revisionFiles, IdentityContract.Used(identity.Files, used));
         }
 
         List<ConfigMapMount> configMaps = [];
@@ -267,4 +322,6 @@ public static class DesiredPerformanceBuilder
     }
 
     sealed record SharedMaterial(ForwardedIdentityMaterial Material, IReadOnlyDictionary<string, string> Files);
+
+    sealed record IdentityShared(IdentityMaterial Material, IReadOnlyDictionary<string, string> Files);
 }

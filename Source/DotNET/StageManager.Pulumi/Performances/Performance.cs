@@ -77,6 +77,7 @@ public sealed class Performance : ComponentResource
             .Put("environment", environmentSpec)
             .Put("authProxy", args.AuthProxy?.ToSpec(context))
             .Put("onboarding", args.Onboarding?.ToSpec(context))
+            .Put("identity", args.Identity?.ToSpec())
             .Put("ingress", args.Ingress?.ToSpec())
             .Put("signingKeys", args.SigningKeys?.ToSpec())
             .Put("rehearsals", args.Rehearsals?.ToSpec(context))

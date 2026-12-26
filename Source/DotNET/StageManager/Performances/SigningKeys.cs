@@ -21,12 +21,25 @@ public static class SigningKeys
     /// <param name="signedHop">The names the certificates of the signed hop from AuthProxy to the application are issued for, or null when the hop is not signed: no forwarded identity material is generated or kept then.</param>
     /// <param name="now">The current time, which decides when a certificate is renewed.</param>
     /// <returns>The state to store.</returns>
-    public static SigningKeyState Ensure(SigningKeyState? existing, int rotation, int retainPrevious, BackendHosts? signedHop, DateTimeOffset now)
+    public static SigningKeyState Ensure(SigningKeyState? existing, int rotation, int retainPrevious, BackendHosts? signedHop, DateTimeOffset now) =>
+        Ensure(existing, rotation, retainPrevious, signedHop, null, now);
+
+    /// <summary>
+    /// Gets the keys a Performance needs, with what its own Cratis Identity and AuthProxy share when it runs one.
+    /// </summary>
+    /// <param name="existing">The state that is stored, or null when there is none.</param>
+    /// <param name="rotation">The rotation the spec asks for.</param>
+    /// <param name="retainPrevious">How many replaced keys stay trusted.</param>
+    /// <param name="signedHop">The names of the signed hop to the application, or null when the hop is plain.</param>
+    /// <param name="identity">The names the Performance's Cratis Identity answers to, or null when it runs none.</param>
+    /// <param name="now">The time.</param>
+    /// <returns>The state.</returns>
+    public static SigningKeyState Ensure(SigningKeyState? existing, int rotation, int retainPrevious, BackendHosts? signedHop, IdentityHosts? identity, DateTimeOffset now)
     {
         var retain = Math.Max(0, retainPrevious);
         if (existing is null)
         {
-            return new(new(Generate(), []), new(Generate(), []), rotation, ForwardedIdentity(null, rotation, rotate: false, retain, signedHop, now));
+            return new(new(Generate(), []), new(Generate(), []), rotation, ForwardedIdentity(null, rotation, rotate: false, retain, signedHop, now), Identity(null, rotation, rotate: false, retain, identity, now));
         }
 
         if (rotation <= existing.Rotation)
@@ -35,7 +48,8 @@ public static class SigningKeys
             {
                 Invitation = Trim(existing.Invitation, retain),
                 Attestation = Trim(existing.Attestation, retain),
-                ForwardedIdentity = ForwardedIdentity(existing.ForwardedIdentity, existing.Rotation, rotate: false, retain, signedHop, now)
+                ForwardedIdentity = ForwardedIdentity(existing.ForwardedIdentity, existing.Rotation, rotate: false, retain, signedHop, now),
+                Identity = Identity(existing.Identity, existing.Rotation, rotate: false, retain, identity, now)
             };
         }
 
@@ -43,7 +57,8 @@ public static class SigningKeys
             Rotate(existing.Invitation, retain),
             Rotate(existing.Attestation, retain),
             rotation,
-            ForwardedIdentity(existing.ForwardedIdentity, rotation, rotate: true, retain, signedHop, now));
+            ForwardedIdentity(existing.ForwardedIdentity, rotation, rotate: true, retain, signedHop, now),
+            Identity(existing.Identity, rotation, rotate: true, retain, identity, now));
     }
 
     /// <summary>
@@ -61,6 +76,9 @@ public static class SigningKeys
 
     static ForwardedIdentityMaterial? ForwardedIdentity(ForwardedIdentityMaterial? existing, int rotation, bool rotate, int retain, BackendHosts? signedHop, DateTimeOffset now) =>
         signedHop is null ? null : ForwardedIdentityKeys.Ensure(existing, rotation, rotate, retain, signedHop, now);
+
+    static IdentityMaterial? Identity(IdentityMaterial? existing, int rotation, bool rotate, int retain, IdentityHosts? hosts, DateTimeOffset now) =>
+        hosts is null ? null : IdentityKeys.Ensure(existing, rotation, rotate, retain, hosts.Names, hosts.Authority, now);
 
     static KeyRing Rotate(KeyRing ring, int retain) =>
         Trim(new(Generate(), [new(ring.Current.KeyId, ring.Current.PublicKeyPem), .. ring.Previous]), retain);

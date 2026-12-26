@@ -10,7 +10,8 @@ namespace Cratis.Showrunner.StageManager.Performances;
 /// <param name="Attestation">The attestation key ring.</param>
 /// <param name="Rotation">The rotation counter that produced the current keys.</param>
 /// <param name="ForwardedIdentity">The forwarded identity key and the certificates of the hop from AuthProxy to the application, or null when the hop is not signed.</param>
-public record SigningKeyState(KeyRing Invitation, KeyRing Attestation, int Rotation, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ForwardedIdentityMaterial? ForwardedIdentity = null)
+/// <param name="Identity">What the Performance's own Cratis Identity and AuthProxy share, or null when it runs none.</param>
+public record SigningKeyState(KeyRing Invitation, KeyRing Attestation, int Rotation, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ForwardedIdentityMaterial? ForwardedIdentity = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IdentityMaterial? Identity = null)
 {
     /// <summary>
     /// The key of the Secret entry holding the serialized state.

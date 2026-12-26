@@ -7,7 +7,7 @@ Stage Manager is the Kubernetes operator of Showrunner. Unlike the other parts i
 
 | Resource | What it is | State |
 | --- | --- | --- |
-| `Performance` | One application running in one Cratis environment, with its AuthProxy and, when it has onboarding, its own Ante. The application can be a published Stage application, and can have a lifetime | Reconciled |
+| `Performance` | One application running in one Cratis environment, with its AuthProxy, when it has onboarding its own Ante, and when it asks for one its own Cratis Identity. The application can be a published Stage application, and can have a lifetime | Reconciled |
 | `Production` | [Chronicle for one or more applications](./production.md): TLS, an external or managed database, an optional Neo4j graph, named sinks and a connection Secret | Reconciled |
 | `Understudy` | [How a Production is backed up](./understudy.md): scheduled database and key backups to object storage, with manifests and retention | Reconciled |
 | `Restore` | Brings a backup back | Schema only |

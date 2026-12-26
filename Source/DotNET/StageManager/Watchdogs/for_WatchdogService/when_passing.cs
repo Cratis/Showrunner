@@ -34,6 +34,7 @@ public class when_passing : Specification
         settings,
         resources,
         new WatchdogPublisher(resources, Substitute.For<IUnderstudyOutboxes>(), TimeProvider.System),
+        new SystemsPublisher(resources, Substitute.For<IUnderstudyOutboxes>()),
         TimeProvider.System,
         Substitute.For<ILogger<WatchdogService>>());
 

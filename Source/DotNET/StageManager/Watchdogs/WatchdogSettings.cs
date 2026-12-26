@@ -71,6 +71,11 @@ public record WatchdogSettings(
     public string PublishedConfigMap => $"{ResourceName}-published";
 
     /// <summary>
+    /// Gets the name of the ConfigMap the operator remembers which systems it has published in.
+    /// </summary>
+    public string SystemsConfigMap => $"{ResourceName}-systems";
+
+    /// <summary>
     /// Reads the settings.
     /// </summary>
     /// <param name="configuration">The configuration of the operator.</param>

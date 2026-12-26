@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Showrunner.StageManager.Performances;
-using Cratis.Showrunner.StageManager.Productions;
 using Cratis.Showrunner.StageManager.Understudies.Reporting;
 using Cratis.Showrunner.Watchdog.Report;
 
@@ -45,20 +44,7 @@ public class WatchdogPublisher(IClusterResources resources, IUnderstudyOutboxes 
             return 0;
         }
 
-        var secret = await resources.GetProductionOperatorConnectionSecretNameAsync(reporting.ProductionNamespace, reporting.ProductionName, cancellationToken)
-            ?? throw new InvalidOperationException("the Production the watchdog reports through has not registered the operator's Chronicle client yet");
-        var connection = await resources.GetSecretValueAsync(reporting.ProductionNamespace, secret, ProductionSecretReference.DefaultKey, cancellationToken)
-            ?? throw new InvalidOperationException("the connection Secret of the Production has no connection string");
-
-        var names = new ProductionNames(reporting.ProductionName, reporting.ProductionNamespace);
-        var authority = await resources.GetSecretValueAsync(names.Namespace, names.ChronicleTls, ProductionCertificates.CertificateAuthorityKey, cancellationToken);
-        if (string.IsNullOrWhiteSpace(authority))
-        {
-            throw new InvalidOperationException("the Production the watchdog reports through has no Chronicle certificate authority");
-        }
-
-        using var validatedConnection = ChronicleConnectionLease.ForProduction(connection, authority);
-        await using (var outbox = await outboxes.OpenAsync(validatedConnection.ConnectionString, reporting.EventStore, reporting.Namespace, cancellationToken))
+        await using (var outbox = await new ReportingOutbox(resources, outboxes).OpenAsync(reporting, cancellationToken))
         {
             foreach (var fact in facts)
             {

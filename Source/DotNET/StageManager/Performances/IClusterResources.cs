@@ -77,6 +77,24 @@ public interface IClusterResources
     Task<DeploymentReadiness?> GetDeploymentReadinessAsync(string @namespace, string name, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Lists the Performances in a namespace.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The Performances.</returns>
+    Task<IReadOnlyList<Performance>> ListPerformancesAsync(string @namespace, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Finds out whether a Deployment in a namespace carries a label.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="label">The name of the label.</param>
+    /// <param name="value">The value of the label.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>True when at least one Deployment carries the label with the value.</returns>
+    Task<bool> AnyDeploymentLabelledAsync(string @namespace, string label, string value, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Writes the status of a Performance.
     /// </summary>
     /// <param name="performance">The Performance, with its status filled in.</param>

@@ -14,6 +14,9 @@ internal static partial class WatchdogLogMessages
     [LoggerMessage(LogLevel.Information, "Published {Count} fact(s) about the watchdog.")]
     internal static partial void Published(this ILogger logger, int count);
 
+    [LoggerMessage(LogLevel.Information, "Published {Count} fact(s) about the systems the environment runs.")]
+    internal static partial void PublishedSystems(this ILogger logger, int count);
+
     [LoggerMessage(LogLevel.Warning, "A pass over the watchdog failed ({Kind}).")]
     internal static partial void PassFailed(this ILogger logger, string kind);
 }

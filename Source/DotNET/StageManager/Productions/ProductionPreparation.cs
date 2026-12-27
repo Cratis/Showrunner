@@ -25,14 +25,14 @@ public class ProductionPreparation(IProductionCluster cluster)
         var problems = ValidateSpec(spec, status);
         var sinksValid = await CheckSinksAsync(production, problems, status, cancellationToken);
         var vaultSupported = CheckVault(spec, status);
-        WarnAboutDevelopmentVersion(spec.Version, status);
+        var versionAllowed = await CheckChronicleVersionAsync(production, status, cancellationToken);
         var modesUnchanged = CheckModes(production, status);
         var secretsFound = problems.Count == 0 && await CheckSecretsAsync(production, status, cancellationToken);
         var operatorsInstalled = await CheckOperatorsAsync(spec, status, cancellationToken);
 
         var configurationValid = problems.Count == 0 && sinksValid && vaultSupported;
         var infrastructureReady = modesUnchanged && secretsFound && operatorsInstalled;
-        if (!configurationValid || !infrastructureReady)
+        if ((configurationValid, infrastructureReady, versionAllowed) is not (true, true, true))
         {
             status.Block();
             return null;
@@ -94,18 +94,6 @@ public class ProductionPreparation(IProductionCluster cluster)
             encrypted ? $"{unseal.Field} uses HTTPS." : $"{unseal.Field} uses plain HTTP, so Vault's seal requests are not encrypted. Use HTTPS for anything but a local emulator.");
     }
 
-    static void WarnAboutDevelopmentVersion(string version, ProductionStatusBuilder status)
-    {
-        if (version?.EndsWith("-development", StringComparison.OrdinalIgnoreCase) is true)
-        {
-            status.Set(
-                ProductionConditions.ChronicleVersionForProduction,
-                false,
-                "DevelopmentVersion",
-                $"Chronicle {version} is a development tag; use the production tag.");
-        }
-    }
-
     static (string Field, string Address)? UnsealAddress(ProductionVaultUnseal unseal) => unseal.Mode switch
     {
         ProductionVaultUnseal.CloudKeyService when unseal.Cloud.Settings.TryGetValue("endpoint", out var endpoint) => ("vault.managed.unseal.cloud.settings.endpoint", endpoint),
@@ -163,6 +151,36 @@ public class ProductionPreparation(IProductionCluster cluster)
         }
 
         return fields;
+    }
+
+    async Task<bool> CheckChronicleVersionAsync(Production production, ProductionStatusBuilder status, CancellationToken cancellationToken)
+    {
+        var version = production.Spec.Version;
+        if (version?.EndsWith("-development", StringComparison.OrdinalIgnoreCase) is not true)
+        {
+            return true;
+        }
+
+        var runningVersion = production.Status.Version;
+        var runningVersionUnknown = false;
+        if (string.IsNullOrEmpty(runningVersion))
+        {
+            var names = ProductionNames.For(production);
+            var statefulSet = await cluster.GetStatefulSetAsync(names.Namespace, names.Chronicle, cancellationToken);
+            runningVersion = ChronicleWorkload.VersionOf(statefulSet);
+            runningVersionUnknown = statefulSet is not null && runningVersion is null;
+        }
+
+        var allowed = runningVersionUnknown || string.Equals(version, runningVersion, StringComparison.Ordinal);
+        var guidance = !allowed && runningVersion is not null
+            ? $"use the production tag or set version back to {runningVersion}"
+            : "use the production tag";
+        status.Set(
+            ProductionConditions.ChronicleVersionForProduction,
+            false,
+            allowed ? "DevelopmentVersion" : "DevelopmentVersionRefused",
+            $"Chronicle {version} is a development tag; {guidance}.");
+        return allowed;
     }
 
     async Task<bool> CheckSinksAsync(Production production, IReadOnlyList<ProductionProblem> problems, ProductionStatusBuilder status, CancellationToken cancellationToken)

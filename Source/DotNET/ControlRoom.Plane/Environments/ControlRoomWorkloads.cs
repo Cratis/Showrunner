@@ -26,7 +26,7 @@ public record ControlRoomWorkloadView(string Namespace, string Name, string Kind
     /// <param name="operators">The person asking.</param>
     /// <returns>The workloads; none when the environment is not connected or did not answer.</returns>
     [Authorize(Policy = ControlRoomPlane.Policy)]
-    public static async Task<IEnumerable<ControlRoomWorkloadView>> Of(string environment, IControlRoomSessions sessions, ControlRoomOperator operators)
+    public static async Task<IEnumerable<ControlRoomWorkloadView>> Running(string environment, IControlRoomSessions sessions, ControlRoomOperator operators)
     {
         if (!ControlRoomEnvironmentIds.IsValid(environment))
         {

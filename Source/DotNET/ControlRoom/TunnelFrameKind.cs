@@ -27,5 +27,20 @@ public enum TunnelFrameKind
     Cancel = 5,
 
     /// <summary>The environment is about to close the tunnel on purpose, such as for an upgrade or a restart of the operator, and says for how long it expects to be away.</summary>
-    Goodbye = 6
+    Goodbye = 6,
+
+    /// <summary>The control plane opens an interactive channel to a tool, such as kubectl, in a tool pod. The operation names the tool.</summary>
+    Open = 7,
+
+    /// <summary>The environment accepted the channel and its tool is running.</summary>
+    Opened = 8,
+
+    /// <summary>Bytes on a channel, in either direction: stdin, stdout or stderr, as <see cref="TunnelFrame.Stream"/> says.</summary>
+    Data = 9,
+
+    /// <summary>The control plane resized the terminal of a channel. The payload is JSON with rows and columns.</summary>
+    Resize = 10,
+
+    /// <summary>The environment reports a change in the state of a grant. The payload is a <see cref="ControlRoomGrantState"/>, or a <see cref="ControlRoomGrantSet"/> after a reconnect.</summary>
+    GrantState = 11
 }

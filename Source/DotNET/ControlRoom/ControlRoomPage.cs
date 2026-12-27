@@ -11,4 +11,4 @@ namespace Cratis.Showrunner.ControlRoom;
 /// <param name="Truncated">Whether there are more than this page holds.</param>
 /// <param name="Redacted">How many values were masked in the items.</param>
 /// <param name="Continue">The token to ask for the next page with, or empty on the last page.</param>
-public record ControlRoomPage<T>(IReadOnlyList<T> Items, bool Truncated, int Redacted = 0, string Continue = "");
+public record ControlRoomPage<T>(IReadOnlyList<T> Items, bool Truncated, int Redacted = 0, string Continue = "") : IControlRoomBoundedAnswer;

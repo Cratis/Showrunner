@@ -15,11 +15,23 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 /// the control room may act in. Anything else is answered with a stable error and changes nothing.
 /// </summary>
 /// <param name="cluster">The <see cref="IControlRoomCluster"/>.</param>
+/// <param name="store">The <see cref="ControlRoomGrantStore"/>.</param>
+/// <param name="registry">The <see cref="ControlRoomGrantRegistry"/>.</param>
+/// <param name="planner">The <see cref="ControlRoomCapabilityPlanner"/>.</param>
 /// <param name="timeProvider">The <see cref="TimeProvider"/>.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
-public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider timeProvider, ILogger<ControlRoomDispatcher> logger)
+public class ControlRoomDispatcher(
+    IControlRoomCluster cluster,
+    ControlRoomGrantStore store,
+    ControlRoomGrantRegistry registry,
+    ControlRoomCapabilityPlanner planner,
+    TimeProvider timeProvider,
+    ILogger<ControlRoomDispatcher> logger)
 {
+    const int DefaultConcurrentRequests = 8;
+
     const int MaximumRemembered = 10_000;
+    static readonly string[] _management = [ControlRoomOperations.Describe, ControlRoomOperations.PutGrant, ControlRoomOperations.GrantsList, ControlRoomOperations.RevokeGrant];
     readonly ConcurrentDictionary<string, DateTimeOffset> _seen = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -52,59 +64,24 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
             return Refuse(controlRoom, request, ControlRoomErrors.UnknownOperation, string.Empty);
         }
 
-        if (!controlRoom.Spec.AllowedOperations.Contains(operation, StringComparer.Ordinal))
-        {
-            return Refuse(controlRoom, request, ControlRoomErrors.NotAllowed, string.Empty);
-        }
-
-        var plan = Plan(request, version);
+        var plan = Plan(controlRoom, request, controlPlane, identity, version);
         if (plan is null)
         {
             return Refuse(controlRoom, request, ControlRoomErrors.InvalidRequest, string.Empty);
         }
 
-        var grant = ControlRoomGrants.Verify(request.Grant, controlPlane, request.RequestId, operation, plan.Target, timeProvider.GetUtcNow(), identity, request.Payload ?? []);
-        if (grant is null)
+        var now = timeProvider.GetUtcNow();
+        var proof = ControlRoomGrants.Verify(request.Grant, controlPlane, request.RequestId, operation, plan.Target, now, identity, request.Payload ?? []);
+        if (proof is null)
         {
             return Refuse(controlRoom, request, ControlRoomErrors.NoGrant, string.Empty);
         }
 
-        // A grant is good for one delivery of its request: a request id that was already run is refused, until the grant itself has expired and could not be used anyway.
-        var now = timeProvider.GetUtcNow();
-        foreach (var expired in _seen.Where(_ => _.Value <= now).Select(_ => _.Key).ToArray())
-        {
-            _seen.TryRemove(expired, out _);
-        }
-
-        // The memory of what ran is kept per control room, so one control plane cannot spend the request ids of another, and it has a ceiling:
-        // a grant lives minutes, so a full memory means something is wrong and nothing more is run until it has emptied.
-        if (_seen.Count >= MaximumRemembered || !_seen.TryAdd(controlRoom.Metadata.NamespaceProperty + "/" + controlRoom.Metadata.Name + "/" + request.RequestId, grant.ExpiresAt))
-        {
-            return Refuse(controlRoom, request, ControlRoomErrors.Replayed, grant.Subject);
-        }
-
+        var who = new Caller(proof.Subject, proof.Actor ?? string.Empty, proof.Session ?? string.Empty);
         var namespaces = ControlRoomNames.Namespaces(controlRoom);
-        if (plan.Namespace.Length > 0 && !namespaces.Contains(plan.Namespace, StringComparer.Ordinal))
-        {
-            return Refuse(controlRoom, request, ControlRoomErrors.NotAllowed, grant.Subject);
-        }
-
-        try
-        {
-            var (succeeded, answer, outcome) = await plan.Run(namespaces.Count > 0 && plan.Namespace.Length > 0 ? [plan.Namespace] : namespaces, cancellationToken);
-            if (!succeeded)
-            {
-                return Refuse(controlRoom, request, ControlRoomErrors.Failed, grant.Subject);
-            }
-
-            Record(controlRoom, request, grant.Subject, outcome);
-            return Answer(request, answer);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            logger.OperationFailed(controlRoom.Metadata.NamespaceProperty, controlRoom.Metadata.Name, operation, exception);
-            return Refuse(controlRoom, request, ControlRoomErrors.Failed, grant.Subject);
-        }
+        return string.IsNullOrEmpty(proof.GrantId)
+            ? await HandleStandalone(controlRoom, request, plan, proof, who, namespaces, cancellationToken)
+            : await HandleUnderGrant(controlRoom, request, plan, proof, who, namespaces, cancellationToken);
     }
 
     /// <summary>
@@ -134,9 +111,181 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
         Final = true
     };
 
+    static bool IsManagement(string operation) => _management.Contains(operation, StringComparer.Ordinal);
+
+    async Task<TunnelFrame> HandleStandalone(ControlRoom controlRoom, TunnelFrame request, PlannedOperation plan, ControlRoomGrant proof, Caller who, IReadOnlyList<string> namespaces, CancellationToken cancellationToken)
+    {
+        // A request that names no stored grant is the control plane acting for itself: the operations it manages the environment with, and the ones the resource still allows by name.
+        var operation = request.Operation;
+        if (!IsManagement(operation) && !(ControlRoomOperations.Original.Contains(operation, StringComparer.Ordinal) && controlRoom.Spec.AllowedOperations.Contains(operation, StringComparer.Ordinal)))
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.NotAllowed, who);
+        }
+
+        // A grant is good for one delivery of its request: a request id that was already run is refused, until the grant itself has expired and could not be used anyway.
+        var now = timeProvider.GetUtcNow();
+        foreach (var expired in _seen.Where(_ => _.Value <= now).Select(_ => _.Key).ToArray())
+        {
+            _seen.TryRemove(expired, out _);
+        }
+
+        // The memory of what ran is kept per control room, so one control plane cannot spend the request ids of another, and it has a ceiling:
+        // a grant lives minutes, so a full memory means something is wrong and nothing more is run until it has emptied.
+        if (_seen.Count >= MaximumRemembered || !_seen.TryAdd(controlRoom.Metadata.NamespaceProperty + "/" + controlRoom.Metadata.Name + "/" + request.RequestId, proof.ExpiresAt))
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.Replayed, who);
+        }
+
+        return await Run(controlRoom, request, plan, who, namespaces, null, null, cancellationToken);
+    }
+
+    async Task<TunnelFrame> HandleUnderGrant(ControlRoom controlRoom, TunnelFrame request, PlannedOperation plan, ControlRoomGrant proof, Caller who, IReadOnlyList<string> namespaces, CancellationToken cancellationToken)
+    {
+        var operation = request.Operation;
+        var namespaceName = controlRoom.Metadata.NamespaceProperty;
+        var capability = ControlRoomCapabilities.ForOperation(operation);
+        var open = operation == ControlRoomOperations.Describe;
+        if (operation == ControlRoomOperations.PutGrant || (capability is null && !open))
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.NotAllowed, who);
+        }
+
+        var resource = await store.Get(controlRoom, proof.GrantId!, cancellationToken);
+        if (resource is null)
+        {
+            return await RefuseAsync(controlRoom, request, registry.WasRevoked(ControlRoomGrantRegistry.KeyOf(namespaceName, proof.GrantId!)) ? ControlRoomErrors.GrantRevoked : ControlRoomErrors.GrantNotFound, who);
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var record = ControlRoomGrantMapping.ToRecord(resource);
+        var decision = open
+            ? ControlRoomGrantAdmission.CheckActive(record, proof, now)
+            : ControlRoomGrantAdmission.Check(record, proof, capability!.Name, plan.Target, now);
+        if (!decision.Allowed)
+        {
+            return await RefuseAsync(controlRoom, request, decision.ErrorCode, who, resource);
+        }
+
+        // The owner can tighten the policy after a grant was given, and that applies to it at once.
+        if (!open && !ControlRoomPolicy.Offers(controlRoom.Spec, capability!.Name))
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.NotAllowed, who, resource);
+        }
+
+        // A holder revokes its own grant and no other.
+        if (operation == ControlRoomOperations.RevokeGrant && !string.Equals(plan.Target, proof.GrantId, StringComparison.Ordinal))
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.TargetNotGranted, who, resource);
+        }
+
+        var key = ControlRoomGrantRegistry.KeyOf(namespaceName, record.Definition.Id);
+        var limit = decision.Granted?.Limits?.MaximumConcurrent is > 0 and var configured ? configured : DefaultConcurrentRequests;
+        if (registry.CountRunning(key) >= limit)
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.TooManyRequests, who, resource);
+        }
+
+        if (!await store.RememberProof(resource, request.RequestId, proof.ExpiresAt, cancellationToken))
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.Replayed, who, resource);
+        }
+
+        return await Run(controlRoom, request, plan, who, namespaces, resource, capability, cancellationToken);
+    }
+
+    async Task<TunnelFrame> Run(ControlRoom controlRoom, TunnelFrame request, PlannedOperation plan, Caller who, IReadOnlyList<string> namespaces, ControlRoomGrantResource? resource, ControlRoomCapability? capability, CancellationToken cancellationToken)
+    {
+        if (plan.Namespace.Length > 0 && !namespaces.Contains(plan.Namespace, StringComparer.Ordinal))
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.NotAllowed, who, resource);
+        }
+
+        // What runs under a grant can be stopped by revoking it, so it runs on a token that the registry holds.
+        using var running = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var registration = resource is null
+            ? null
+            : registry.Register(ControlRoomGrantRegistry.KeyOf(resource.Metadata.NamespaceProperty, resource.Metadata.Name), capability?.Access == ControlRoomAccess.Write, running);
+        try
+        {
+            var (succeeded, answer, outcome) = await plan.Run(namespaces.Count > 0 && plan.Namespace.Length > 0 ? [plan.Namespace] : namespaces, running.Token);
+            if (!succeeded)
+            {
+                return await RefuseAsync(controlRoom, request, ControlRoomErrors.Failed, who, resource);
+            }
+
+            var frame = Answer(request, answer);
+            var bounded = answer as IControlRoomBoundedAnswer;
+            await Audit(controlRoom, resource, request, who, outcome, frame.Payload.Length, bounded?.Truncated ?? false, bounded?.Redacted ?? 0);
+            Record(controlRoom, request, who.Person, outcome);
+            return frame;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Not the tunnel and not the control plane: the grant was revoked or ended while this was running.
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.GrantRevoked, who, resource);
+        }
+        catch (ControlRoomRefusedException refused)
+        {
+            return await RefuseAsync(controlRoom, request, refused.Code, who, resource);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.OperationFailed(controlRoom.Metadata.NamespaceProperty, controlRoom.Metadata.Name, request.Operation, exception);
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.Failed, who, resource);
+        }
+    }
+
+    /// <summary>
+    /// Writes the audit record of a request. Every request leaves one, reads and refusals included: who asked, which agent did it, in which session, what it touched and what came of it.
+    /// It is a Kubernetes Event on the grant, so the owner of the environment reads it with kubectl, and the control plane records its own side.
+    /// </summary>
+    /// <param name="controlRoom">The control room.</param>
+    /// <param name="resource">The grant, or null when the request was not under one.</param>
+    /// <param name="request">The request.</param>
+    /// <param name="who">The person, the agent and the session.</param>
+    /// <param name="outcome">What came of it.</param>
+    /// <param name="bytes">The size of the answer.</param>
+    /// <param name="truncated">Whether the answer was cut.</param>
+    /// <param name="redacted">How many values were masked.</param>
+    /// <returns>Awaitable task.</returns>
+    async Task Audit(ControlRoom controlRoom, ControlRoomGrantResource? resource, TunnelFrame request, Caller who, string outcome, int bytes, bool truncated, int redacted)
+    {
+        if (resource is null)
+        {
+            return;
+        }
+
+        var message = string.Join(
+            ' ',
+            $"person={AuditId(who.Person)}",
+            $"agent={AuditId(who.Agent)}",
+            $"session={who.Session}",
+            $"operation={request.Operation}",
+            $"outcome={outcome}",
+            $"bytes={bytes}",
+            $"truncated={truncated}",
+            $"redacted={redacted}");
+        try
+        {
+            await cluster.RecordGrantEvent(resource, outcome.StartsWith("refused", StringComparison.Ordinal) ? "Warning" : "Normal", "Request", message, CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The audit must not decide whether a read is answered; a failure to write it is reported where the operator logs.
+            logger.OperationFailed(controlRoom.Metadata.NamespaceProperty, controlRoom.Metadata.Name, "audit", exception);
+        }
+    }
+
     TunnelFrame Refuse(ControlRoom controlRoom, TunnelFrame request, string code, string subject)
     {
         Record(controlRoom, request, subject, "refused: " + code);
+        return new() { Kind = TunnelFrameKind.Error, RequestId = request.RequestId, Operation = request.Operation, ErrorCode = code, Final = true };
+    }
+
+    async Task<TunnelFrame> RefuseAsync(ControlRoom controlRoom, TunnelFrame request, string code, Caller who, ControlRoomGrantResource? resource = null)
+    {
+        Record(controlRoom, request, who.Person, "refused: " + code);
+        await Audit(controlRoom, resource, request, who, "refused: " + code, 0, false, 0);
         return new() { Kind = TunnelFrameKind.Error, RequestId = request.RequestId, Operation = request.Operation, ErrorCode = code, Final = true };
     }
 
@@ -146,10 +295,13 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
     /// <summary>
     /// Plans one operation.
     /// </summary>
+    /// <param name="controlRoom">The control room.</param>
     /// <param name="request">The request.</param>
+    /// <param name="controlPlane">The certificate of the control plane.</param>
+    /// <param name="identity">The identity of this environment.</param>
     /// <param name="version">The version of the operator.</param>
     /// <returns>The plan, or <see langword="null"/> when the payload is not valid.</returns>
-    PlannedOperation? Plan(TunnelFrame request, string version)
+    PlannedOperation? Plan(ControlRoom controlRoom, TunnelFrame request, X509Certificate2 controlPlane, string? identity, string version)
     {
         switch (request.Operation)
         {
@@ -208,9 +360,9 @@ public class ControlRoomDispatcher(IControlRoomCluster cluster, TimeProvider tim
                 });
 
             default:
-                return null;
+                return planner.Plan(controlRoom, request, controlPlane, identity, version);
         }
     }
 
-    sealed record PlannedOperation(string Target, string Namespace, Func<IEnumerable<string>, CancellationToken, Task<(bool Succeeded, object Answer, string Outcome)>> Run);
+    sealed record Caller(string Person, string Agent, string Session);
 }

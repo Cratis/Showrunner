@@ -10,7 +10,7 @@ namespace Cratis.Showrunner.ControlRoom;
 /// <param name="Redacted">How many values were masked in it.</param>
 /// <param name="Truncated">Whether it was cut to fit the byte cap of its operation.</param>
 /// <param name="Bytes">The size of <paramref name="Text"/> in bytes.</param>
-public record ControlRoomTextAnswer(string Text, int Redacted, bool Truncated, int Bytes)
+public record ControlRoomTextAnswer(string Text, int Redacted, bool Truncated, int Bytes) : IControlRoomBoundedAnswer
 {
     /// <summary>
     /// Makes the bounded, redacted answer for some text.

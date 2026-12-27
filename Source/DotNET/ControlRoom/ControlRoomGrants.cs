@@ -37,23 +37,6 @@ public static class ControlRoomGrants
         return SignPayload(JsonSerializer.SerializeToUtf8Bytes(grant, ControlRoomJson.Options), certificate);
     }
 
-    static string SignPayload(byte[] payload, X509Certificate2 certificate)
-    {
-        byte[] signature;
-        using (var ecdsa = certificate.GetECDsaPrivateKey())
-        {
-            if (ecdsa is not null)
-            {
-                signature = ecdsa.SignData(payload, HashAlgorithmName.SHA256);
-                return Format(payload, signature);
-            }
-        }
-
-        using var rsa = certificate.GetRSAPrivateKey() ?? throw new InvalidOperationException("The certificate has no private key to sign grants with.");
-        signature = rsa.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
-        return Format(payload, signature);
-    }
-
     /// <summary>
     /// Checks a signed grant.
     /// </summary>
@@ -184,6 +167,23 @@ public static class ControlRoomGrants
     /// <param name="payload">The payload of the request.</param>
     /// <returns>The SHA-256 in lowercase hex.</returns>
     public static string Digest(ReadOnlySpan<byte> payload) => Convert.ToHexStringLower(SHA256.HashData(payload));
+
+    static string SignPayload(byte[] payload, X509Certificate2 certificate)
+    {
+        byte[] signature;
+        using (var ecdsa = certificate.GetECDsaPrivateKey())
+        {
+            if (ecdsa is not null)
+            {
+                signature = ecdsa.SignData(payload, HashAlgorithmName.SHA256);
+                return Format(payload, signature);
+            }
+        }
+
+        using var rsa = certificate.GetRSAPrivateKey() ?? throw new InvalidOperationException("The certificate has no private key to sign grants with.");
+        signature = rsa.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+        return Format(payload, signature);
+    }
 
     static bool SignatureIsValid(byte[] payload, byte[] signature, X509Certificate2 certificate)
     {

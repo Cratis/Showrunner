@@ -6,5 +6,5 @@ namespace Cratis.Showrunner.ControlRoom;
 /// <summary>
 /// The payload of <see cref="ControlRoomOperations.PutGrant"/>: a grant for the environment to store, signed by the control plane.
 /// </summary>
-/// <param name="Signed">The grant, signed with <see cref="ControlRoomGrants.SignDefinition"/>.</param>
-public record ControlRoomPutGrant(string Signed);
+/// <param name="SignedGrant">The grant, signed with <see cref="ControlRoomGrants.SignDefinition"/>.</param>
+public record ControlRoomPutGrant(string SignedGrant);

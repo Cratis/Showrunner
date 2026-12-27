@@ -12,12 +12,22 @@ namespace Cratis.Showrunner.ControlRoom;
 /// like secrets, and the fields Chronicle marks as personal data. Whatever an agent reads enters a model's context and a transcript, so this runs in the
 /// environment, on every answer that carries text or documents.
 /// </summary>
-public static partial class ControlRoomRedactor
+public static class ControlRoomRedactor
 {
     /// <summary>
     /// What replaces a masked value.
     /// </summary>
     public const string Mask = "[REDACTED]";
+
+    static readonly (Regex Pattern, string Replacement)[] _patterns =
+    [
+        (ControlRoomRedactionPatterns.PrivateKey, Mask),
+        (ControlRoomRedactionPatterns.ConnectionString, "${head}" + Mask + "${tail}"),
+        (ControlRoomRedactionPatterns.Bearer, "${head}" + Mask),
+        (ControlRoomRedactionPatterns.JsonWebToken, Mask),
+        (ControlRoomRedactionPatterns.NamedSecret, "${head}" + Mask),
+        (ControlRoomRedactionPatterns.CloudKey, Mask)
+    ];
 
     /// <summary>
     /// Masks secrets in text, such as a log.
@@ -33,7 +43,7 @@ public static partial class ControlRoomRedactor
 
         var count = 0;
         var result = text;
-        foreach (var (pattern, replacement) in Patterns)
+        foreach (var (pattern, replacement) in _patterns)
         {
             result = pattern.Replace(result, match =>
             {
@@ -82,7 +92,7 @@ public static partial class ControlRoomRedactor
                 foreach (var key in obj.Select(_ => _.Key).ToList())
                 {
                     var value = obj[key];
-                    if (value is not null && (personal.Contains(key) || SecretName().IsMatch(key)) && value is not JsonObject and not JsonArray)
+                    if (value is not null && (personal.Contains(key) || ControlRoomRedactionPatterns.SecretName.IsMatch(key)) && value is not JsonObject and not JsonArray)
                     {
                         obj[key] = Mask;
                         count++;
@@ -121,37 +131,4 @@ public static partial class ControlRoomRedactor
                 return node;
         }
     }
-
-    static readonly (Regex Pattern, string Replacement)[] Patterns =
-    [
-        (PrivateKey(), Mask),
-        (ConnectionString(), "$1" + Mask + "$3"),
-        (Bearer(), "$1" + Mask),
-        (JsonWebToken(), Mask),
-        (NamedSecret(), "$1" + Mask),
-        (CloudKey(), Mask)
-    ];
-
-    [GeneratedRegex(@"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----", RegexOptions.None, 1000)]
-    private static partial Regex PrivateKey();
-
-    // scheme://user:password@host — masks the password, keeps the rest readable.
-    [GeneratedRegex(@"([a-zA-Z][a-zA-Z0-9+.\-]*://[^\s:/@]+:)([^\s@/]+)(@)", RegexOptions.None, 1000)]
-    private static partial Regex ConnectionString();
-
-    [GeneratedRegex(@"(?i)(\bBearer\s+)[A-Za-z0-9\-._~+/]+=*", RegexOptions.None, 1000)]
-    private static partial Regex Bearer();
-
-    [GeneratedRegex(@"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]*", RegexOptions.None, 1000)]
-    private static partial Regex JsonWebToken();
-
-    // password=..., "token": "...", api-key: ..., client_secret=...
-    [GeneratedRegex(@"(?i)(\b[A-Za-z0-9_.\-]*(?:password|passwd|pwd|secret|token|api[_\-]?key|access[_\-]?key|private[_\-]?key)[A-Za-z0-9_.\-]*[""']?\s*[=:]\s*[""']?)([^\s""',;&]+)", RegexOptions.None, 1000)]
-    private static partial Regex NamedSecret();
-
-    [GeneratedRegex(@"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\bgh[pousr]_[A-Za-z0-9]{30,}\b", RegexOptions.None, 1000)]
-    private static partial Regex CloudKey();
-
-    [GeneratedRegex(@"(?i)password|passwd|secret|token|api[_\-]?key|access[_\-]?key|private[_\-]?key|connection[_\-]?string", RegexOptions.None, 1000)]
-    private static partial Regex SecretName();
 }

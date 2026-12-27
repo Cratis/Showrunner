@@ -20,6 +20,9 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 /// <param name="cluster">The <see cref="IControlRoomCluster"/>.</param>
 /// <param name="enrollments">The <see cref="ControlRoomEnrollments"/>.</param>
 /// <param name="dispatcher">The <see cref="ControlRoomDispatcher"/>.</param>
+/// <param name="reporter">The <see cref="ControlRoomGrantReporter"/>.</param>
+/// <param name="store">The <see cref="ControlRoomGrantStore"/>.</param>
+/// <param name="channels">The <see cref="ControlRoomChannels"/>.</param>
 /// <param name="options">The <see cref="ControlRoomOptions"/>.</param>
 /// <param name="timeProvider">The <see cref="TimeProvider"/>.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}"/>.</param>
@@ -27,6 +30,9 @@ public class ControlRoomTunnels(
     IControlRoomCluster cluster,
     ControlRoomEnrollments enrollments,
     ControlRoomDispatcher dispatcher,
+    ControlRoomGrantReporter reporter,
+    ControlRoomGrantStore store,
+    ControlRoomChannels channels,
     ControlRoomOptions options,
     TimeProvider timeProvider,
     ILogger<ControlRoomTunnels> logger) : BackgroundService
@@ -216,9 +222,15 @@ public class ControlRoomTunnels(
             new()
             {
                 Kind = TunnelFrameKind.Hello,
-                Payload = ControlRoomJson.Write(new ControlRoomHello(_version, controlRoom.Metadata.NamespaceProperty, [.. controlRoom.Spec.AllowedOperations]))
+                Payload = ControlRoomJson.Write(new ControlRoomHello(_version, controlRoom.Metadata.NamespaceProperty, [.. controlRoom.Spec.AllowedOperations], ControlRoomContract.Revision))
             },
             cancellationToken);
+
+        // The control plane mirrors the grants of this environment, so it is told every one of them when the tunnel opens: it never holds a grant the environment has dropped.
+        var controlRoomKey = ControlRoomGrantStore.KeyOf(controlRoom);
+        reporter.Attach(controlRoomKey, outgoing.Writer);
+        var held = await store.List(controlRoom, cancellationToken);
+        reporter.ReportAll(controlRoomKey, new([.. held.Select(_ => ControlRoomGrantMapping.ToState(ControlRoomGrantMapping.ToRecord(_), "environment"))]));
 
         // When the operator stops or the control room changes, it says goodbye and gives the frame a moment to leave before it closes, so the control plane
         // knows the gap is on purpose and how long to expect it to last.
@@ -270,10 +282,18 @@ public class ControlRoomTunnels(
                             CancellationToken.None);
                         break;
 
+                    case TunnelFrameKind.Open or TunnelFrameKind.Data or TunnelFrameKind.Resize when controlPlane is not null:
+                        await channels.Handle(runner.ControlRoom, frame, controlPlane, credentials.Identity, outgoing.Writer, session.Token);
+                        break;
+
                     case TunnelFrameKind.Cancel:
                         if (running.TryGetValue(frame.RequestId, out var toCancel))
                         {
                             await toCancel.CancelAsync();
+                        }
+                        else if (controlPlane is not null)
+                        {
+                            await channels.Handle(runner.ControlRoom, frame, controlPlane, credentials.Identity, outgoing.Writer, session.Token);
                         }
 
                         break;
@@ -283,6 +303,7 @@ public class ControlRoomTunnels(
         finally
         {
             await session.CancelAsync();
+            reporter.Detach(controlRoomKey, outgoing.Writer);
             outgoing.Writer.TryComplete();
             controlPlane?.Dispose();
             await pulse.ContinueWith(_ => { }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);

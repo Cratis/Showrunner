@@ -45,6 +45,12 @@ public static class ProductionConditions
     public const string VaultUnsealOverTls = "VaultUnsealOverTls";
 
     /// <summary>
+    /// A warning: the requested Chronicle tag is a development tag. False does not hold the Production back.
+    /// Only reported for development tags.
+    /// </summary>
+    public const string ChronicleVersionForProduction = "ChronicleVersionForProduction";
+
+    /// <summary>
     /// What federation needs, such as the enrollment code, is in hand.
     /// </summary>
     public const string FederationConfigured = "FederationConfigured";

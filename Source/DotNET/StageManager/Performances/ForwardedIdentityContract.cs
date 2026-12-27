@@ -55,12 +55,12 @@ public static class ForwardedIdentityContract
         spec.AuthProxy.Enabled && !GatewayMode.IsGateway(spec) && !PublishedStageContract.IsPublished(spec);
 
     /// <summary>
-    /// Determines whether AuthProxy signs forwarded identity to the application: the signed hop comes with rehearsals, so only when the hop can be signed and the Performance opens rehearsal selection, polls a selection source or allows rehearsal switching. Anything else keeps the plain HTTP hop.
+    /// Determines whether AuthProxy signs forwarded identity to the application: when the hop can be signed and the Performance asks for it (authProxy.signForwardedIdentity), or opens rehearsal selection, polls a selection source or allows rehearsal switching, as a rehearsal reaches the application only in signed identity. Anything else keeps the plain HTTP hop.
     /// </summary>
     /// <param name="spec">The spec.</param>
     /// <returns>True when the hop is signed.</returns>
     public static bool IsSigned(PerformanceSpec spec) =>
-        CanSign(spec) && OpensRehearsals(spec.Rehearsals);
+        CanSign(spec) && (spec.AuthProxy.SignForwardedIdentity || OpensRehearsals(spec.Rehearsals));
 
     /// <summary>
     /// Determines whether rehearsal settings ask for anything: selection, a selection source or switching.

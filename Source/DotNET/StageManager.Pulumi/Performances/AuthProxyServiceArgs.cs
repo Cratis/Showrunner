@@ -29,6 +29,11 @@ public sealed class AuthProxyServiceArgs
     public IList<string> AnonymousPaths { get; init; } = [];
 
     /// <summary>
+    /// Gets the anonymous paths on which AuthProxy forwards the caller's Authorization header, unchanged and unchecked, for a service that validates it itself.
+    /// </summary>
+    public IList<string> PassCallerAuthorizationPaths { get; init; } = [];
+
+    /// <summary>
     /// Gets whether the service is reached without choosing a tenant.
     /// </summary>
     public bool Tenantless { get; init; }
@@ -43,5 +48,6 @@ public sealed class AuthProxyServiceArgs
             .Put("pathPrefix", PathPrefix)
             .Put("url", Url)
             .PutList("anonymousPaths", AnonymousPaths)
+            .PutList("passCallerAuthorizationPaths", PassCallerAuthorizationPaths)
             .PutWhenTrue("tenantless", Tenantless);
 }

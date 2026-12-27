@@ -39,8 +39,45 @@ public class when_validating_the_proxy_settings : Specification
     [Fact] void should_refuse_a_role_authority_without_a_name() => Validate(spec => spec.AuthProxy.RoleAuthorities = [new() { Url = "https://identity.example.com/me" }]).Count.ShouldEqual(1);
     [Fact] void should_refuse_a_role_authority_without_an_address() => Validate(spec => spec.AuthProxy.RoleAuthorities = [new() { Name = "identity", Url = "me" }]).Count.ShouldEqual(1);
     [Fact] void should_refuse_an_unknown_identity_verification() => Validate(spec => spec.AuthProxy.RoleAuthorities = [new() { Name = "identity", Url = "https://identity.example.com/me", IdentityVerification = "Sometimes" }]).Count.ShouldEqual(1);
+    static IReadOnlyList<string> SignedGateway()
+    {
+        var gateway = ProxySamples.Gateway();
+        gateway.Spec.AuthProxy.SignForwardedIdentity = true;
+        return SpecValidator.Validate(gateway);
+    }
+
     static AuthProxyService Service() => new() { Name = "identityauthorize", PathPrefix = "/connect/authorize", Url = "http://identity.apps.svc.cluster.local/" };
 
+    [Fact] void should_accept_signing_the_identity_forwarded_to_the_application() => Validate(spec => spec.AuthProxy.SignForwardedIdentity = true).Count.ShouldEqual(0);
+    [Fact] void should_refuse_signing_the_identity_forwarded_by_a_gateway() => SignedGateway().Single().StartsWith("authProxy.signForwardedIdentity needs", StringComparison.Ordinal).ShouldBeTrue();
+    [Fact] void should_accept_a_path_of_the_application_served_without_a_session() => Validate(spec =>
+    {
+        spec.AuthProxy.AnonymousPaths = ["/api/webhooks/payments"];
+        spec.AuthProxy.PassCallerAuthorizationPaths = ["/api/webhooks/payments"];
+    }).Count.ShouldEqual(0);
+    [Fact] void should_refuse_serving_the_whole_site_without_a_session() => Validate(spec => spec.AuthProxy.AnonymousPaths = ["/"]).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_path_without_a_session_that_holds_a_dot_segment() => Validate(spec => spec.AuthProxy.AnonymousPaths = ["/api/../mcp"]).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_path_without_a_session_that_authproxy_owns() => Validate(spec => spec.AuthProxy.AnonymousPaths = ["/.cratis/me"]).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_path_without_a_session_that_the_lobby_owns() => Validate(spec => spec.AuthProxy.AnonymousPaths = ["/_invite/exchange"]).Count.ShouldEqual(1);
+    [Fact] void should_refuse_passing_the_credential_on_a_path_behind_the_sign_in() => Validate(spec => spec.AuthProxy.PassCallerAuthorizationPaths = ["/api/webhooks/payments"]).Single().ShouldEqual("authProxy.passCallerAuthorizationPaths '/api/webhooks/payments' must be one of authProxy.anonymousPaths.");
+    [Fact] void should_refuse_a_service_that_passes_the_credential_on_a_path_behind_the_sign_in() => Validate(spec =>
+    {
+        var service = Service();
+        service.PassCallerAuthorizationPaths = [service.PathPrefix];
+        spec.AuthProxy.Services = [service];
+    }).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_service_on_the_path_of_the_invitations() => Validate(spec =>
+    {
+        var service = Service();
+        service.PathPrefix = "/_invite";
+        spec.AuthProxy.Services = [service];
+    }).Count.ShouldEqual(1);
+    [Fact] void should_refuse_a_service_named_as_the_one_that_forwards_invitations() => Validate(spec =>
+    {
+        var service = Service();
+        service.Name = "lobbyinvite";
+        spec.AuthProxy.Services = [service];
+    }).Count.ShouldEqual(1);
     [Fact] void should_accept_a_further_service() => Validate(spec => spec.AuthProxy.Services = [Service()]).Count.ShouldEqual(0);
     [Fact] void should_accept_an_anonymous_path_under_the_prefix() => Validate(spec =>
     {

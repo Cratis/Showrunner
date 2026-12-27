@@ -321,6 +321,11 @@ var keldakraft = new Performance(
                     ResourceMetadataUrl = "https://app.keldakraft.example.com/.well-known/oauth-protected-resource/mcp",
                 },
             ],
+
+            // Paths the application serves to callers without a session, because it checks a proof of its own on them. AuthProxy forwards no
+            // identity or tenant header on them, and the caller's Authorization header only where the application validates it itself.
+            AnonymousPaths = ["/api/assistants/live"],
+            PassCallerAuthorizationPaths = ["/api/assistants/live"],
             RoleAuthorities =
             [
                 // The roles of the person who signed in come from the product's Cratis Identity (AuthProxy 2.78.0 or later).

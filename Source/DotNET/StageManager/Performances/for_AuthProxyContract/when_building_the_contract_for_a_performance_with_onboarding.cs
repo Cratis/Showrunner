@@ -45,6 +45,13 @@ public class when_building_the_contract_for_a_performance_with_onboarding : Spec
     [Fact] void should_route_the_lobby_path_to_ante() => _variables["Cratis__AuthProxy__Services__lobby__PathPrefix"].ShouldEqual("/lobby");
     [Fact] void should_send_the_lobby_to_antes_service() => _variables["Cratis__AuthProxy__Services__lobby__Frontend__BaseUrl"].ShouldEqual(_variables["Cratis__AuthProxy__Invite__Lobby__Backend__BaseUrl"]);
     [Fact] void should_serve_the_lobby_without_an_organization() => _variables["Cratis__AuthProxy__Services__lobby__Tenantless"].ShouldEqual("true");
+    [Fact] void should_forward_the_invitation_calls_to_ante() => (_variables["Cratis__AuthProxy__Services__lobbyinvite__PathPrefix"], _variables["Cratis__AuthProxy__Services__lobbyinvite__Backend__BaseUrl"]).ShouldEqual(("/_invite", _variables["Cratis__AuthProxy__Invite__Lobby__Backend__BaseUrl"]));
+    [Fact] void should_serve_the_invitation_calls_without_a_session() => _variables["Cratis__AuthProxy__Services__lobbyinvite__AnonymousPaths__0"].ShouldEqual("/_invite");
+    [Fact] void should_pass_the_proof_of_an_invitation_call_on_to_ante() => _variables["Cratis__AuthProxy__Services__lobbyinvite__PassCallerAuthorizationPaths__0"].ShouldEqual("/_invite");
+    [Fact] void should_forward_the_requests_for_the_token_keys_to_ante() => (_variables["Cratis__AuthProxy__Services__lobbykeys__PathPrefix"], _variables["Cratis__AuthProxy__Services__lobbykeys__Frontend__BaseUrl"]).ShouldEqual(("/.well-known/ante", _variables["Cratis__AuthProxy__Invite__Lobby__Backend__BaseUrl"]));
+    [Fact] void should_serve_the_token_keys_without_a_session() => _variables["Cratis__AuthProxy__Services__lobbykeys__AnonymousPaths__0"].ShouldEqual("/.well-known/ante");
+    [Fact] void should_pass_no_credential_on_with_a_request_for_the_token_keys() => _variables.Keys.Any(key => key.StartsWith("Cratis__AuthProxy__Services__lobbykeys__PassCallerAuthorizationPaths", StringComparison.Ordinal)).ShouldBeFalse();
+    [Fact] void should_refuse_a_path_without_a_session_that_is_not_as_it_was_sent() => _variables["Cratis__AuthProxy__RequireCanonicalAnonymousPaths"].ShouldEqual("true");
     [Fact] void should_keep_every_other_path_on_the_application() => _variables["Cratis__AuthProxy__Services__application__Default"].ShouldEqual("true");
     [Fact] void should_not_hand_authproxy_antes_signing_key() => _files.Values.Contains(_keys.Invitation.Current.PrivateKeyPem).ShouldBeFalse();
 }

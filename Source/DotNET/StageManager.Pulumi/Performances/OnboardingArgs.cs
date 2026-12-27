@@ -62,7 +62,7 @@ public sealed class OnboardingArgs
     public IList<string> InvitationTypes { get; init; } = [];
 
     /// <summary>
-    /// Gets the personas an invitation may grant. None accepts any.
+    /// Gets the personas an invitation may grant. Required with a Cratis Identity.
     /// </summary>
     public IList<string> Personas { get; init; } = [];
 

@@ -221,7 +221,9 @@ identity:
 | `operators` | The subjects who may operate from the service's own shell. Nobody when empty |
 | `resources` | The requests and limits of the container |
 
-It needs `authProxy.enabled` and an entry in `application.eventStores`, and cannot be used with a gateway or a published Stage application. The service is reachable inside the cluster only, and only AuthProxy calls it. Turning `identity` off again leaves the Deployment, the Service and the Secret in place until the Performance is deleted, as for Ante.
+It needs `authProxy.enabled` and an entry in `application.eventStores`, and cannot be used with a gateway or a published Stage application. With `onboarding`, it also needs `onboarding.personas`, the personas an invitation may grant. The service is reachable inside the cluster only, and only AuthProxy calls it. Turning `identity` off again leaves the Deployment, the Service and the Secret in place until the Performance is deleted, as for Ante.
+
+A new or changed Performance without the personas is refused, and what already runs is left alone. One that was accepted by an earlier operator and has not changed since keeps being reconciled: its `SpecValid` stays `True` with the reason `PersonasMissing`. Add the personas before you change anything else in it.
 
 ## An application with AuthProxy and Ante
 

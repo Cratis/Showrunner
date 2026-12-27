@@ -6,6 +6,7 @@ using Cratis.Showrunner.ControlRoom.Host;
 using Cratis.Showrunner.ControlRoom.Plane.Authority;
 using Cratis.Showrunner.ControlRoom.Plane.Enrolling;
 using Cratis.Showrunner.ControlRoom.Plane.Environments;
+using Cratis.Showrunner.ControlRoom.Plane.Granting;
 using k8s;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
@@ -66,6 +67,10 @@ public static class ControlRoomPlaneExtensions
             return new ControlRoomAuthorityOptions(options.Endpoint, options.CertificateLifetime);
         });
         services.TryAddTransient<ControlRoomOperator>();
+        services.TryAddSingleton<IControlRoomGrantLedger, ChronicleControlRoomGrantLedger>();
+        services.TryAddSingleton<ControlRoomGrantSigner>();
+        services.TryAddSingleton<ControlRoomChannelHub>();
+        services.AddHostedService<ControlRoomGrantMirror>();
         services.AddTransient<IStartupFilter, ControlRoomListenerBoundary>();
         return services;
     }

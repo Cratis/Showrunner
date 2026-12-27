@@ -34,20 +34,7 @@ public static class ControlRoomGrants
     /// <exception cref="InvalidOperationException">Thrown when the certificate has no private key.</exception>
     public static string Sign(ControlRoomGrant grant, X509Certificate2 certificate)
     {
-        var payload = JsonSerializer.SerializeToUtf8Bytes(grant, ControlRoomJson.Options);
-        byte[] signature;
-        using (var ecdsa = certificate.GetECDsaPrivateKey())
-        {
-            if (ecdsa is not null)
-            {
-                signature = ecdsa.SignData(payload, HashAlgorithmName.SHA256);
-                return Format(payload, signature);
-            }
-        }
-
-        using var rsa = certificate.GetRSAPrivateKey() ?? throw new InvalidOperationException("The certificate has no private key to sign grants with.");
-        signature = rsa.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
-        return Format(payload, signature);
+        return SignPayload(JsonSerializer.SerializeToUtf8Bytes(grant, ControlRoomJson.Options), certificate);
     }
 
     /// <summary>
@@ -123,11 +110,80 @@ public static class ControlRoomGrants
     }
 
     /// <summary>
+    /// Signs a grant that lasts as long as its holder. It is signed once, stored by the environment, and each request then carries a proof (<see cref="ControlRoomGrant"/>) that names it.
+    /// </summary>
+    /// <param name="definition">The <see cref="ControlRoomGrantDefinition"/>.</param>
+    /// <param name="certificate">The certificate of the control plane, with its private key.</param>
+    /// <returns>The signed grant, as text.</returns>
+    public static string SignDefinition(ControlRoomGrantDefinition definition, X509Certificate2 certificate) =>
+        SignPayload(JsonSerializer.SerializeToUtf8Bytes(definition, ControlRoomJson.Options), certificate);
+
+    /// <summary>
+    /// Checks a signed grant that lasts as long as its holder. It checks the signature, and that the grant is for this environment; whether it has ended is the environment's to say, since it is the one that knows when the holder ended.
+    /// </summary>
+    /// <param name="token">The signed grant.</param>
+    /// <param name="certificate">The certificate the control plane presented on the tunnel.</param>
+    /// <param name="audience">The identity of this environment, or null to leave it unchecked.</param>
+    /// <returns>The grant, or null when it is not signed by the control plane, or is for another environment.</returns>
+    public static ControlRoomGrantDefinition? VerifyDefinition(string token, X509Certificate2 certificate, string? audience)
+    {
+        if (string.IsNullOrEmpty(token) || token.Length > MaximumTokenLength * 4)
+        {
+            return null;
+        }
+
+        var parts = token.Split('.');
+        if (parts.Length != 2)
+        {
+            return null;
+        }
+
+        byte[] payload;
+        byte[] signature;
+        try
+        {
+            payload = FromBase64Url(parts[0]);
+            signature = FromBase64Url(parts[1]);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+
+        if (!SignatureIsValid(payload, signature, certificate))
+        {
+            return null;
+        }
+
+        var definition = ControlRoomJson.Read<ControlRoomGrantDefinition>(payload);
+        return definition is null || (audience is not null && !string.IsNullOrEmpty(definition.Audience) && !string.Equals(definition.Audience, audience, StringComparison.Ordinal))
+            ? null
+            : definition;
+    }
+
+    /// <summary>
     /// Gets the digest of a payload as a grant carries it.
     /// </summary>
     /// <param name="payload">The payload of the request.</param>
     /// <returns>The SHA-256 in lowercase hex.</returns>
     public static string Digest(ReadOnlySpan<byte> payload) => Convert.ToHexStringLower(SHA256.HashData(payload));
+
+    static string SignPayload(byte[] payload, X509Certificate2 certificate)
+    {
+        byte[] signature;
+        using (var ecdsa = certificate.GetECDsaPrivateKey())
+        {
+            if (ecdsa is not null)
+            {
+                signature = ecdsa.SignData(payload, HashAlgorithmName.SHA256);
+                return Format(payload, signature);
+            }
+        }
+
+        using var rsa = certificate.GetRSAPrivateKey() ?? throw new InvalidOperationException("The certificate has no private key to sign grants with.");
+        signature = rsa.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+        return Format(payload, signature);
+    }
 
     static bool SignatureIsValid(byte[] payload, byte[] signature, X509Certificate2 certificate)
     {

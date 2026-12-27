@@ -9,4 +9,5 @@ namespace Cratis.Showrunner.ControlRoom;
 /// <param name="Version">The version of the operator that opened the tunnel.</param>
 /// <param name="Namespace">The namespace of the control room resource in the environment.</param>
 /// <param name="Operations">The operations the environment allows, a subset of <see cref="ControlRoomOperations"/>.</param>
-public record ControlRoomHello(string Version, string Namespace, IReadOnlyList<string> Operations);
+/// <param name="Revision">The <see cref="ControlRoomContract"/> revision the operator speaks. A hello without one is revision 1.</param>
+public record ControlRoomHello(string Version, string Namespace, IReadOnlyList<string> Operations, int Revision = ControlRoomContract.First);

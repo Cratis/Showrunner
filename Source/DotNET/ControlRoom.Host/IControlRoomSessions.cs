@@ -19,6 +19,16 @@ public interface IControlRoomSessions
     event Action<ControlRoomSessionInfo> Disconnected;
 
     /// <summary>
+    /// Raised when an environment reports that a grant changed state. The first argument is the id of the environment.
+    /// </summary>
+    event Action<string, ControlRoomGrantState> GrantStateReported;
+
+    /// <summary>
+    /// Raised when an environment reports every grant it holds, which it does when its tunnel opens. A grant the plane holds for it that is not in the set is gone.
+    /// </summary>
+    event Action<string, ControlRoomGrantSet> GrantsReported;
+
+    /// <summary>
     /// Gets the environments whose tunnel is open.
     /// </summary>
     /// <returns>The sessions.</returns>
@@ -46,4 +56,13 @@ public interface IControlRoomSessions
     /// <param name="cancellationToken">The <see cref="CancellationToken"/>. Cancelling tells the environment to stop.</param>
     /// <returns>The <see cref="ControlRoomAnswer"/>.</returns>
     Task<ControlRoomAnswer> Send(string environment, ControlRoomRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Asks an environment to open an interactive channel to a tool, under a grant.
+    /// </summary>
+    /// <param name="environment">The id of the environment.</param>
+    /// <param name="request">The <see cref="ControlRoomChannelRequest"/>.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
+    /// <returns>The <see cref="ControlRoomChannelOpening"/>.</returns>
+    Task<ControlRoomChannelOpening> OpenChannel(string environment, ControlRoomChannelRequest request, CancellationToken cancellationToken);
 }

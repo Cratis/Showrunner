@@ -38,4 +38,12 @@ public class TunnelFrame
     /// <summary>Gets or sets a value indicating whether this is the last frame of the answer to its request.</summary>
     [ProtoMember(7)]
     public bool Final { get; set; }
+
+    /// <summary>Gets or sets the id of the channel a <see cref="TunnelFrameKind.Open"/>, <see cref="TunnelFrameKind.Data"/> or <see cref="TunnelFrameKind.Resize"/> frame belongs to.</summary>
+    [ProtoMember(8)]
+    public string Channel { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets which stream a <see cref="TunnelFrameKind.Data"/> frame is on: <c>stdin</c>, <c>stdout</c> or <c>stderr</c>.</summary>
+    [ProtoMember(9)]
+    public string Stream { get; set; } = string.Empty;
 }

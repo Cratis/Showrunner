@@ -89,7 +89,11 @@ public static partial class ControlRoomRedactor
                     }
                     else
                     {
-                        obj[key] = Walk(value, personal, ref count);
+                        var walked = Walk(value, personal, ref count);
+                        if (!ReferenceEquals(walked, value))
+                        {
+                            obj[key] = walked;
+                        }
                     }
                 }
 
@@ -98,7 +102,12 @@ public static partial class ControlRoomRedactor
             case JsonArray array:
                 for (var i = 0; i < array.Count; i++)
                 {
-                    array[i] = Walk(array[i], personal, ref count);
+                    var item = array[i];
+                    var walked = Walk(item, personal, ref count);
+                    if (!ReferenceEquals(walked, item))
+                    {
+                        array[i] = walked;
+                    }
                 }
 
                 return array;

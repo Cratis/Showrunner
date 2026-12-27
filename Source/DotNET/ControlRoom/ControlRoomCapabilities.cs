@@ -22,6 +22,7 @@ public static class ControlRoomCapabilities
         new("env.status", "Environment", ControlRoomAccess.Read, ControlRoomEnforcement.Typed, "Reports whether the environment runs: its version and its workloads.", "status"),
         new("env.metrics", "Environment", ControlRoomAccess.Read, ControlRoomEnforcement.Typed, "Reports the CPU and memory the pods use.", "metrics"),
         new("env.events", "Environment", ControlRoomAccess.Read, ControlRoomEnforcement.Typed, "Lists the recent Kubernetes events of the environment."),
+        new("workloads.list", "Workloads", ControlRoomAccess.Read, ControlRoomEnforcement.Typed, "Lists deployments and stateful sets with their readiness."),
         new("k8s.restart", "Workloads", ControlRoomAccess.Write, ControlRoomEnforcement.Typed, "Rolls one deployment.", "restart-deployment"),
         new("k8s.scale", "Workloads", ControlRoomAccess.Write, ControlRoomEnforcement.Typed, "Sets the replicas of one deployment.", "scale-deployment"),
         new("k8s.rollback", "Workloads", ControlRoomAccess.Write, ControlRoomEnforcement.Typed, "Rolls a deployment back to its previous revision."),

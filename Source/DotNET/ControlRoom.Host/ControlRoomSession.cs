@@ -21,6 +21,7 @@ sealed class ControlRoomSession(ControlRoomSessionInfo info)
     const int MaximumOutbound = 256;
 
     readonly ConcurrentDictionary<string, Pending> _pending = new(StringComparer.Ordinal);
+    readonly ConcurrentDictionary<string, ControlRoomHostChannel> _channels = new(StringComparer.Ordinal);
 
     /// <summary>Gets what is known about the environment.</summary>
     public ControlRoomSessionInfo Info { get; private set; } = info;
@@ -51,6 +52,39 @@ sealed class ControlRoomSession(ControlRoomSessionInfo info)
         _pending[requestId] = pending;
         cancellationToken.Register(() => pending.Completion.TrySetCanceled(cancellationToken));
         return pending.Completion.Task;
+    }
+
+    /// <summary>Starts a channel, which the environment is about to be asked to open.</summary>
+    /// <param name="id">The id of the channel.</param>
+    /// <returns>The channel.</returns>
+    public ControlRoomHostChannel BeginChannel(string id)
+    {
+        var channel = new ControlRoomHostChannel(id, Outbound.Writer);
+        _channels[id] = channel;
+        return channel;
+    }
+
+    /// <summary>Stops keeping a channel.</summary>
+    /// <param name="id">The id of the channel.</param>
+    public void EndChannel(string id) => _channels.TryRemove(id, out _);
+
+    /// <summary>Hands a frame to the channel it belongs to.</summary>
+    /// <param name="frame">The frame.</param>
+    /// <returns><see langword="true"/> when a channel took it.</returns>
+    public bool RouteChannel(TunnelFrame frame)
+    {
+        if (frame.Channel.Length == 0 || !_channels.TryGetValue(frame.Channel, out var channel))
+        {
+            return false;
+        }
+
+        channel.Receive(frame);
+        if (frame.Kind is TunnelFrameKind.Error or TunnelFrameKind.Response)
+        {
+            _channels.TryRemove(frame.Channel, out _);
+        }
+
+        return true;
     }
 
     /// <summary>Stops waiting for an answer.</summary>
@@ -102,6 +136,12 @@ sealed class ControlRoomSession(ControlRoomSessionInfo info)
         }
 
         _pending.Clear();
+        foreach (var channel in _channels.Values)
+        {
+            channel.Lost();
+        }
+
+        _channels.Clear();
     }
 
     sealed class Pending

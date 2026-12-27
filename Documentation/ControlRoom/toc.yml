@@ -4,3 +4,5 @@
   href: host-a-control-plane.md
 - name: React components
   href: react.md
+- name: Grants and capabilities
+  href: grants-and-capabilities.md

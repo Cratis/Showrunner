@@ -90,7 +90,7 @@ After each run the pruner (see [the backup catalog](./backup-catalog.md#retentio
 
 ## Key backups
 
-When `keys` is set, a second CronJob backs up Chronicle's `secret` KV v2 mount. It writes one backup per discovered namespace and, when anything is left, one `Keys` backup for the Production. That backup has no event store or namespace and uses `_/_` with `-keys` after the timestamp, so it does not overwrite a Vault snapshot taken at the same time. A run fails if the mount cannot be fully read or has no keys. Chronicle's layout and migration markers are backed up but do not count as keys. A run that finds no keys skips empty namespace backups and does not prune existing backups.
+When `keys` is set, a second CronJob backs up Chronicle's `secret` KV v2 mount. It writes one backup per discovered namespace and, when anything is left, one `Keys` backup for the Production. That backup has no event store or namespace and uses `_/_` with `-keys` after the timestamp, so it does not overwrite a Vault snapshot taken at the same time. A run fails if the mount cannot be fully read or has no keys. Chronicle's layout and migration markers are backed up but do not count as keys. A run that finds no keys skips empty namespace backups. Pruning starts only after every key backup in the run succeeds.
 
 The job encrypts each backup for the public certificate in `certificateSecret` as CMS. It has its own schedule (daily at 02:00 by default), `maxAgeDays` (35 by default, capped by the Production's `backupMaxAgeDays`) and `storage`. The token from `vaultTokenSecret` needs `list` on `secret/metadata/` and `secret/metadata/*` and `read` on `secret/data/*`. See [Keys, erasure and backups](./keys-and-erasure.md) for details.
 

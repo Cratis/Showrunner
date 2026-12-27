@@ -5,7 +5,7 @@ import { useDialog } from '@cratis/arc.react/dialogs';
 import { Button } from '@cratis/components/Common';
 import { Column, DataTableCore } from '@cratis/components/DataTables';
 import { Tag } from '@cratis/components/Display';
-import { ControlRoomWorkloadView, Of } from '@cratis/showrunner.controlroom';
+import { ControlRoomWorkloadView, Running } from '@cratis/showrunner.controlroom';
 import { RestartWorkloadDialog } from '../Operating/RestartWorkloadDialog.js';
 import { useControlRoomLabels } from '../Provider/ControlRoomContext.js';
 
@@ -22,7 +22,7 @@ export interface WorkloadsPanelProps {
  */
 export const WorkloadsPanel = ({ environment }: WorkloadsPanelProps) => {
     const labels = useControlRoomLabels();
-    const [result] = Of.use({ environment });
+    const [result] = Running.use({ environment });
     const [RestartDialog, showRestart] = useDialog(RestartWorkloadDialog);
     const workloads = result.data ?? [];
 

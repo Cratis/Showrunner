@@ -14,4 +14,7 @@ namespace Cratis.Showrunner.ControlRoom;
 /// <param name="ExpiresAt">When the grant stops being good.</param>
 /// <param name="Audience">The identity of the environment the request is for, as its certificate carries it. An environment refuses a grant made for another. Absent in a grant from a control plane that does not say.</param>
 /// <param name="PayloadDigest">The SHA-256 of the request's payload, in lowercase hex, so that what is run is what was granted. Absent in a grant from a control plane that does not say.</param>
-public record ControlRoomGrant(string Subject, string RequestId, string Operation, string Target, DateTimeOffset ExpiresAt, string? Audience = null, string? PayloadDigest = null);
+/// <param name="GrantId">The id of the stored <see cref="ControlRoomGrantDefinition"/> the request runs under. Absent for a request that stands alone, which only the operations its control room resource allows can be.</param>
+/// <param name="Actor">The agent or harness that made the request. Subject is the person it is made for.</param>
+/// <param name="Session">The id of the session the request belongs to.</param>
+public record ControlRoomGrant(string Subject, string RequestId, string Operation, string Target, DateTimeOffset ExpiresAt, string? Audience = null, string? PayloadDigest = null, string? GrantId = null, string? Actor = null, string? Session = null);

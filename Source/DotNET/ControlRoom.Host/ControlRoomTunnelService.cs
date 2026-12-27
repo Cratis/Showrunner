@@ -133,9 +133,17 @@ public class ControlRoomTunnelService(
             {
                 session.Seen(timeProvider.GetUtcNow());
                 var frame = frames.Current;
-                if (frame.Kind is TunnelFrameKind.Response or TunnelFrameKind.Error)
+                if (frame.Channel.Length > 0 && frame.Kind is TunnelFrameKind.Opened or TunnelFrameKind.Data or TunnelFrameKind.Response or TunnelFrameKind.Error)
+                {
+                    session.RouteChannel(frame);
+                }
+                else if (frame.Kind is TunnelFrameKind.Response or TunnelFrameKind.Error)
                 {
                     session.Answer(frame);
+                }
+                else if (frame.Kind == TunnelFrameKind.GrantState)
+                {
+                    sessions.ReportGrants(session.Info.Environment, frame);
                 }
                 else if (frame.Kind == TunnelFrameKind.Goodbye && ControlRoomJson.Read<ControlRoomGoodbye>(frame.Payload) is { } goodbye)
                 {

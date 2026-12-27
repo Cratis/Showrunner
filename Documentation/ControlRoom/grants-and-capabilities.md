@@ -84,7 +84,7 @@ A capability is a name with an access (`read` or `write`) and what enforces it: 
 | Resource | Read | Write |
 | --- | --- | --- |
 | Environment | `env.status`, `env.metrics`, `env.events` | none |
-| Workloads | `k8s.read`, `pods.logs` | `k8s.restart`, `k8s.scale`, `k8s.rollback`, `k8s.set-image`, `pods.delete` |
+| Workloads | `workloads.list` | `k8s.restart`, `k8s.scale`, `k8s.rollback`, `k8s.set-image`, `pods.delete` |
 | Pods | `pods.list`, `pods.logs` (follow) | `pods.exec` |
 | Kubernetes | `k8s.events`, `k8s.describe`, `k8s.read` (no Secrets) | `k8s.write` |
 | Performance | `performance.get`, `performance.history` | `performance.set-image`, `performance.rollback`, `performance.pause`, `performance.rotate-signing-keys`, `performance.set-lifetime` |
@@ -136,34 +136,38 @@ A capability no rule names is not offered. `allowedOperations` still works: each
 
 ## Plane API for consumers
 
-All in `Cratis.Showrunner.ControlRoom.Plane`, authorized by the `ControlRoomPlane.Policy` policy. Each command records an event in the grant's history (the event source is the grant id); a consumer shows the history from the read models.
+All in `Cratis.Showrunner.ControlRoom.Plane.Granting`, authorized by the `ControlRoomPlane.Policy` policy, and generated as typed proxies in `@cratis/showrunner.control-room` (`Granting/`). A grant's history is the events of its event source, which is the **grant id**.
 
 ### Commands
 
 | Command | Does |
 | --- | --- |
-| `IssueGrant(Environment, HolderKind, HolderId, Agent, Capabilities[], NotAfter?, Reason, ApprovedBy)` | Signs the grant and has the environment store it. Returns the `GrantId`. A write capability needs a **person**: a caller that is an agent (a token with an `act` claim) is refused with `write-needs-person`. The environment's policy is checked first and its refusal is returned |
-| `ExtendGrant(Environment, GrantId, NotAfter)` | Moves the end later, within policy |
-| `NarrowGrant(Environment, GrantId, Capabilities[])` | Replaces the capabilities with a subset |
-| `RevokeGrant(Environment, GrantId, WriteOnly, Reason)` | Revokes the whole grant, or only its write capabilities. The environment deletes the resource |
-| `RunInGrant(Environment, GrantId, Capability, Target, Payload)` | Runs a typed operation under the grant. Returns `Succeeded`, `ErrorCode` and the `Answer` JSON |
-| `OpenChannel(Environment, GrantId, Tool, Target)` | Opens a streaming tool-pod session (`kubectl`, `chronicle`, `mongosh`, `exec`, `logs`). Returns the `ChannelId` |
-| `WriteToChannel(ChannelId, Stream, Data)`, `ResizeChannel(ChannelId, Rows, Columns)`, `CloseChannel(ChannelId)` | Drive a channel |
+| `IssueGrant(GrantId, Environment, HolderKind, HolderId, Actor, Capabilities[], NotAfter?, Reason, ApprovedBy)` | Signs the grant, has the environment store it, and only then records `ControlRoomGrantIssued`. The caller chooses `GrantId` (lowercase letters, digits and dashes), so a retry is safe: a second command with the id of an existing grant is invalid. `NotAfter` null means *with the holder*. A write capability needs a **person**: a caller whose token carries an `act` claim is refused with `write-needs-person` (the agent recorded is the one in the token, not the `Actor` argument). The environment's policy is checked next and its refusal is returned as `ErrorCode` and recorded as `ControlRoomGrantRefused` |
+| `ExtendGrant(GrantId, Environment, NotAfter)` | Moves the end later; the environment is given the grant as it should now be and applies its policy again |
+| `NarrowGrant(GrantId, Environment, Capabilities[])` | Replaces the capabilities with a subset (name and target must stay inside what was granted) |
+| `RevokeGrant(GrantId, Environment, WriteOnly, Reason, HolderEnded)` | Revokes the whole grant, or only its write capabilities. The environment deletes the resource. `HolderEnded` records that the session or journey ended. The revocation is recorded even when the environment is away; it is applied when its tunnel returns |
+| `RunInGrant(GrantId, Environment, Operation, Target, Payload, Session)` | Runs a typed operation under the grant. `Payload` is the operation's request as JSON text (`describe` gives its schema); an empty `Target` is worked out from it (`ControlRoomTargets`). Returns `Succeeded`, `ErrorCode` and the JSON `Answer`, already redacted and bounded by the environment |
+| `OpenChannel(GrantId, Environment, Tool, Target, Write, Command, Session)` | Opens an interactive tool session (`kubectl`, `chronicle`, `mongosh`, `exec`, `logs`). Returns `ChannelId` |
+| `WriteToChannel(ChannelId, Data)`, `ResizeChannel(ChannelId, Rows, Columns)`, `CloseChannel(ChannelId)` | Drive a channel. A channel belongs to the person who opened it |
 
-`Agent` and the caller's own subject travel as `Actor` and `OnBehalfOf` on every request, and `Session` is the holder id of a session grant.
+`Actor` and the caller's own subject travel as `Actor` and `OnBehalfOf` on every request; `Session` is the session id.
 
 ### Queries
 
 | Query | Returns |
 | --- | --- |
-| `ControlRoomGrantView.ActiveGrants(environment?)` (live) | Per grant: environment, holder, agent, capabilities, issued by, since, ends, last used, state |
-| `ControlRoomGrantAccess.Of(grantId)` (live) | A grant's access history: time, person, agent, session, capability, target, outcome, answer size, truncation and redaction counts |
-| `ControlRoomCapabilityCatalogue.Of(environment)` | The environment's `describe`, for building tools and dialogs |
-| `ControlRoomChannelOutput.Of(channelId)` (live) | The output of a channel, as it arrives |
+| `ControlRoomGrantView.ActiveGrants(environment?)` (live) | Per grant: environment, holder, agent, capabilities, issued by, since, ends, last used, state, who revoked it |
+| `ControlRoomGrantAccess.Of(grantId)` | The newest 200 entries of the grant's access history: time, person, agent, session, operation, target, outcome, answer size |
+| `ControlRoomCapabilityCatalogue.Of(environment)` | The environment's `describe`: `Available`, `Revision`, `Read`, `Write`, `Reach`. `Available=false` means an environment on revision 1 (or not connected): hide every agent feature for it |
+| `ControlRoomChannelOutput.Of(channelId)` (live) | The output of a channel, as it arrives, for the person who opened it |
 
 ### Events
 
-`ControlRoomGrantIssued`, `ControlRoomGrantExtended`, `ControlRoomGrantNarrowed`, `ControlRoomGrantRevoked` (with `Scope` and `RevokedBy`: `plane`, `environment`, `holder` or `expiry`), `ControlRoomGrantObserved` (state the environment reported, which is how a `kubectl` deletion appears) and `ControlRoomAccessAudited` for every request, reads and refusals included.
+`ControlRoomGrantIssued`, `ControlRoomGrantRefused`, `ControlRoomGrantExtended`, `ControlRoomGrantNarrowed`, `ControlRoomGrantRevoked` (with `Scope` `all` or `write`, and `RevokedBy` `plane`, `environment`, `holder` or `expiry`) and `ControlRoomAccessAudited` for every request the plane sends under a grant, refusals included.
+
+### ControlRoomGrant mirror
+
+The environment is the source of truth. It reports every state change of a grant up the tunnel (`GrantState` frame) and sends the whole set when the tunnel opens. `ControlRoomGrantMirror` records what it hears: a grant deleted with kubectl becomes `ControlRoomGrantRevoked(RevokedBy: environment)`, an expired one `expiry`, and a grant the plane holds as active that is missing from the environment's set is revoked as `environment`. The plane never ends a grant on its own authority except by `RevokeGrant`.
 
 ## Two identities and the audit
 
@@ -180,3 +184,9 @@ Interactive work uses frames beyond request and response: `Open` / `Opened` for 
 ## Migrating from `allowedOperations`
 
 Existing control rooms keep working: the six operation names map to capabilities, and an old request without a `GrantId` is still run under its own one-request grant when its operation is in `allowedOperations`. A consumer moves to grants by issuing one for the session and sending proofs that name it.
+
+## What this revision implements
+
+Implemented and specified: the contract and revision, the capability catalogue, grants as resources with policy, admission, proofs, replay memory in the grant's status, revocation from every side with the mirror, the audit, redaction and bounds, `describe`, the typed reads `pods.list`, `pods.logs` and `k8s.events`, the grant operations, the channel frames and their plumbing in the tunnel, the Chronicle verb classification and the MongoDB write limits that tool pods apply, and the whole plane API above.
+
+Not implemented yet, and therefore **not listed by `describe`**: the tool pod runner (`kubectl`, Chronicle CLI, `mongosh`, `pods.exec` channels with credentials minted from the grant; the operator reports `IControlRoomToolRunner.Available = false`), and the typed operations of the other resources in the catalogue (Performance, Production, Understudy, restore and rehearsal, vault, certificates, watchdog, rollback and set-image). A consumer must treat the catalogue as what the environment *could* offer and `describe` as what it does.

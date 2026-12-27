@@ -132,10 +132,16 @@ public class KeyBackupJob(
     static bool IsVaultAccessDenied(Exception exception) =>
         exception is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden };
 
-    static BackupFailure NamespaceFailure(PlannedKeys keys, Exception exception)
+    static bool IsBackupFailure(Exception exception, CancellationToken cancellationToken) =>
+        exception is not VaultNotTrusted &&
+        (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested);
+
+    BackupFailure ReportNamespaceFailure(KeyBackupRun run, PlannedKeys keys, Exception exception)
     {
         // An exception message here could echo what Vault answered, so only its type is reported.
-        return new(keys.EventStore, keys.Namespace, $"The keys could not be backed up ({exception.GetType().Name}).");
+        var failure = new BackupFailure(keys.EventStore, keys.Namespace, $"The keys could not be backed up ({exception.GetType().Name}).");
+        logger.ScopeFailed(run.Configuration.Production, keys.EventStore, keys.Namespace, failure.Reason);
+        return failure;
     }
 
     Task<PruneResult> PruneAfterSuccessfulBackupAsync(UnderstudyJobConfiguration configuration, NamespaceBackups namespaces, CancellationToken cancellationToken)
@@ -181,9 +187,9 @@ public class KeyBackupJob(
                 logger.ScopeFailed(run.Configuration.Production, keys.EventStore, keys.Namespace, AccessDeniedMessage);
                 backups.Failed.Add(new(keys.EventStore, keys.Namespace, AccessDeniedMessage) { VaultAccessDenied = true });
             }
-            catch (Exception exception) when (exception is not (OperationCanceledException or VaultNotTrusted))
+            catch (Exception exception) when (IsBackupFailure(exception, cancellationToken))
             {
-                backups.Failed.Add(NamespaceFailure(keys, exception));
+                backups.Failed.Add(ReportNamespaceFailure(run, keys, exception));
             }
         }
 
@@ -198,9 +204,9 @@ public class KeyBackupJob(
             {
                 backups.Taken.Add(await WriteNamespaceAsync(run, keys, [], cancellationToken));
             }
-            catch (Exception exception) when (exception is not (OperationCanceledException or VaultNotTrusted))
+            catch (Exception exception) when (IsBackupFailure(exception, cancellationToken))
             {
-                backups.Failed.Add(NamespaceFailure(keys, exception));
+                backups.Failed.Add(ReportNamespaceFailure(run, keys, exception));
             }
         }
     }
@@ -243,7 +249,7 @@ public class KeyBackupJob(
         {
             return (null, false, new(null, null, AccessDeniedMessage) { VaultAccessDenied = true });
         }
-        catch (Exception exception) when (exception is not (OperationCanceledException or VaultNotTrusted))
+        catch (Exception exception) when (IsBackupFailure(exception, cancellationToken))
         {
             return (null, foundKeys, new(null, null, $"The remaining Vault secrets could not be backed up ({exception.GetType().Name})."));
         }

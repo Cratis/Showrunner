@@ -42,7 +42,7 @@ With `keys.certificateFromOperator: true`, you do not bring a certificate. The p
 
 ## Why the keys bucket expires its objects
 
-The keys bucket is separate from the data bucket, and has its own credentials. `keys.maxAgeDays` defaults to 35 and is capped by the Production's `backupMaxAgeDays`. The effective age is measured from the backup, not from the date a key was erased. The bucket lifecycle rule expires objects by age, and the pruner applies the age limit only after a successful key backup run. A failed run neither prunes previous backups nor removes orphaned objects; the bucket lifecycle rule still applies. Lifecycle processing can lag. An erased key can remain in an earlier backup until that backup is deleted.
+The keys bucket is separate from the data bucket, and has its own credentials. `keys.maxAgeDays` defaults to 35 and is capped by the Production's `backupMaxAgeDays`. The effective age is measured from the backup, not from the date a key was erased. The bucket lifecycle rule expires objects by age, and the pruner applies the age limit only after a successful key backup run. A failed run neither prunes previous backups nor removes orphaned objects, but the bucket still expires them. If backups keep failing for longer than the effective `maxAgeDays`, no complete key backup may be left. Act on `BackupsHealthy = False` before that happens. Lifecycle processing can lag. An erased key can remain in an earlier backup until that backup is deleted.
 
 The job refuses a bucket that cannot prove it supports expiry before it backs up any keys:
 

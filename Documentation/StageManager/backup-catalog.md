@@ -95,7 +95,7 @@ An example of the shape. The values are made up:
 
 ## Retention
 
-The pruner decides which runs to keep separately for each scope. A namespace, an event store, and the whole Production each have their own scope. For example, backups of the `Default` namespace in event store `Shop` do not compete with backups of another namespace or with backups of the event store itself. In the keys bucket, Production-wide key backups and Vault snapshots are evaluated separately even though both have no event store or namespace. A key backup run that finds no keys skips pruning.
+The pruner decides which runs to keep separately for each scope. A namespace, an event store, and the whole Production each have their own scope. For example, backups of the `Default` namespace in event store `Shop` do not compete with backups of another namespace or with backups of the event store itself. In the keys bucket, Production-wide key backups and Vault snapshots are evaluated separately even though both have no event store or namespace. Any failed key backup run skips pruning.
 
 A run is kept when it is the latest run of one of the most recent hours, days, weeks, months or years **that have a backup**, as many of each as the tier says, and it is younger than the maximum age. Nothing older than the Understudy's `maxAgeDays`, capped by the Production's `backupMaxAgeDays`, is kept, whatever the tiers say.
 

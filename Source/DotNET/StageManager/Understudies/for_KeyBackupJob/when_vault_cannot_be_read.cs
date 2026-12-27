@@ -51,17 +51,18 @@ public class when_vault_cannot_be_read : a_vault_with_keys
             reason.ShouldContain("list on secret/metadata/ and secret/metadata/*");
             reason.ShouldContain("read on secret/data/*");
             reason.ShouldContain("keys-and-erasure.md");
-            var logged = ErrorLogs();
-            logged.ShouldContain(reason);
-            logged.ShouldNotContain(GlobexKey);
-            logged.ShouldNotContain("private-vault-reason");
-            logged.ShouldNotContain("private-secret-name");
         }
         else
         {
             reason.ShouldContain(nameof(HttpRequestException));
             reason.ShouldNotContain("secret/metadata/");
         }
+
+        var logged = ErrorLogs();
+        logged.ShouldContain(reason);
+        logged.ShouldNotContain(GlobexKey);
+        logged.ShouldNotContain("private-vault-reason");
+        logged.ShouldNotContain("private-secret-name");
     }
 }
 #endif

@@ -74,6 +74,11 @@ public static class UnderstudyJobRunner
                     return Failed;
             }
         }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.JobFailed(kind, exception.GetType().Name, "An operation was cancelled or timed out.");
+            return Failed;
+        }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // Only the type and the message of the exception are logged; neither holds a connection string or a key.
@@ -115,6 +120,21 @@ public static class UnderstudyJobRunner
         AccountName = environment.GetValueOrDefault(prefix + UnderstudyJobEnvironment.AccountName) ?? string.Empty,
         AccountKey = environment.GetValueOrDefault(prefix + UnderstudyJobEnvironment.AccountKey) ?? string.Empty
     };
+
+    internal static int KeyBackupExitCode(KeyBackupResult result)
+    {
+        if (result.Refused)
+        {
+            return Refused;
+        }
+
+        if (result.Failed.Any(failure => failure.VaultAccessDenied))
+        {
+            return VaultAccessDenied;
+        }
+
+        return result.Succeeded ? Succeeded : Failed;
+    }
 
     static ChronicleDirectory ChronicleDirectoryOf(IReadOnlyDictionary<string, string> environment) =>
         new(Required(environment, UnderstudyJobEnvironment.ChronicleConnection));
@@ -199,17 +219,7 @@ public static class UnderstudyJobRunner
             var result = kind == UnderstudyJobKinds.VaultSnapshot
                 ? await job.SnapshotAsync(configuration, cancellationToken)
                 : await job.RunAsync(configuration, cancellationToken);
-            if (result.Refused)
-            {
-                return Refused;
-            }
-
-            if (result.Failed.Any(failure => failure.VaultAccessDenied))
-            {
-                return VaultAccessDenied;
-            }
-
-            return result.Succeeded ? Succeeded : Failed;
+            return KeyBackupExitCode(result);
         }
         finally
         {

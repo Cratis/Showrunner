@@ -86,7 +86,7 @@ public class UnderstudyReconciler(
     static IReadOnlyList<LastBackupStatus> LastBackupsOf(IEnumerable<CatalogEntry> entries)
     {
         var latestPerScope = entries
-            .GroupBy(entry => (entry.Manifest.EventStore, entry.Manifest.Namespace))
+            .GroupBy(entry => entry.Manifest.Scope)
             .Select(group => group.OrderByDescending(entry => entry.Manifest.TakenAt).First())
             .ToList();
 
@@ -105,6 +105,14 @@ public class UnderstudyReconciler(
                 })
         ];
     }
+
+    static IEnumerable<CatalogEntry> BackupsForJob(string kind, List<CatalogEntry> data, List<CatalogEntry> keys) => kind switch
+    {
+        UnderstudyJobKinds.Backup => data,
+        UnderstudyJobKinds.Keys => keys.Where(entry => !entry.Manifest.Scope.IsVaultSnapshot),
+        UnderstudyJobKinds.VaultSnapshot => keys.Where(entry => entry.Manifest.Scope.IsVaultSnapshot),
+        _ => keys
+    };
 
     static UnderstudyPhase PhaseOf(bool degraded, int lastBackups)
     {
@@ -446,8 +454,7 @@ public class UnderstudyReconciler(
             {
                 var started = new DateTimeOffset(DateTime.SpecifyKind(job.Status.StartTime ?? DateTime.UnixEpoch, DateTimeKind.Utc), TimeSpan.Zero);
                 var finished = FinishedAt(job);
-                var source = kind == UnderstudyJobKinds.Backup ? data : keys;
-                foreach (var entry in source.Where(entry => entry.Manifest.TakenAt >= started - _matchSlack && entry.Manifest.TakenAt <= finished + _matchSlack))
+                foreach (var entry in BackupsForJob(kind, data, keys).Where(entry => entry.Manifest.TakenAt >= started - _matchSlack && entry.Manifest.TakenAt <= finished + _matchSlack))
                 {
                     await reporter.BackupTakenAsync(understudy, entry, kind, cancellationToken);
                 }

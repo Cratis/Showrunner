@@ -15,6 +15,7 @@ Every run has its own folder:
 
 - A level a run does not belong to is written as `_`. A run of one event store has `_` for the namespace. A run that belongs to the Production as a whole has `_` for both.
 - `<takenAt>` is the UTC time the run started, as `yyyyMMddTHHmmssZ` (for example `20250114T020000Z`), so the folders sort by time.
+- A Production-wide `Keys` backup uses `<production>/_/_/<takenAt>-keys/`. Its `-keys` suffix keeps it separate from a `VaultSnapshot` taken in the same second.
 - With `storage.prefix` set, all of this is below the prefix. See [object storage](./object-storage.md#share-a-bucket).
 - Backups are filed under the Production's name, or under `target.name` for an Understudy that names a `target`.
 
@@ -88,13 +89,13 @@ An example of the shape. The values are made up:
 | `EventStore` | The database of one event store |
 | `Cluster` | The cluster database of the Production, `chronicle+main` |
 | `Database` | A database you declared in `databases` |
-| `Keys` | The encrypted keys of one namespace, from the [key backup](./keys-and-erasure.md) |
+| `Keys` | The encrypted secrets of one namespace or, for a Production-wide run, the encrypted secrets in Chronicle's Vault mount that the namespace backups did not cover. See [key backups](./keys-and-erasure.md) |
 | `VaultSnapshot` | A snapshot of the whole Vault, encrypted to the customer's certificate. It is taken on demand |
 | `Snapshot` | Exists as a type, and no job on main writes it |
 
 ## Retention
 
-After each backup run the pruner decides, per scope, which runs to keep. A scope is one event store and namespace, so the runs of the event store `Shop` and its namespace `Default` are weighed against each other, not against those of another namespace.
+The pruner decides which runs to keep separately for each scope. A namespace, an event store, and the whole Production each have their own scope. For example, backups of the `Default` namespace in event store `Shop` do not compete with backups of another namespace or with backups of the event store itself. In the keys bucket, Production-wide key backups and Vault snapshots are evaluated separately even though both have no event store or namespace. A key backup run that finds no keys skips pruning.
 
 A run is kept when it is the latest run of one of the most recent hours, days, weeks, months or years **that have a backup**, as many of each as the tier says, and it is younger than the maximum age. Nothing older than the Understudy's `maxAgeDays`, capped by the Production's `backupMaxAgeDays`, is kept, whatever the tiers say.
 

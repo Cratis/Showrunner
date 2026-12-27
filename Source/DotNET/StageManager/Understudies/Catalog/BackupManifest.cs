@@ -41,6 +41,12 @@ public record BackupManifest(
     };
 
     /// <summary>
+    /// Gets the scope used to group runs for retention and status. Vault snapshots do not compete with Production-wide key backups.
+    /// </summary>
+    internal (string? EventStore, string? Namespace, bool IsVaultSnapshot) Scope =>
+        (EventStore, Namespace, Entries.Any(entry => entry.Type == BackupType.VaultSnapshot));
+
+    /// <summary>
     /// Writes the manifest as JSON.
     /// </summary>
     /// <returns>The JSON.</returns>

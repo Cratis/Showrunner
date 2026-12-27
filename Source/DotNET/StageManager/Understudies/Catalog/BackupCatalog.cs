@@ -57,7 +57,7 @@ public class BackupCatalog(IObjectStorage storage)
         }
 
         var entries = new List<CatalogEntry>();
-        foreach (var scope in manifests.GroupBy(item => (item.Manifest.EventStore, item.Manifest.Namespace)))
+        foreach (var scope in manifests.GroupBy(item => item.Manifest.Scope))
         {
             var runs = scope.ToList();
             var verdicts = policy.Evaluate([.. runs.Select(run => run.Manifest.TakenAt)], now);

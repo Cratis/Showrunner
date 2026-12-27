@@ -16,6 +16,10 @@ public class StubHttpHandler : HttpMessageHandler
 
     public Dictionary<string, byte[]> Binary { get; } = new(StringComparer.Ordinal);
 
+    public Dictionary<string, HttpStatusCode> Status { get; } = new(StringComparer.Ordinal);
+
+    public Dictionary<string, string> Reasons { get; } = new(StringComparer.Ordinal);
+
     public List<HttpRequestMessage> Requests { get; } = [];
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -24,7 +28,11 @@ public class StubHttpHandler : HttpMessageHandler
         var path = request.RequestUri!.AbsolutePath;
         if (Json.TryGetValue(path, out var json))
         {
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") });
+            return Task.FromResult(new HttpResponseMessage(Status.GetValueOrDefault(path, HttpStatusCode.OK))
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json"),
+                ReasonPhrase = Reasons.GetValueOrDefault(path)
+            });
         }
 
         if (Binary.TryGetValue(path, out var bytes))

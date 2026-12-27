@@ -24,6 +24,9 @@ public class FakeVaultKeyReader : IVaultKeyReader
         return Task.FromResult<IReadOnlyList<VaultSecret>>(Secrets.TryGetValue(path, out var secrets) ? secrets : []);
     }
 
+    public Task<IReadOnlyList<VaultSecret>> ReadMountExceptAsync(IReadOnlySet<string> excludedDirectories, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<VaultSecret>>([.. Secrets.Where(entry => !excludedDirectories.Contains(entry.Key)).SelectMany(entry => entry.Value)]);
+
     public Task<byte[]> TakeSnapshotAsync(CancellationToken cancellationToken)
     {
         Asked.Add("snapshot");

@@ -17,6 +17,9 @@ public class when_vault_cannot_be_read : a_vault_with_keys
         public Task<IReadOnlyList<VaultSecret>> ReadTreeAsync(string path, CancellationToken cancellationToken) =>
             path.EndsWith("globex", StringComparison.Ordinal) ? throw new HttpRequestException($"403 for {GlobexKey}") : inner.ReadTreeAsync(path, cancellationToken);
 
+        public Task<IReadOnlyList<VaultSecret>> ReadMountExceptAsync(IReadOnlySet<string> excludedDirectories, CancellationToken cancellationToken) =>
+            inner.ReadMountExceptAsync(excludedDirectories, cancellationToken);
+
         public Task<byte[]> TakeSnapshotAsync(CancellationToken cancellationToken) => inner.TakeSnapshotAsync(cancellationToken);
     }
 

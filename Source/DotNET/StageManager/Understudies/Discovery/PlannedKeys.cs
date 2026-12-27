@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Showrunner.StageManager.Understudies.Keys;
+
 namespace Cratis.Showrunner.StageManager.Understudies.Discovery;
 
 /// <summary>
@@ -18,5 +20,5 @@ public record PlannedKeys(string EventStore, string Namespace)
     /// <summary>
     /// Gets the Vault path of the namespace in the layout Chronicle writes now, under the <c>k1</c> root, relative to the mount.
     /// </summary>
-    public string CurrentPath => $"k1/{EventStore}/{Namespace}";
+    public string CurrentPath => $"{VaultKeyPaths.CurrentRoot}/{ChronicleVaultPathSegment.Encode(EventStore)}/{ChronicleVaultPathSegment.Encode(Namespace)}";
 }

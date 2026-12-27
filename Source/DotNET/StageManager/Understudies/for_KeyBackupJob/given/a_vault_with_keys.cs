@@ -65,14 +65,16 @@ public abstract class a_vault_with_keys : Specification
 
     protected async Task Run(bool hasVault = true, FakeChronicleDirectory? directory = null)
     {
-        var job = new KeyBackupJob(
+        _result = await Job(directory).RunAsync(_configuration with { HasVault = hasVault }, CancellationToken.None);
+    }
+
+    protected KeyBackupJob Job(FakeChronicleDirectory? directory = null, IVaultKeyReader? vault = null) =>
+        new(
             _storage,
             directory ?? new FakeChronicleDirectory(new([new("Studio", ["acme", "globex"])])),
-            _vault,
+            vault ?? _vault,
             _publicCertificate,
             new FixedTimeProvider(_now),
             Substitute.For<ILogger<KeyBackupJob>>());
-        _result = await job.RunAsync(_configuration with { HasVault = hasVault }, CancellationToken.None);
-    }
 }
 #endif

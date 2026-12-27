@@ -31,7 +31,7 @@ public record ControlRoomGrantAccess(DateTimeOffset Occurred, string Person, str
     /// <param name="eventStores">The <see cref="IControlRoomEventStores"/>.</param>
     /// <returns>The entries.</returns>
     [Authorize(Policy = ControlRoomPlane.Policy)]
-    public static async Task<IEnumerable<ControlRoomGrantAccess>> Of(string grantId, IControlRoomEventStores eventStores)
+    public static async Task<IEnumerable<ControlRoomGrantAccess>> ForGrant(string grantId, IControlRoomEventStores eventStores)
     {
         var eventStore = await eventStores.Get();
         var eventType = eventStore.EventTypes.GetEventTypeFor(typeof(ControlRoomAccessAudited));

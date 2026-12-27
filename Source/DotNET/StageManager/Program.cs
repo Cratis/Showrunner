@@ -66,6 +66,7 @@ builder.Services.AddSingleton<ControlRoomGrantRegistry>();
 builder.Services.AddSingleton<ControlRoomGrantReporter>();
 builder.Services.AddSingleton<ControlRoomGrantStore>();
 builder.Services.AddSingleton<ControlRoomDescriber>();
+builder.Services.AddSingleton<ControlRoomCapabilityPlanner>();
 builder.Services.AddSingleton<IControlRoomToolRunner, UnavailableControlRoomToolRunner>();
 builder.Services.AddSingleton<ControlRoomChannels>();
 builder.Services.AddSingleton<ControlRoomEnrollmentClient>();

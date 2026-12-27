@@ -157,9 +157,9 @@ All in `Cratis.Showrunner.ControlRoom.Plane.Granting`, authorized by the `Contro
 | Query | Returns |
 | --- | --- |
 | `ControlRoomGrantView.ActiveGrants(environment?)` (live) | Per grant: environment, holder, agent, capabilities, issued by, since, ends, last used, state, who revoked it |
-| `ControlRoomGrantAccess.Of(grantId)` | The newest 200 entries of the grant's access history: time, person, agent, session, operation, target, outcome, answer size |
-| `ControlRoomCapabilityCatalogue.Of(environment)` | The environment's `describe`: `Available`, `Revision`, `Read`, `Write`, `Reach`. `Available=false` means an environment on revision 1 (or not connected): hide every agent feature for it |
-| `ControlRoomChannelOutput.Of(channelId)` (live) | The output of a channel, as it arrives, for the person who opened it |
+| `ControlRoomGrantAccess.ForGrant(grantId)` | The newest 200 entries of the grant's access history: time, person, agent, session, operation, target, outcome, answer size |
+| `ControlRoomCapabilityCatalogue.Offered(environment)` | The environment's `describe`: `Available`, `Revision`, `Read`, `Write`, `Reach`. `Available=false` means an environment on revision 1 (or not connected): hide every agent feature for it |
+| `ControlRoomChannelOutput.OnChannel(channelId)` (live) | The output of a channel, as it arrives, for the person who opened it |
 
 ### Events
 

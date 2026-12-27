@@ -24,7 +24,7 @@ public record ControlRoomPodUsageView(string Namespace, string Name, long CpuMil
     /// <param name="operators">The operator.</param>
     /// <returns>The heaviest pods, bounded by the environment.</returns>
     [Authorize(Policy = ControlRoomPlane.Policy)]
-    public static async Task<IEnumerable<ControlRoomPodUsageView>> Of(string environment, IControlRoomSessions sessions, ControlRoomOperator operators)
+    public static async Task<IEnumerable<ControlRoomPodUsageView>> Usage(string environment, IControlRoomSessions sessions, ControlRoomOperator operators)
     {
         if (!ControlRoomEnvironmentIds.IsValid(environment))
         {

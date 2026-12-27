@@ -28,7 +28,7 @@ public record ControlRoomChannelOutput(int Sequence, string Stream, string Text,
     /// <param name="operators">The <see cref="ControlRoomOperator"/>.</param>
     /// <returns>The output so far and as it arrives.</returns>
     [Authorize(Policy = ControlRoomPlane.Policy)]
-    public static ISubject<IEnumerable<ControlRoomChannelOutput>> Of(string channelId, ControlRoomChannelHub hub, ControlRoomOperator operators)
+    public static ISubject<IEnumerable<ControlRoomChannelOutput>> OnChannel(string channelId, ControlRoomChannelHub hub, ControlRoomOperator operators)
     {
         var output = hub.Observe(channelId, operators.Subject).Select(chunks => (IEnumerable<ControlRoomChannelOutput>)[.. chunks.Select(_ => new ControlRoomChannelOutput(_.Sequence, _.Stream, _.Text, _.Ended, _.ClosedWith))]);
         return Subject.Create<IEnumerable<ControlRoomChannelOutput>>(Observer.Create<IEnumerable<ControlRoomChannelOutput>>(_ => { }), output);

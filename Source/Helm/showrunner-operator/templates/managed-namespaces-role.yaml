@@ -101,6 +101,17 @@ rules:
   - apiGroups: ["metrics.k8s.io"]
     resources: ["pods"]
     verbs: ["list"]
+  # The grants of an environment. The operator creates one when the control plane signs it, and deletes it to revoke it; its owner can list and
+  # delete them with kubectl, and either way it takes effect at once.
+  - apiGroups: ["showrunner.cratis.io"]
+    resources: ["controlroomgrants"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["showrunner.cratis.io"]
+    resources: ["controlroomgrants/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["showrunner.cratis.io"]
+    resources: ["controlroomgrants/finalizers"]
+    verbs: ["update"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

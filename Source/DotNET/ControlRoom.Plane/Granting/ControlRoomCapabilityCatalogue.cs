@@ -42,7 +42,7 @@ public record ControlRoomCapabilityCatalogue(
     /// <param name="operators">The <see cref="ControlRoomOperator"/>.</param>
     /// <returns>What it offers.</returns>
     [Authorize(Policy = ControlRoomPlane.Policy)]
-    public static async Task<ControlRoomCapabilityCatalogue> Of(string environment, IControlRoomSessions sessions, ControlRoomOperator operators)
+    public static async Task<ControlRoomCapabilityCatalogue> Offered(string environment, IControlRoomSessions sessions, ControlRoomOperator operators)
     {
         var empty = new ControlRoomReach([], [], [], []);
         if (!ControlRoomEnvironmentIds.IsValid(environment))

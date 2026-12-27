@@ -30,6 +30,11 @@ public static class UnderstudyJobRunner
     public const int Refused = 2;
 
     /// <summary>
+    /// The exit code of a key backup run in which Vault rejected the backup token.
+    /// </summary>
+    public const int VaultAccessDenied = 3;
+
+    /// <summary>
     /// Runs the job.
     /// </summary>
     /// <param name="kind">What to do, one of <see cref="UnderstudyJobKinds"/>.</param>
@@ -197,6 +202,11 @@ public static class UnderstudyJobRunner
             if (result.Refused)
             {
                 return Refused;
+            }
+
+            if (result.Failed.Any(failure => failure.VaultAccessDenied))
+            {
+                return VaultAccessDenied;
             }
 
             return result.Succeeded ? Succeeded : Failed;

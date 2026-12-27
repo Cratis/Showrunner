@@ -124,12 +124,40 @@ public class UnderstudyReconciler(
         return lastBackups > 0 ? UnderstudyPhase.Healthy : UnderstudyPhase.Scheduled;
     }
 
-    static bool Finished(V1Job job) => job.Status?.Succeeded > 0 || job.Status?.Failed > 0;
+    /// <summary>
+    /// For key backups, waits for the Job controller to set the terminal reason used in the fact. A pod can be counted as failed earlier.
+    /// </summary>
+    /// <param name="job">The backup Job.</param>
+    /// <returns>Whether the job has finished.</returns>
+    static bool Finished(V1Job job) => job.Status?.Succeeded > 0 || (KindOf(job) == UnderstudyJobKinds.Keys
+        ? FailedCondition(job) is not null
+        : job.Status?.Failed > 0);
+
+    static V1JobCondition? FailedCondition(V1Job job) => job.Status?.Conditions?.FirstOrDefault(item => item.Type == "Failed" && item.Status == "True");
+
+    static bool VaultAccessWasDenied(V1Job job) => KindOf(job) == UnderstudyJobKinds.Keys && FailedCondition(job)?.Reason == "PodFailurePolicy";
+
+    static string FailureReasonOf(V1Job job, string kind)
+    {
+        var condition = job.Status.Conditions?.FirstOrDefault(item => item.Type == "Failed");
+        return VaultAccessWasDenied(job)
+            ? KeyBackupJob.AccessDeniedMessage
+            : $"The {kind} job failed ({condition?.Reason ?? "Failed"}). See the log of its pod.";
+    }
 
     static DateTimeOffset FinishedAt(V1Job job) =>
         new(DateTime.SpecifyKind(job.Status?.CompletionTime ?? job.Status?.Conditions?.Select(condition => condition.LastTransitionTime).FirstOrDefault(time => time is not null) ?? DateTime.UnixEpoch, DateTimeKind.Utc), TimeSpan.Zero);
 
     static string KindOf(V1Job job) => job.Metadata.Labels is { } labels && labels.TryGetValue(UnderstudyMetadata.KindLabel, out var kind) ? kind : UnderstudyJobKinds.Backup;
+
+    static JobOutcome LatestJobOutcome(List<V1Job> jobs)
+    {
+        var lastKeys = jobs.LastOrDefault(job => KindOf(job) == UnderstudyJobKinds.Keys);
+        return new(
+            jobs.LastOrDefault(job => KindOf(job) == UnderstudyJobKinds.Backup) is { } lastData && lastData.Status.Failed > 0,
+            lastKeys is not null && FailedCondition(lastKeys) is not null,
+            lastKeys is not null && VaultAccessWasDenied(lastKeys));
+    }
 
     async Task RunAsync(Understudy understudy, UnderstudyStatusBuilder status, CancellationToken cancellationToken)
     {
@@ -202,7 +230,11 @@ public class UnderstudyReconciler(
         understudy.Status.Unclaimed = [.. unclaimed];
 
         var healthy = !outcome.DataFailed && !outcome.KeysFailed;
-        if (!healthy)
+        if (outcome.VaultAccessDenied)
+        {
+            status.Set(UnderstudyConditions.BackupsHealthy, false, nameof(UnderstudyJobRunner.VaultAccessDenied), KeyBackupJob.AccessDeniedMessage);
+        }
+        else if (!healthy)
         {
             status.Set(UnderstudyConditions.BackupsHealthy, false, "LatestRunFailed", "The latest backup run failed. See the Kubernetes events of this Understudy and the log of its job.");
         }
@@ -461,9 +493,7 @@ public class UnderstudyReconciler(
             }
             else
             {
-                var condition = job.Status.Conditions?.FirstOrDefault(item => item.Type == "Failed");
-                var reason = $"The {kind} job failed ({condition?.Reason ?? "Failed"}). See the log of its pod.";
-                await reporter.BackupFailedAsync(understudy, production.Metadata.Name, job.Metadata.Name, kind, FinishedAt(job), reason, cancellationToken);
+                await reporter.BackupFailedAsync(understudy, production.Metadata.Name, job.Metadata.Name, kind, FinishedAt(job), FailureReasonOf(job, kind), cancellationToken);
             }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -477,10 +507,8 @@ public class UnderstudyReconciler(
         }
 
         understudy.Status.ReportedJobs = [.. reported.TakeLast(ReportedJobsKept)];
-        return new(
-            jobs.LastOrDefault(job => KindOf(job) == UnderstudyJobKinds.Backup) is { } lastData && lastData.Status.Failed > 0,
-            jobs.LastOrDefault(job => KindOf(job) == UnderstudyJobKinds.Keys) is { } lastKeys && lastKeys.Status.Failed > 0);
+        return LatestJobOutcome(jobs);
     }
 
-    sealed record JobOutcome(bool DataFailed, bool KeysFailed);
+    sealed record JobOutcome(bool DataFailed, bool KeysFailed, bool VaultAccessDenied);
 }

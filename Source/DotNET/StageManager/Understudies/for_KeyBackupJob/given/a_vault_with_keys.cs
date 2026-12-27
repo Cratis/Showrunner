@@ -30,6 +30,7 @@ public abstract class a_vault_with_keys : Specification
     protected X509Certificate2 _publicCertificate;
     protected UnderstudyJobConfiguration _configuration;
     protected KeyBackupResult _result;
+    ErrorLogger _logger;
 
     protected string Prefix(string eventStore, string @namespace) => BackupLayout.RunPrefix("ledger", eventStore, @namespace, _now);
 
@@ -52,6 +53,7 @@ public abstract class a_vault_with_keys : Specification
         _publicCertificate = KeyEncryptor.CertificateFromPem(created.ExportCertificatePem());
 
         _storage = new(new FixedTimeProvider(_now));
+        _logger = new();
         _vault = new();
         _vault.Secrets["Studio/acme"] =
         [
@@ -62,6 +64,18 @@ public abstract class a_vault_with_keys : Specification
 
         _configuration = new(UnderstudyJobKinds.Keys, "ledger", "19.148.0", string.Empty, [], true, new RetentionPolicy(), new(), new(), 35, "https://vault.example:8200");
     }
+
+    protected string[] SeedExpiredBackups()
+    {
+        var previous = _now.AddDays(-36);
+        SeededBackups.Run(_storage, _configuration.Production, "Studio", "acme", previous, BackupType.Keys);
+        SeededBackups.Run(_storage, _configuration.Production, null, null, previous, BackupType.Keys);
+        var orphan = BackupLayout.ProductionKeysRunPrefix(_configuration.Production, previous.AddDays(-1)) + KeyBackupJob.KeysFile;
+        _storage.Seed(orphan, [1], previous.AddDays(-1));
+        return [.. _storage.Keys];
+    }
+
+    protected string ErrorLogs() => string.Join('\n', _logger.Messages);
 
     protected async Task Run(bool hasVault = true, FakeChronicleDirectory? directory = null)
     {
@@ -75,6 +89,28 @@ public abstract class a_vault_with_keys : Specification
             vault ?? _vault,
             _publicCertificate,
             new FixedTimeProvider(_now),
-            Substitute.For<ILogger<KeyBackupJob>>());
+            _logger);
+
+    sealed class ErrorLogger : ILogger<KeyBackupJob>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Error;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel))
+            {
+                Messages.Add(formatter(state, exception));
+                if (exception is not null)
+                {
+                    Messages.Add(exception.ToString());
+                }
+            }
+        }
+    }
 }
 #endif

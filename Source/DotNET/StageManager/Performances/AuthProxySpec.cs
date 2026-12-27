@@ -15,6 +15,12 @@ public class AuthProxySpec
     public bool Enabled { get; set; }
 
     /// <summary>
+    /// Gets or sets whether AuthProxy signs the identity it forwards to the application.
+    /// </summary>
+    [Description("Whether AuthProxy signs the identity it forwards to the application, which then accepts no identity that is not signed: identity headers that reach it any other way are not believed. Default false. The operator generates the key and the certificates of the hop. For an application the Performance runs that verifies with Cratis Arc and reads Kestrel's endpoints from configuration; not a gateway or a published Stage application. Opening rehearsals signs the hop too.")]
+    public bool SignForwardedIdentity { get; set; }
+
+    /// <summary>
     /// Gets or sets the AuthProxy image.
     /// </summary>
     [Description("The AuthProxy image.")]
@@ -55,6 +61,18 @@ public class AuthProxySpec
     /// </summary>
     [Description("Paths opened to callers that present an access token, such as an MCP client signed in through Cratis Identity, instead of a browser session. AuthProxy validates the token before it forwards anything.")]
     public IList<AuthProxyBearerRoute> BearerRoutes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the paths of the application served to callers without a session.
+    /// </summary>
+    [Description("Paths of the application served to callers that have no session, because the application checks a proof of its own on them, such as a signed link or a webhook. Each is a rooted path of literal segments and covers everything under it. AuthProxy forwards no identity, tenant or Authorization header on them, also not one the caller sent. A path not listed stays behind the sign-in.")]
+    public IList<string> AnonymousPaths { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the anonymous paths of the application on which the caller's Authorization header is forwarded.
+    /// </summary>
+    [Description("The anonymousPaths on which AuthProxy forwards the Authorization header the caller sent, unchanged and unchecked, because the application validates the credential in it itself. Every identity and tenant header is still removed. Needs AuthProxy 3.9.0 or later.")]
+    public IList<string> PassCallerAuthorizationPaths { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the further services AuthProxy routes a path prefix to, next to the application.

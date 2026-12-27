@@ -39,9 +39,27 @@ public sealed class AuthProxyArgs
     public IList<RequiredClaimArgs> RequiredClaims { get; init; } = [];
 
     /// <summary>
+    /// Gets whether AuthProxy signs the identity it forwards to the application, which then accepts no identity that is not signed. For an application
+    /// the Performance runs that verifies with Cratis Arc; opening rehearsals signs the hop too.
+    /// </summary>
+    public bool SignForwardedIdentity { get; init; }
+
+    /// <summary>
     /// Gets the paths opened to callers that present an access token instead of signing in, for example an MCP endpoint.
     /// </summary>
     public IList<BearerRouteArgs> BearerRoutes { get; init; } = [];
+
+    /// <summary>
+    /// Gets the paths of the application served to callers without a session, because the application checks a proof of its own on them. AuthProxy
+    /// forwards no identity, tenant or Authorization header on them.
+    /// </summary>
+    public IList<string> AnonymousPaths { get; init; } = [];
+
+    /// <summary>
+    /// Gets the anonymous paths of the application on which AuthProxy forwards the caller's Authorization header, unchanged and unchecked, for an
+    /// application that validates it itself.
+    /// </summary>
+    public IList<string> PassCallerAuthorizationPaths { get; init; } = [];
 
     /// <summary>
     /// Gets the further services AuthProxy routes a path prefix to, next to the application.
@@ -90,12 +108,15 @@ public sealed class AuthProxyArgs
             .Put("image", Image)
             .Put("port", Port)
             .Put("replicas", Replicas)
+            .PutWhenTrue("signForwardedIdentity", SignForwardedIdentity)
             .PutList("providers", Providers.Select(provider => provider.ToSpec(context)))
             .PutObject("tenancy", Tenancy?.ToSpec() ?? SpecExtensions.NewSpec())
             .PutList("trustedProxies", TrustedProxies)
             .PutList("requiredClaims", RequiredClaims.Select(claim => claim.ToSpec()))
             .PutList("bearerRoutes", BearerRoutes.Select(route => route.ToSpec()))
             .PutList("services", Services.Select(service => service.ToSpec()))
+            .PutList("anonymousPaths", AnonymousPaths)
+            .PutList("passCallerAuthorizationPaths", PassCallerAuthorizationPaths)
             .PutList("roleAuthorities", RoleAuthorities.Select(authority => authority.ToSpec()))
             .PutObject("pages", Pages?.ToSpec(context) ?? SpecExtensions.NewSpec())
             .PutObject("dataProtection", DataProtection?.ToSpec(context) ?? SpecExtensions.NewSpec())

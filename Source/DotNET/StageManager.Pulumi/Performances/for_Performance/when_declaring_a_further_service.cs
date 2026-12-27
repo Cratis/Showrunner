@@ -33,6 +33,8 @@ public class when_declaring_a_further_service : Specification
                         },
                     ],
                     Tenancy = new AuthProxyTenancyArgs { TenantId = "Default" },
+                    AnonymousPaths = ["/webhooks/payments"],
+                    PassCallerAuthorizationPaths = ["/webhooks/payments"],
                     Services =
                     [
                         new AuthProxyServiceArgs
@@ -41,6 +43,7 @@ public class when_declaring_a_further_service : Specification
                             PathPrefix = "/connect/token",
                             Url = "http://identity.example.svc.cluster.local/",
                             AnonymousPaths = ["/connect/token"],
+                            PassCallerAuthorizationPaths = ["/connect/token"],
                             Tenantless = true,
                         },
                     ],
@@ -55,6 +58,9 @@ public class when_declaring_a_further_service : Specification
     [Fact] void should_declare_the_prefix() => _spec.AuthProxy.Services.Single().PathPrefix.ShouldEqual("/connect/token");
     [Fact] void should_declare_the_address() => _spec.AuthProxy.Services.Single().Url.ShouldEqual("http://identity.example.svc.cluster.local/");
     [Fact] void should_declare_the_anonymous_path() => _spec.AuthProxy.Services.Single().AnonymousPaths.Single().ShouldEqual("/connect/token");
+    [Fact] void should_declare_where_the_service_gets_the_callers_credential() => _spec.AuthProxy.Services.Single().PassCallerAuthorizationPaths.Single().ShouldEqual("/connect/token");
+    [Fact] void should_declare_the_path_served_without_a_session() => _spec.AuthProxy.AnonymousPaths.Single().ShouldEqual("/webhooks/payments");
+    [Fact] void should_declare_where_the_callers_credential_is_passed_on() => _spec.AuthProxy.PassCallerAuthorizationPaths.Single().ShouldEqual("/webhooks/payments");
     [Fact] void should_declare_it_tenantless() => _spec.AuthProxy.Services.Single().Tenantless.ShouldBeTrue();
     [Fact] void should_be_a_spec_the_operator_accepts() => OperatorSpecValidator.Validate(new OperatorPerformance { Metadata = new() { Name = "keldakraft-identity-origin", NamespaceProperty = PulumiSpecs.Namespace }, Spec = _spec }).ShouldBeEmpty();
 }

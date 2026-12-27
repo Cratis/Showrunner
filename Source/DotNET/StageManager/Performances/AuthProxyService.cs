@@ -36,6 +36,12 @@ public class AuthProxyService
     public IList<string> AnonymousPaths { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the anonymous paths on which the caller's Authorization header is forwarded.
+    /// </summary>
+    [Description("The anonymousPaths on which AuthProxy forwards the Authorization header the caller sent, unchanged and unchecked, because the service validates the credential in it itself. Every identity and tenant header is still removed. Needs AuthProxy 3.9.0 or later.")]
+    public IList<string> PassCallerAuthorizationPaths { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets whether the service is reached without choosing a tenant.
     /// </summary>
     [Description("Whether the service is reached without choosing a tenant first. Default false. A service that signs the person in is tenantless, because the person is not in an organization yet.")]

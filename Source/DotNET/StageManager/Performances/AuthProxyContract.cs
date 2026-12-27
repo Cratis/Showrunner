@@ -39,6 +39,26 @@ public static class AuthProxyContract
     public const string LobbyService = "lobby";
 
     /// <summary>
+    /// The name of the service in AuthProxy that forwards the invitation calls on the public host to Ante.
+    /// </summary>
+    public const string LobbyInviteService = "lobbyinvite";
+
+    /// <summary>
+    /// The name of the service in AuthProxy that forwards the requests for the invitation token's keys on the public host to Ante.
+    /// </summary>
+    public const string LobbyKeysService = "lobbykeys";
+
+    /// <summary>
+    /// The path on the public host AuthProxy posts its invitation calls to, which Ante answers.
+    /// </summary>
+    public const string LobbyInvitePath = "/_invite";
+
+    /// <summary>
+    /// The path on the public host AuthProxy reads the keys of the invitation token from, which Ante answers.
+    /// </summary>
+    public const string LobbyKeysPath = "/.well-known/ante";
+
+    /// <summary>
     /// The prefix of the role authorities AuthProxy asks for the application.
     /// </summary>
     public const string RoleAuthorities = $"{ServicesPrefix}RoleAuthorities__";
@@ -63,7 +83,11 @@ public static class AuthProxyContract
 
             // Development allows HTTP; nothing in a cluster is allowed to.
             [$"{Prefix}Development"] = "false",
-            [$"{Prefix}SecretsDirectory"] = SecretsDirectory
+            [$"{Prefix}SecretsDirectory"] = SecretsDirectory,
+
+            // A path served without a session is matched as it was sent: one with an encoded slash, a dot segment or an empty segment is refused, as the
+            // service behind may read it as another path than AuthProxy did.
+            [$"{Root}RequireCanonicalAnonymousPaths"] = "true"
         };
 
         for (var index = 0; index < spec.AuthProxy.Providers.Count; index++)
@@ -87,6 +111,7 @@ public static class AuthProxyContract
         AddRequiredClaims(variables, spec.AuthProxy.RequiredClaims);
         AddBearerRoutes(variables, spec.AuthProxy.BearerRoutes);
         AddServices(variables, spec.AuthProxy.Services);
+        AddPublicPaths(variables, ServicesPrefix, spec.AuthProxy.AnonymousPaths, spec.AuthProxy.PassCallerAuthorizationPaths);
         AddRoleAuthorities(variables, spec.AuthProxy.RoleAuthorities);
         if (spec.AuthProxy.Pages is not null)
         {
@@ -112,6 +137,12 @@ public static class AuthProxyContract
             variables[$"{LobbyServicePrefix}PathPrefix"] = LobbyPath.Value;
             variables[$"{LobbyServicePrefix}Tenantless"] = "true";
             variables[$"{ServicesPrefix}Default"] = "true";
+
+            // AuthProxy posts its invitation calls to the public host and reads the token's keys from it, and nothing but AuthProxy answers on that
+            // host: it forwards both paths to Ante. Ante checks the proof each call carries in its Authorization header, so that header is passed on
+            // the invitation path, and no identity or tenant header a caller sent reaches Ante on either.
+            AddLobbyService(variables, LobbyInviteService, LobbyInvitePath, ante, passCallerAuthorization: true);
+            AddLobbyService(variables, LobbyKeysService, LobbyKeysPath, ante, passCallerAuthorization: false);
 
             // Binding an invitation to the invited address is opt-in. AuthProxy only sends the verified email when it
             // binds, and Ante then requires it (AnteContract): both sides are on together or both off.
@@ -291,16 +322,35 @@ public static class AuthProxyContract
             variables[$"{prefix}PathPrefix"] = service.PathPrefix;
             variables[$"{prefix}Backend__BaseUrl"] = service.Url;
             variables[$"{prefix}Frontend__BaseUrl"] = service.Url;
-            for (var index = 0; index < service.AnonymousPaths.Count; index++)
-            {
-                variables[$"{prefix}AnonymousPaths__{index}"] = service.AnonymousPaths[index];
-            }
-
+            AddPublicPaths(variables, prefix, service.AnonymousPaths, service.PassCallerAuthorizationPaths);
             if (service.Tenantless)
             {
                 variables[$"{prefix}Tenantless"] = "true";
             }
         }
+    }
+
+    static void AddPublicPaths(Dictionary<string, string> variables, string prefix, IList<string> anonymousPaths, IList<string> passCallerAuthorizationPaths)
+    {
+        for (var index = 0; index < anonymousPaths.Count; index++)
+        {
+            variables[$"{prefix}AnonymousPaths__{index}"] = anonymousPaths[index];
+        }
+
+        for (var index = 0; index < passCallerAuthorizationPaths.Count; index++)
+        {
+            variables[$"{prefix}PassCallerAuthorizationPaths__{index}"] = passCallerAuthorizationPaths[index];
+        }
+    }
+
+    static void AddLobbyService(Dictionary<string, string> variables, string name, string path, string ante, bool passCallerAuthorization)
+    {
+        var prefix = $"Cratis__AuthProxy__Services__{name}__";
+        variables[$"{prefix}PathPrefix"] = path;
+        variables[$"{prefix}Backend__BaseUrl"] = ante;
+        variables[$"{prefix}Frontend__BaseUrl"] = ante;
+        variables[$"{prefix}Tenantless"] = "true";
+        AddPublicPaths(variables, prefix, [path], passCallerAuthorization ? [path] : []);
     }
 
     static void AddBearerRoutes(Dictionary<string, string> variables, IList<AuthProxyBearerRoute> routes)

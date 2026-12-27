@@ -9,6 +9,8 @@ namespace Cratis.Showrunner.StageManager.Performances;
 public static class AuthProxyValidator
 {
     static readonly string[] _reservedPrefixes = ["/.cratis", "/api"];
+    static readonly string[] _reservedNames = [AuthProxyContract.ApplicationService, AuthProxyContract.LobbyService, AuthProxyContract.LobbyInviteService, AuthProxyContract.LobbyKeysService];
+    static readonly string[] _lobbyPrefixes = [LobbyPath.Value, AuthProxyContract.LobbyInvitePath, AuthProxyContract.LobbyKeysPath];
 
     /// <summary>
     /// Adds the problems with the AuthProxy settings.
@@ -19,10 +21,16 @@ public static class AuthProxyValidator
     {
         var proxy = spec.AuthProxy;
         ValidateGateway(spec, problems);
+        if (proxy.SignForwardedIdentity && !ForwardedIdentityContract.CanSign(spec))
+        {
+            problems.Add("authProxy.signForwardedIdentity needs authProxy.enabled in front of an application the Performance runs, not a gateway or a published Stage application: the operator configures both ends of the signed hop.");
+        }
+
         ValidateTenancy(proxy.Tenancy, problems);
         ValidateRequiredClaims(proxy.RequiredClaims, problems);
         ValidateBearerRoutes(proxy.BearerRoutes, problems);
         ValidateServices(proxy.Services, problems);
+        ValidatePublicPaths(proxy, problems);
         ValidateRoleAuthorities(proxy.RoleAuthorities, problems);
         ValidateProviderDetails(proxy.Providers, problems);
         foreach (var peer in proxy.TrustedProxies.Where(peer => !IsAddressOrNetwork(peer)))
@@ -153,9 +161,9 @@ public static class AuthProxyValidator
         foreach (var service in services)
         {
             var name = string.IsNullOrWhiteSpace(service.Name) ? "an entry without a name" : $"'{service.Name}'";
-            if (!IsServiceName(service.Name) || service.Name == AuthProxyContract.ApplicationService || service.Name == AuthProxyContract.LobbyService)
+            if (!IsServiceName(service.Name) || _reservedNames.Contains(service.Name, StringComparer.Ordinal))
             {
-                problems.Add($"authProxy.services {name} needs a name of lower-case letters and digits that starts with a letter, and is not '{AuthProxyContract.ApplicationService}' or '{AuthProxyContract.LobbyService}'.");
+                problems.Add($"authProxy.services {name} needs a name of lower-case letters and digits that starts with a letter, and is not one the operator uses ({string.Join(", ", _reservedNames)}).");
             }
 
             if (!IsLiteralPath(service.PathPrefix) || service.PathPrefix == "/")
@@ -165,6 +173,10 @@ public static class AuthProxyValidator
             else if (_reservedPrefixes.Any(reserved => service.PathPrefix.Equals(reserved, StringComparison.OrdinalIgnoreCase) || service.PathPrefix.StartsWith(reserved + "/", StringComparison.OrdinalIgnoreCase)) || service.PathPrefix.StartsWith("/signin-", StringComparison.OrdinalIgnoreCase))
             {
                 problems.Add($"authProxy.services {name} may not cover a path AuthProxy owns (/.cratis, /signin-*, /api).");
+            }
+            else if (IsUnder(service.PathPrefix, AuthProxyContract.LobbyInvitePath) || IsUnder(service.PathPrefix, AuthProxyContract.LobbyKeysPath))
+            {
+                problems.Add($"authProxy.services {name} may not cover a path of the invitations ({AuthProxyContract.LobbyInvitePath}, {AuthProxyContract.LobbyKeysPath}), which AuthProxy forwards to Ante.");
             }
 
             if (!IsHttpUrl(service.Url))
@@ -179,6 +191,11 @@ public static class AuthProxyValidator
                     problems.Add($"authProxy.services {name} lists the anonymous path '{path}', which must be a rooted path under its pathPrefix.");
                 }
             }
+
+            foreach (var path in service.PassCallerAuthorizationPaths.Where(path => !service.AnonymousPaths.Contains(path, StringComparer.OrdinalIgnoreCase)))
+            {
+                problems.Add($"authProxy.services {name} passes the caller's Authorization header on '{path}', which must be one of its anonymousPaths.");
+            }
         }
 
         foreach (var duplicate in services.GroupBy(service => service.Name, StringComparer.Ordinal).Where(group => group.Count() > 1))
@@ -191,6 +208,29 @@ public static class AuthProxyValidator
             problems.Add($"authProxy.services names the pathPrefix '{duplicate.Key}' more than once.");
         }
     }
+
+    static void ValidatePublicPaths(AuthProxySpec proxy, ICollection<string> problems)
+    {
+        foreach (var path in proxy.AnonymousPaths)
+        {
+            if (!IsLiteralPath(path) || path == "/")
+            {
+                problems.Add($"authProxy.anonymousPaths '{path}' must be a rooted path of literal segments that is not the whole site.");
+            }
+            else if (IsUnder(path, "/.cratis") || path.StartsWith("/signin-", StringComparison.OrdinalIgnoreCase) || _lobbyPrefixes.Any(prefix => IsUnder(path, prefix)))
+            {
+                problems.Add($"authProxy.anonymousPaths '{path}' may not cover a path AuthProxy or the lobby owns (/.cratis, /signin-*, {string.Join(", ", _lobbyPrefixes)}).");
+            }
+        }
+
+        foreach (var path in proxy.PassCallerAuthorizationPaths.Where(path => !proxy.AnonymousPaths.Contains(path, StringComparer.OrdinalIgnoreCase)))
+        {
+            problems.Add($"authProxy.passCallerAuthorizationPaths '{path}' must be one of authProxy.anonymousPaths.");
+        }
+    }
+
+    static bool IsUnder(string path, string prefix) =>
+        path.Equals(prefix, StringComparison.OrdinalIgnoreCase) || path.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
 
     static bool IsLiteralPath(string? path) =>
         !string.IsNullOrWhiteSpace(path)

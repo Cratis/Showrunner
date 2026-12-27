@@ -74,13 +74,51 @@ spec:
 
 The control plane asks for `run-job` with the namespace and the name. The operator creates one Job from the template, owned by the CronJob, and labelled `showrunner.cratis.io/remedy-of`. The operator does not know what the fix does and runs no command of its own: the product's image does the work, so the product decides what is safe. Direct holds the policy that says which finding starts which remedy, how often, and when to give up and tell a person.
 
+## Capabilities, policy and grants
+
+Beyond the six operations above, an environment can give a holder, such as an agent session, **read and write access under a grant**. The owner of the environment decides what may be granted and owns every grant.
+
+**Policy: `spec.capabilities`.** Per capability (or a family such as `chronicle.*`) the owner says whether it may be granted, to which holders (`session`, `journey`, `person`), for how long (`maximumMinutes`, and whether it may last `withHolder`), and whether a second person must approve (`approval`). The most specific rule wins, and a capability no rule names is not offered. `spec.maximumActiveGrants` caps the grants active at once and `spec.agentSessions: false` turns agent sessions off.
+
+```yaml
+spec:
+  allowedOperations: [status]          # still works: each name is offered as the capability it became (env.status)
+  capabilities:
+    - capability: "pods.*"
+      holders: [session, person]
+      maximumMinutes: 480
+    - capability: "k8s.restart"
+      holders: [person]
+      maximumMinutes: 30
+      approval: true
+  maximumActiveGrants: 20
+```
+
+**Grants are resources.** The control plane signs a grant once and the operator stores it as a `ControlRoomGrant` in the namespace of the control room, only after the policy accepts it. The owner lists them with `kubectl get controlroomgrants` and revokes one with `kubectl delete controlroomgrant <name>`. Revoking takes effect at once, whether it comes from the control plane, from kubectl, from expiry or from the holder ending: new requests are refused, running ones are cancelled and open channels are closed. The control plane is told about every change, and is sent the whole set again after a reconnect, so it never holds a grant the environment has dropped. Seen proof ids are kept in the grant's status, so a proof is good for one delivery across an operator restart.
+
+**Every request is audited.** Each request, reads and refusals included, leaves a Kubernetes Event on its grant with the person and the agent (as opaque ids), the session, the operation, the outcome, and the size, truncation and redaction counts of the answer.
+
+**Answers are bounded and redacted.** Logs and events pass through redaction (connection strings, bearer tokens, keys, secret-like values) and a byte cap before they leave.
+
+**Discovery.** The `describe` operation returns what the environment offers, split into read and write, with JSON Schemas, and what a holder can reach. See [Grants, capabilities and the tunnel contract](../ControlRoom/grants-and-capabilities.md) for the capability catalogue, the error codes and the contract revision.
+
+| Operation | Capability | What it does |
+| --- | --- | --- |
+| `describe` | none | Reports what the environment offers. |
+| `pods.list` | `pods.list` | Lists pods, a page at a time. |
+| `pods.logs` | `pods.logs` | Reads the end of a pod's log, redacted, at most 256 KiB. |
+| `k8s.events` | `k8s.events` | Lists the events of a namespace, redacted, a page at a time. |
+| `grants.list`, `grants.revoke` | `grants.list`, `grants.revoke` | Lists the grants, and revokes one (a holder revokes only its own). |
+
+Capabilities that need real tools in a tool pod (`k8s.read`, `k8s.write`, `chronicle.*`, `mongo.*`, `pods.exec`) are offered only by an operator that can start tool pods. This operator reports that it cannot, so `describe` does not list them.
+
 ## Status
 
 `status.conditions` has `SpecValid`, `Enrolled` and `Connected`; `status.identity` and `status.certificateNotAfter` say what the environment holds. A control room with no code, a spent code or an unreachable authority says so in the `Enrolled` condition.
 
 ## What the operator may do for it
 
-The chart grants it the `controlrooms` resources beside the rights the operator already has in the managed namespaces, which the control room uses: reading and writing Secrets, listing deployments, stateful sets and pods, updating a deployment, deleting pods and creating Jobs. A control room never uses more of them than `spec.allowedOperations` and its namespaces allow.
+The chart grants it the `controlrooms` and `controlroomgrants` resources beside the rights the operator already has in the managed namespaces, which the control room uses: reading and writing Secrets, listing deployments, stateful sets and pods, updating a deployment, deleting pods and creating Jobs. A control room never uses more of them than `spec.allowedOperations` and its namespaces allow.
 
 The operator writes the certificate Secret only when it does not exist yet or already belongs to that control room: naming an existing Secret of something else in `spec.certificateSecretName` fails instead of overwriting it. From the enrollment Secret it removes the code and nothing else.
 
@@ -106,7 +144,7 @@ app.MapControlRoomTunnel();
 
 ## Contract
 
-The protocol is the gRPC service `IControlRoomTunnel` in `Cratis.Showrunner.ControlRoom`, and it is versioned with that package. No published contract revision governs it yet: it is new in this release and has no consumer outside Showrunner and Cratis Direct. The specifications of the package, which check the frames, the grants and the enrollment wire shapes, are its conformance vectors until a revisioned contract is published.
+The protocol is the gRPC service `IControlRoomTunnel` in `Cratis.Showrunner.ControlRoom`, and it is versioned with that package. The contract has a revision (`ControlRoomContract.Revision`, now 2), which the operator states in its hello and in `describe`; an operator on revision 1 answers the new operations with `unknown-operation`. See [Grants, capabilities and the tunnel contract](../ControlRoom/grants-and-capabilities.md). The specifications of the package, which check the frames, the grants and the enrollment wire shapes, are its conformance vectors.
 
 ## Declare it from Pulumi
 

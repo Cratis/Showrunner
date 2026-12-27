@@ -160,7 +160,7 @@ public class ControlRoomDispatcher(
         var record = ControlRoomGrantMapping.ToRecord(resource);
         var decision = open
             ? ControlRoomGrantAdmission.CheckActive(record, proof, now)
-            : ControlRoomGrantAdmission.Check(record, proof, capability!.Name, plan.Target, now);
+            : ControlRoomGrantAdmission.Check(record, proof, capability!.Name, ControlRoomTargets.Resource(plan.Target), now);
         if (!decision.Allowed)
         {
             return await RefuseAsync(controlRoom, request, decision.ErrorCode, who, resource);

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Cratis.Showrunner.StageManager.Understudies.Catalog;
@@ -39,6 +40,11 @@ public class KeyBackupJob(
     public const string SnapshotFile = "VaultSnapshot.cms";
 
     /// <summary>
+    /// The safe guidance for a backup token that Vault refused.
+    /// </summary>
+    internal const string AccessDeniedMessage = "Vault refused the backup token. Check that it is valid and has not expired, and that its policy allows list on secret/metadata/ and secret/metadata/*, and read on secret/data/*. Update the policy as described in keys-and-erasure.md.";
+
+    /// <summary>
     /// Backs up the keys of every namespace and the remaining secrets in the mount.
     /// </summary>
     /// <param name="configuration">The configuration.</param>
@@ -69,14 +75,17 @@ public class KeyBackupJob(
 
         if (mount.Failure is { } failure)
         {
-            ReportMountFailure(failure);
+            logger.MountKeysBackupFailed(configuration.Production, failure.Reason);
+            namespaces.Failed.Add(failure);
         }
 
         if (!namespaces.FoundKeys && !mount.FoundKeys)
         {
             if (namespaces.Failed.Count == 0)
             {
-                ReportMountFailure("No keys were found in the Vault mount. Check that it is the Chronicle KV v2 mount.");
+                const string reason = "No keys were found in the Vault mount. Check that it is the Chronicle KV v2 mount.";
+                logger.MountKeysBackupFailed(configuration.Production, reason);
+                namespaces.Failed.Add(new(null, null, reason));
             }
 
             // Do not prune or write empty namespace backups on the strength of a marker-only or empty mount.
@@ -84,15 +93,8 @@ public class KeyBackupJob(
         }
 
         await BackupEmptyNamespacesAsync(run, namespaces, cancellationToken);
-        var policy = configuration.Retention with { MaxAgeDays = configuration.KeysMaxAgeDays };
-        var pruned = await new BackupPruner(storage, new BackupCatalog(storage)).PruneAsync(configuration.Production, policy, time.GetUtcNow(), cancellationToken);
+        var pruned = await PruneAfterSuccessfulBackupAsync(configuration, namespaces, cancellationToken);
         return new(namespaces.Taken, namespaces.Failed, check, pruned);
-
-        void ReportMountFailure(string reason)
-        {
-            logger.MountKeysBackupFailed(configuration.Production, reason);
-            namespaces.Failed.Add(new(null, null, reason));
-        }
     }
 
     /// <summary>
@@ -127,10 +129,24 @@ public class KeyBackupJob(
 
     static DateTimeOffset Truncate(DateTimeOffset moment) => new(moment.Year, moment.Month, moment.Day, moment.Hour, moment.Minute, moment.Second, TimeSpan.Zero);
 
+    static bool IsVaultAccessDenied(Exception exception) =>
+        exception is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden };
+
     static BackupFailure NamespaceFailure(PlannedKeys keys, Exception exception)
     {
         // An exception message here could echo what Vault answered, so only its type is reported.
         return new(keys.EventStore, keys.Namespace, $"The keys could not be backed up ({exception.GetType().Name}).");
+    }
+
+    Task<PruneResult> PruneAfterSuccessfulBackupAsync(UnderstudyJobConfiguration configuration, NamespaceBackups namespaces, CancellationToken cancellationToken)
+    {
+        if (namespaces.Failed.Count != 0)
+        {
+            return Task.FromResult(new PruneResult(0, 0, 0));
+        }
+
+        var policy = configuration.Retention with { MaxAgeDays = configuration.KeysMaxAgeDays };
+        return new BackupPruner(storage, new BackupCatalog(storage)).PruneAsync(configuration.Production, policy, time.GetUtcNow(), cancellationToken);
     }
 
     async Task<NamespaceBackups> BackupNamespacesAsync(KeyBackupRun run, CancellationToken cancellationToken)
@@ -143,12 +159,14 @@ public class KeyBackupJob(
             var currentPath = keys.CurrentPath;
             backups.Covered.Add(earlierPath.Trim('/'));
             backups.Covered.Add(currentPath);
+            var readingVault = true;
             try
             {
                 // If Chronicle moves a key during the run, the current layout must be read after the earlier one.
                 var secrets = (await vault.ReadTreeAsync(earlierPath, cancellationToken))
                     .Concat(await vault.ReadTreeAsync(currentPath, cancellationToken))
                     .ToList();
+                readingVault = false;
                 if (secrets.Count == 0)
                 {
                     backups.Empty.Add(keys);
@@ -157,6 +175,11 @@ public class KeyBackupJob(
 
                 backups.FoundKeys |= secrets.Exists(secret => !VaultKeyPaths.IsMarker(secret.Path));
                 backups.Taken.Add(await WriteNamespaceAsync(run, keys, secrets, cancellationToken));
+            }
+            catch (HttpRequestException exception) when (readingVault && IsVaultAccessDenied(exception))
+            {
+                logger.ScopeFailed(run.Configuration.Production, keys.EventStore, keys.Namespace, AccessDeniedMessage);
+                backups.Failed.Add(new(keys.EventStore, keys.Namespace, AccessDeniedMessage) { VaultAccessDenied = true });
             }
             catch (Exception exception) when (exception is not (OperationCanceledException or VaultNotTrusted))
             {
@@ -194,15 +217,17 @@ public class KeyBackupJob(
         return manifest;
     }
 
-    async Task<(BackupManifest? Manifest, bool FoundKeys, string? Failure)> BackupRemainingAsync(
+    async Task<(BackupManifest? Manifest, bool FoundKeys, BackupFailure? Failure)> BackupRemainingAsync(
         KeyBackupRun run,
         IReadOnlySet<string> covered,
         CancellationToken cancellationToken)
     {
         var foundKeys = false;
+        var readingVault = true;
         try
         {
             var remaining = await vault.ReadMountExceptAsync(covered, cancellationToken);
+            readingVault = false;
             if (remaining.Count == 0)
             {
                 return (null, false, null);
@@ -214,9 +239,13 @@ public class KeyBackupJob(
             logger.RemainingKeysBackedUp(run.Configuration.Production);
             return (manifest, foundKeys, null);
         }
+        catch (HttpRequestException exception) when (readingVault && IsVaultAccessDenied(exception))
+        {
+            return (null, false, new(null, null, AccessDeniedMessage) { VaultAccessDenied = true });
+        }
         catch (Exception exception) when (exception is not (OperationCanceledException or VaultNotTrusted))
         {
-            return (null, foundKeys, $"The remaining Vault secrets could not be backed up ({exception.GetType().Name}).");
+            return (null, foundKeys, new(null, null, $"The remaining Vault secrets could not be backed up ({exception.GetType().Name})."));
         }
     }
 

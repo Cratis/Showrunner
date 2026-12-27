@@ -14,9 +14,11 @@ public class when_listing_the_mount_is_refused : a_vault_with_keys
     const string RefusalDetail = "private-path-or-value";
 
     StubHttpHandler _handler;
+    string[] _expired;
 
     void Establish()
     {
+        _expired = SeedExpiredBackups();
         _handler = new();
         _handler.Json["/v1/secret/metadata/"] = $$"""{"errors":["{{RefusalDetail}}"]}""";
         _handler.Status["/v1/secret/metadata/"] = HttpStatusCode.Forbidden;
@@ -33,7 +35,27 @@ public class when_listing_the_mount_is_refused : a_vault_with_keys
 
     [Fact] void should_fail_the_run() => _result.Succeeded.ShouldBeFalse();
     [Fact] void should_keep_the_namespace_backup() => DecryptedKeys("Studio", "acme").ShouldContain("planned-key");
-    [Fact] void should_report_only_the_type_of_the_listing_failure() => _result.Failed.Single().Reason.ShouldContain(nameof(HttpRequestException));
-    [Fact] void should_not_disclose_vault_details() => _result.Failed.Single().Reason.Contains(RefusalDetail, StringComparison.Ordinal).ShouldBeFalse();
+    [Fact] void should_keep_the_expired_backups_and_orphan() => _expired.All(_storage.Has).ShouldBeTrue();
+
+    [Fact] void should_classify_the_failure_as_vault_access_denied() => _result.Failed.Single().VaultAccessDenied.ShouldBeTrue();
+
+    [Fact]
+    void should_name_the_required_permissions()
+    {
+        var reason = _result.Failed.Single().Reason;
+        reason.ShouldContain("valid and has not expired");
+        reason.ShouldContain("list on secret/metadata/ and secret/metadata/*");
+        reason.ShouldContain("read on secret/data/*");
+        reason.ShouldContain("keys-and-erasure.md");
+    }
+
+    [Fact] void should_log_the_required_permissions() => ErrorLogs().ShouldContain(_result.Failed.Single().Reason);
+
+    [Fact]
+    void should_not_disclose_vault_details()
+    {
+        _result.Failed.Single().Reason.ShouldNotContain(RefusalDetail);
+        ErrorLogs().ShouldNotContain(RefusalDetail);
+    }
 }
 #endif

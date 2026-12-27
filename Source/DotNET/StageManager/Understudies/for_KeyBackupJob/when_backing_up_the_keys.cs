@@ -10,8 +10,13 @@ namespace Cratis.Showrunner.StageManager.Understudies.for_KeyBackupJob;
 
 public class when_backing_up_the_keys : a_vault_with_keys
 {
+    string[] _expired;
+
+    void Establish() => _expired = SeedExpiredBackups();
+
     async Task Because() => await Run();
 
+    [Fact] void should_remove_the_expired_backups_and_orphan() => _expired.Any(_storage.Has).ShouldBeFalse();
     [Fact] void should_succeed() => _result.Succeeded.ShouldBeTrue();
     [Fact] void should_apply_the_expiry_rule_to_the_bucket_before_touching_a_key() => _storage.ExpiryDays.ShouldEqual(35);
     [Fact] void should_write_one_run_per_namespace() => _result.Taken.Select(manifest => manifest.Namespace).ShouldContainOnly(["acme", "globex"]);

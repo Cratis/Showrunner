@@ -32,6 +32,8 @@ For an existing managed Vault set up with the older policy, the bootstrap does n
 
 For an external Vault, grant these same permissions to the backup token before enabling or upgrading key backups.
 
+If Vault returns HTTP 401 or 403 during a key backup, the job log reports that Vault refused the backup token. On clusters that apply the Job's pod failure policy, the Understudy sets `BackupsHealthy` to `False` with reason `VaultAccessDenied`, and the `BackupFailed` event gives the same guidance. Check that the token is valid and has not expired, and that its policy allows `list` on `secret/metadata/` and `secret/metadata/*`, and `read` on `secret/data/*`. Update the policy as described above. If the cluster ignores the Job's pod failure policy, the status and event report a generic failure; check the job log for details. Vault snapshots use a different permission.
+
 ### The certificate
 
 The certificate is the customer's public certificate in PEM form, in the Secret named by `keys.certificateSecret`, under the key `certificate.pem` unless another is named. Put only the public part in the cluster. A Secret that holds a private key makes `KeyBackupsReady` false with the reason `CertificateHasPrivateKey`. Keep the private key out of the cluster.
@@ -40,7 +42,7 @@ With `keys.certificateFromOperator: true`, you do not bring a certificate. The p
 
 ## Why the keys bucket expires its objects
 
-The keys bucket is separate from the data bucket, and has its own credentials. `keys.maxAgeDays` defaults to 35 and is capped by the Production's `backupMaxAgeDays`. The effective age is measured from the backup, not from the date a key was erased. The bucket lifecycle rule expires objects by age, and the pruner applies the age limit after key backup runs that find keys. Lifecycle processing can lag. An erased key can remain in an earlier backup until that backup is deleted.
+The keys bucket is separate from the data bucket, and has its own credentials. `keys.maxAgeDays` defaults to 35 and is capped by the Production's `backupMaxAgeDays`. The effective age is measured from the backup, not from the date a key was erased. The bucket lifecycle rule expires objects by age, and the pruner applies the age limit only after a successful key backup run. A failed run neither prunes previous backups nor removes orphaned objects; the bucket lifecycle rule still applies. Lifecycle processing can lag. An erased key can remain in an earlier backup until that backup is deleted.
 
 The job refuses a bucket that cannot prove it supports expiry before it backs up any keys:
 

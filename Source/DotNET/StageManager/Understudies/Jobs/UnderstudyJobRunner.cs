@@ -121,6 +121,11 @@ public static class UnderstudyJobRunner
         AccountKey = environment.GetValueOrDefault(prefix + UnderstudyJobEnvironment.AccountKey) ?? string.Empty
     };
 
+    /// <summary>
+    /// Gets the exit code that tells the operator how a key backup ended.
+    /// </summary>
+    /// <param name="result">The result of the key backup.</param>
+    /// <returns>The exit code. A refused bucket comes first, then a refused Vault token, then any other failure.</returns>
     internal static int KeyBackupExitCode(KeyBackupResult result)
     {
         if (result.Refused)

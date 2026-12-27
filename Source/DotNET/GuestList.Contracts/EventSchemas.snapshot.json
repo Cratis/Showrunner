@@ -1483,6 +1483,29 @@
     ],
     "title": "RoleNoLongerDeclared"
   },
+  "SystemOwnerRolesChanged:1": {
+    "type": "object",
+    "properties": {
+      "product": {
+        "type": "string"
+      },
+      "environment": {
+        "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "product",
+      "environment",
+      "roles"
+    ],
+    "title": "SystemOwnerRolesChanged"
+  },
   "PartResumed:1": {
     "type": "object",
     "properties": {

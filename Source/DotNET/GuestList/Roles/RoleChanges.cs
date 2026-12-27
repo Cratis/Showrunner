@@ -40,6 +40,13 @@ public static class RoleChanges
 
         changes.AddRange(before.Values.Where(role => !now.ContainsKey(role.Name.Value)).Select(role => new RoleNoLongerDeclared(product, environment, role.Name)));
 
+        var ownersBefore = SystemOwners(before);
+        var ownersNow = SystemOwners(now);
+        if (!ownersBefore.SequenceEqual(ownersNow))
+        {
+            changes.Add(new SystemOwnerRolesChanged(product, environment, ownersNow));
+        }
+
         var operationsBefore = Operations(last);
         var operationsNow = Operations(current);
         foreach (var operation in operationsNow.Values)
@@ -86,6 +93,9 @@ public static class RoleChanges
 
         return operations;
     }
+
+    static RoleName[] SystemOwners(SortedDictionary<string, DeclaredRole> roles) =>
+        [.. roles.Values.Where(role => role.SystemOwner).Select(role => role.Name)];
 
     static RoleName[] Ordered(IEnumerable<RoleName> roles) =>
         [.. roles.Distinct().OrderBy(role => role.Value, StringComparer.Ordinal)];

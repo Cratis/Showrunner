@@ -126,6 +126,7 @@ public class ProductionReconciler(
         var names = ProductionNames.For(production);
         await cluster.ApplyAsync(ChronicleWorkload.Service(production), cancellationToken);
         await cluster.ApplyAsync(ChronicleWorkload.StatefulSet(production, prepared.Kernel), cancellationToken);
+        production.Status.Version = production.Spec.Version;
         var readiness = await cluster.GetStatefulSetReadinessAsync(names.Namespace, names.Chronicle, cancellationToken);
         var chronicleReady = readiness?.IsReady ?? false;
         var ready = chronicleReady ? production.Spec.Replicas : readiness?.Ready ?? 0;

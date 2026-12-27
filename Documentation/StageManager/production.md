@@ -40,7 +40,7 @@ spec:
     connectionSecretName: ledger-mongo
 ```
 
-`version` is a tag of the production image, `cratis/chronicle`, not of the `-development` images. Changing it rolls the StatefulSet one replica at a time.
+Use a production tag of the `cratis/chronicle` image for `version`. A tag ending in `-development` (ignoring case) produces a `ChronicleVersionForProduction` warning but does not block reconciliation. Changing `version` rolls the StatefulSet one replica at a time.
 
 ## What Stage Manager creates
 
@@ -348,10 +348,11 @@ The keystore password, the administrator password and the client secrets reach C
 | Field | Meaning |
 | --- | --- |
 | `phase` | `Blocked` when nothing is applied, `Progressing` while something is not ready, `Ready` when Chronicle, its database and its graph are |
+| `version` | The Chronicle version last applied to the StatefulSet, even if the rollout is not ready |
 | `chronicleAddress` | The `chronicle+srv://` address of Chronicle |
 | `connectionSecretName` | The connection Secret, once the certificate authority is issued |
 | `database`, `graph`, `vault` | The database kind and mode, the graph mode and edition, and the vault mode and tier, the Production runs with |
-| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `VaultUnsealOverTls` when a managed Vault unseals through an address in the spec, `ConnectionAvailable`, `ChronicleReady` and `OperatorClientReady` |
+| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `VaultUnsealOverTls` when a managed Vault unseals through an address in the spec, `ChronicleVersionForProduction` when the spec asks for a development tag, `ConnectionAvailable`, `ChronicleReady` and `OperatorClientReady` |
 
 A Production is never half configured. An invalid spec, a missing Secret, a missing operator or a refused change makes it `Blocked`, and nothing is applied until it is resolved.
 

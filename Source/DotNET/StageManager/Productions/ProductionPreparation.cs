@@ -25,6 +25,7 @@ public class ProductionPreparation(IProductionCluster cluster)
         var problems = ValidateSpec(spec, status);
         var sinksValid = await CheckSinksAsync(production, problems, status, cancellationToken);
         var vaultSupported = CheckVault(spec, status);
+        WarnAboutDevelopmentVersion(spec.Version, status);
         var modesUnchanged = CheckModes(production, status);
         var secretsFound = problems.Count == 0 && await CheckSecretsAsync(production, status, cancellationToken);
         var operatorsInstalled = await CheckOperatorsAsync(spec, status, cancellationToken);
@@ -91,6 +92,18 @@ public class ProductionPreparation(IProductionCluster cluster)
             encrypted,
             encrypted ? "Https" : "PlainHttp",
             encrypted ? $"{unseal.Field} uses HTTPS." : $"{unseal.Field} uses plain HTTP, so Vault's seal requests are not encrypted. Use HTTPS for anything but a local emulator.");
+    }
+
+    static void WarnAboutDevelopmentVersion(string version, ProductionStatusBuilder status)
+    {
+        if (version?.EndsWith("-development", StringComparison.OrdinalIgnoreCase) is true)
+        {
+            status.Set(
+                ProductionConditions.ChronicleVersionForProduction,
+                false,
+                "DevelopmentVersion",
+                $"Chronicle {version} is a development tag; use the production tag.");
+        }
     }
 
     static (string Field, string Address)? UnsealAddress(ProductionVaultUnseal unseal) => unseal.Mode switch

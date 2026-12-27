@@ -30,6 +30,11 @@ public static class UnderstudyJobRunner
     public const int Refused = 2;
 
     /// <summary>
+    /// The exit code of a key backup run in which Vault rejected the backup token.
+    /// </summary>
+    public const int VaultAccessDenied = 3;
+
+    /// <summary>
     /// Runs the job.
     /// </summary>
     /// <param name="kind">What to do, one of <see cref="UnderstudyJobKinds"/>.</param>
@@ -68,6 +73,11 @@ public static class UnderstudyJobRunner
                     logger.JobKindNotSupported(kind);
                     return Failed;
             }
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.JobFailed(kind, exception.GetType().Name, "An operation was cancelled or timed out.");
+            return Failed;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -110,6 +120,26 @@ public static class UnderstudyJobRunner
         AccountName = environment.GetValueOrDefault(prefix + UnderstudyJobEnvironment.AccountName) ?? string.Empty,
         AccountKey = environment.GetValueOrDefault(prefix + UnderstudyJobEnvironment.AccountKey) ?? string.Empty
     };
+
+    /// <summary>
+    /// Gets the exit code that tells the operator how a key backup ended.
+    /// </summary>
+    /// <param name="result">The result of the key backup.</param>
+    /// <returns>The exit code. A refused bucket comes first, then a refused Vault token, then any other failure.</returns>
+    internal static int KeyBackupExitCode(KeyBackupResult result)
+    {
+        if (result.Refused)
+        {
+            return Refused;
+        }
+
+        if (result.Failed.Any(failure => failure.VaultAccessDenied))
+        {
+            return VaultAccessDenied;
+        }
+
+        return result.Succeeded ? Succeeded : Failed;
+    }
 
     static ChronicleDirectory ChronicleDirectoryOf(IReadOnlyDictionary<string, string> environment) =>
         new(Required(environment, UnderstudyJobEnvironment.ChronicleConnection));
@@ -194,12 +224,7 @@ public static class UnderstudyJobRunner
             var result = kind == UnderstudyJobKinds.VaultSnapshot
                 ? await job.SnapshotAsync(configuration, cancellationToken)
                 : await job.RunAsync(configuration, cancellationToken);
-            if (result.Refused)
-            {
-                return Refused;
-            }
-
-            return result.Succeeded ? Succeeded : Failed;
+            return KeyBackupExitCode(result);
         }
         finally
         {

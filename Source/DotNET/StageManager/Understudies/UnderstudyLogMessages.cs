@@ -32,6 +32,12 @@ public static partial class UnderstudyLogMessages
     [LoggerMessage(LogLevel.Information, "Backed up the keys of {Production}/{EventStore}/{Namespace}")]
     internal static partial void KeysBackedUp(this ILogger logger, string production, string eventStore, string @namespace);
 
+    [LoggerMessage(LogLevel.Information, "Backed up the remaining Vault secrets of {Production}")]
+    internal static partial void RemainingKeysBackedUp(this ILogger logger, string production);
+
+    [LoggerMessage(LogLevel.Error, "The Vault mount backup of {Production} failed: {Reason}")]
+    internal static partial void MountKeysBackupFailed(this ILogger logger, string production, string reason);
+
     [LoggerMessage(LogLevel.Error, "The job kind '{Kind}' is not supported. Use backup, keys, vault-snapshot or import-legacy")]
     internal static partial void JobKindNotSupported(this ILogger logger, string kind);
 

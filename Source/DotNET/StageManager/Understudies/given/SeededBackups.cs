@@ -24,7 +24,9 @@ public static class SeededBackups
     /// <returns>The manifest.</returns>
     public static BackupManifest Run(InMemoryObjectStorage storage, string production, string? eventStore, string? @namespace, DateTimeOffset takenAt, params BackupType[] types)
     {
-        var prefix = BackupLayout.RunPrefix(production, eventStore, @namespace, takenAt);
+        var prefix = eventStore is null && @namespace is null && types is [BackupType.Keys]
+            ? BackupLayout.ProductionKeysRunPrefix(production, takenAt)
+            : BackupLayout.RunPrefix(production, eventStore, @namespace, takenAt);
         var entries = new List<ManifestEntry>();
         foreach (var type in types)
         {

@@ -19,10 +19,20 @@ Whichever the mode, this page is about Chronicle's encryption keys. It does not 
 Set `keys` on an Understudy of a Production with a Vault, and a second CronJob backs the keys up. Without a Vault, the key backup takes nothing, and `KeyBackupsReady` is false with the reason `NoVault`.
 
 - It runs on its own schedule, daily at 02:00 by default.
-- For each event store and namespace, it reads the keys from the Vault, under `secret/<event store>/<namespace>` and `secret/k1/<event store>/<namespace>`, the layout older Chronicle versions wrote and the one Chronicle writes now.
+- For each event store and namespace it can discover, it reads both the older paths and the current `k1/` paths in Chronicle's `secret` KV v2 mount. It writes a namespace backup even if that namespace has no keys, as long as the run found keys somewhere in the mount.
+- It puts any remaining secrets in one backup for the Production. This includes Chronicle's internal secrets, the layout marker, and secrets for event stores the backup client cannot discover. Chronicle uses this entire mount. A run fails if it cannot read the full mount or finds no keys. Chronicle's layout marker and migration lock are backed up, but neither counts as a key. If no keys are found, the run does not write empty namespace backups or prune previous backups. Namespace backups already written are kept.
+- It only reads the latest version of a secret. Deleted secrets are not included in new backups.
 - It encrypts the result as CMS to the customer's public certificate, and stores only the encrypted file, `Keys.cms`, with a [manifest](./backup-catalog.md) of type `Keys`. The plain text is not stored.
-- The Vault token is read from `keys.vaultTokenSecret`, under the key `token` unless the Secret reference names another. For the relevant paths in the `secret` KV v2 mount, it needs `list` under `secret/metadata/` and `read` under `secret/data/`.
+- The Vault token is read from `keys.vaultTokenSecret`, under the key `token` unless the Secret reference names another. It needs `list` on the mount root (`secret/metadata/`) and on all paths beneath it (`secret/metadata/*`), plus `read` on `secret/data/*`. A token limited to known event stores or namespaces is not enough.
 - For an HTTPS Vault with a private CA, [give the backup jobs the Vault CA bundle](./understudy.md#trust-a-private-ca-for-vault).
+
+### Update an existing Vault policy
+
+For an existing managed Vault set up with the older policy, the bootstrap does not rewrite the policy once the Chronicle token Secret exists. An authorized Vault administrator can use `vault policy read chronicle` to read the current policy into a local HCL file, add the `list` and `read` grants above while preserving the existing capabilities, and apply it in place with `vault policy write chronicle <policy-file>`. Tokens that already use the `chronicle` policy pick up the updated rules; do not delete the token Secret. If `keys.vaultTokenSecret` holds a separate token, update the policy for that token too.
+
+For an external Vault, grant these same permissions to the backup token before enabling or upgrading key backups.
+
+If Vault returns HTTP 401 or 403 during a key backup, the job log reports that Vault refused the backup token. On clusters that apply the Job's pod failure policy, the Understudy sets `BackupsHealthy` to `False` with reason `VaultAccessDenied`, and the `BackupFailed` event gives the same guidance. Check that the token is valid and has not expired, and that its policy allows `list` on `secret/metadata/` and `secret/metadata/*`, and `read` on `secret/data/*`. Update the policy as described above. If the cluster ignores the Job's pod failure policy, the status and event report a generic failure; check the job log for details. Vault snapshots use a different permission.
 
 ### The certificate
 
@@ -32,7 +42,7 @@ With `keys.certificateFromOperator: true`, you do not bring a certificate. The p
 
 ## Why the keys bucket expires its objects
 
-The keys bucket is separate from the data bucket, and has its own credentials. `keys.maxAgeDays` defaults to 35 and is capped by the Production's `backupMaxAgeDays`. The effective age is measured from the backup, not from the date a key was erased. The bucket lifecycle rule expires objects by age, and the pruner applies the age limit after each key backup. Lifecycle processing can lag. An erased key can remain in an earlier backup until that backup is deleted.
+The keys bucket is separate from the data bucket, and has its own credentials. `keys.maxAgeDays` defaults to 35 and is capped by the Production's `backupMaxAgeDays`. The effective age is measured from the backup, not from the date a key was erased. The bucket lifecycle rule expires objects by age. The pruner also applies the age limit, but it starts only after every key backup in the run succeeds. When a key backup fails, previous backups are not pruned and orphaned objects are not removed, but the bucket still expires them. If backups keep failing for longer than the effective `maxAgeDays`, no complete key backup may be left. Act on `BackupsHealthy = False` before that happens. Lifecycle processing can lag. An erased key can remain in an earlier backup until that backup is deleted.
 
 The job refuses a bucket that cannot prove it supports expiry before it backs up any keys:
 

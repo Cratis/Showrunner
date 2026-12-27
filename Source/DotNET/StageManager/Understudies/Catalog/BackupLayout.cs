@@ -8,6 +8,7 @@ namespace Cratis.Showrunner.StageManager.Understudies.Catalog;
 /// <summary>
 /// Where the files of a backup run live: <c>{production}/{eventStore}/{namespace}/{takenAt}/</c>. A run that belongs to an event store has <c>_</c> for the namespace,
 /// and a run that belongs to the Production has <c>_</c> for both. <c>takenAt</c> is UTC as <c>yyyyMMddTHHmmssZ</c>, so keys sort by time.
+/// A Production-wide key backup adds <c>-keys</c> to the timestamp so it does not collide with a Vault snapshot.
 /// </summary>
 public static class BackupLayout
 {
@@ -60,4 +61,13 @@ public static class BackupLayout
         var segments = key.Split('/');
         return segments.Length >= 5 ? string.Join('/', segments.Take(4)) + "/" : null;
     }
+
+    /// <summary>
+    /// Gets the prefix of a Production-wide key backup, distinct from a Vault snapshot in the same second.
+    /// </summary>
+    /// <param name="production">The Production.</param>
+    /// <param name="takenAt">When the run started.</param>
+    /// <returns>The prefix, ending in a slash.</returns>
+    internal static string ProductionKeysRunPrefix(string production, DateTimeOffset takenAt) =>
+        $"{RunPrefix(production, null, null, takenAt).TrimEnd('/')}-keys/";
 }

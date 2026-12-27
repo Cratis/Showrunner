@@ -188,6 +188,7 @@ The product also publishes what roles it declares, from the same outbox and unde
 | --- | --- | --- |
 | `RoleDeclared`, `RoleChanged` | `Name: RoleName`; `Description`; `Carries: RoleName[]`; `OperatorOnly` | `Name` |
 | `RoleNoLongerDeclared` | `Name: RoleName` | `Name` |
+| `SystemOwnerRolesChanged` | `Roles: RoleName[]`, the whole set of system owner roles, reported whenever it differs from the last one | The product and environment |
 | `OperationRolesDeclared`, `OperationRolesChanged` | `Kind` (`Command` or `Query`); `Name`; `Roles: RoleName[]`; `Policies: string[]`; `Scopes: string[]`; `AllowsAnonymous` | `Kind` and `Name` |
 | `OperationRolesNoLongerDeclared` | `Kind`; `Name` | `Kind` and `Name` |
 

@@ -19,6 +19,7 @@ public static class ReportedRoles
         typeof(RoleDeclared),
         typeof(RoleChanged),
         typeof(RoleNoLongerDeclared),
+        typeof(SystemOwnerRolesChanged),
         typeof(OperationRolesDeclared),
         typeof(OperationRolesChanged),
         typeof(OperationRolesNoLongerDeclared)
@@ -35,6 +36,7 @@ public static class ReportedRoles
     {
         var roles = new Dictionary<string, DeclaredRole>(StringComparer.Ordinal);
         var operations = new Dictionary<(string Kind, string Name), DeclaredOperation>();
+        var owners = new HashSet<string>(StringComparer.Ordinal);
         foreach (var fact in facts)
         {
             switch (fact)
@@ -48,6 +50,9 @@ public static class ReportedRoles
                 case RoleNoLongerDeclared gone when gone.Environment == environment:
                     roles.Remove(gone.Name.Value);
                     break;
+                case SystemOwnerRolesChanged changed when changed.Environment == environment:
+                    owners = [.. changed.Roles.Select(role => role.Value)];
+                    break;
                 case OperationRolesDeclared declared when declared.Environment == environment:
                     operations[(declared.Kind, declared.Name)] = new(declared.Kind, declared.Name, declared.Roles, declared.Policies, declared.Scopes, declared.AllowsAnonymous);
                     break;
@@ -60,6 +65,6 @@ public static class ReportedRoles
             }
         }
 
-        return new([.. roles.Values], [.. operations.Values]);
+        return new([.. roles.Values.Select(role => role with { SystemOwner = owners.Contains(role.Name.Value) })], [.. operations.Values]);
     }
 }

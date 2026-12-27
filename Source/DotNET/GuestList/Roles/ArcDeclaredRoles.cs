@@ -35,7 +35,8 @@ public class ArcDeclaredRoles(IServiceProvider services) : IDeclaredRoles
                     Text(role, "Name"),
                     Text(role, "Description"),
                     Texts(role, "Carries").Select(name => new RoleName(name)),
-                    Flag(role, "OperatorOnly"))),
+                    Flag(role, "OperatorOnly"),
+                    Flag(role, "SystemOwner"))),
                 Items(current, "Operations").Select(operation => new DeclaredOperation(
                     Text(operation, "Kind"),
                     Text(operation, "Name"),

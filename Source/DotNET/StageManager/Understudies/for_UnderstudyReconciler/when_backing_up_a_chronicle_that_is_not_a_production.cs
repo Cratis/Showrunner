@@ -42,6 +42,7 @@ public class when_backing_up_a_chronicle_that_is_not_a_production : an_understud
 
     [Fact] void should_not_be_blocked_for_want_of_a_production() => _phase.ShouldNotEqual(UnderstudyPhase.Blocked);
     [Fact] void should_schedule_the_database_backups() => BackupCronJob.ShouldNotBeNull();
+    [Fact] void should_not_name_secrets_stage_manager_did_not_create() => _understudy.Status.Conditions.Any(condition => condition.Type == "ProductionSecretsIncluded").ShouldBeFalse();
     [Fact] void should_read_the_chronicle_from_the_secret_it_names() => Container.Env.Single(variable => variable.Name == UnderstudyJobEnvironment.ChronicleConnection).ValueFrom.SecretKeyRef.Name.ShouldEqual("chronicle-connection");
     [Fact] void should_read_the_database_from_the_secret_it_names() => Container.Env.Single(variable => variable.Name == UnderstudyJobEnvironment.MongoDBConnection).ValueFrom.SecretKeyRef.Name.ShouldEqual("mongo-connection");
     [Fact] void should_file_the_backups_under_its_name() => Configuration.Production.ShouldEqual("studio");

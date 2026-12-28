@@ -8,6 +8,11 @@ namespace Cratis.Showrunner.StageManager.Performances;
 /// </summary>
 public static partial class SpecValidator
 {
+    /// <summary>
+    /// The problem of a Performance that runs a Cratis Identity and onboarding, and does not say which personas an invitation may grant.
+    /// </summary>
+    public const string PersonasMissing = "onboarding.personas is required with identity.enabled: name the personas an invitation may grant.";
+
     [System.Text.RegularExpressions.GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9 _-]*$", System.Text.RegularExpressions.RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial System.Text.RegularExpressions.Regex ProviderIdentity { get; }
 
@@ -221,6 +226,11 @@ public static partial class SpecValidator
         if (identity is not null && spec.Application.EventStores.Contains(identity, StringComparer.Ordinal))
         {
             problems.Add("onboarding.eventStore must differ from the application's event stores: Ante keeps its own store.");
+        }
+
+        if (spec.Identity.Enabled && spec.Onboarding.Personas.All(string.IsNullOrWhiteSpace))
+        {
+            problems.Add(PersonasMissing);
         }
     }
 

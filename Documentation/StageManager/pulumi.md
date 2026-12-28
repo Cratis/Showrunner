@@ -436,7 +436,7 @@ Declare one gateway for each console, each with its own host and its own GitHub 
 
 ### A Cratis Identity
 
-Declare `Identity` with the id of the product to run the application's own [Cratis Identity](./performance.md#run-a-cratis-identity). It needs `AuthProxy` and an event store of the application; the operator derives the rest.
+Declare `Identity` with the id of the product to run the application's own [Cratis Identity](./performance.md#run-a-cratis-identity). It needs `AuthProxy` and an event store of the application, and `Personas` when it has `Onboarding`; the operator derives the rest.
 
 ```csharp
 _ = new Performance("crm", new PerformanceArgs

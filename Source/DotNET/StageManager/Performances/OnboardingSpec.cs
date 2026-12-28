@@ -59,7 +59,7 @@ public class OnboardingSpec
     /// <summary>
     /// Gets or sets the personas an invitation may grant.
     /// </summary>
-    [Description("The personas an invitation may grant. Empty accepts any.")]
+    [Description("The personas an invitation may grant. Required with identity.enabled.")]
     public IList<string> Personas { get; set; } = [];
 
     /// <summary>

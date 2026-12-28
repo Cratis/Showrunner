@@ -32,6 +32,15 @@ Run one replica of the operator. The chart refuses a `replicaCount` above 1. Set
 
 The reason is that the operator does not elect a leader: it starts KubeOps with its default settings, and the leader election type of those settings is `None`. Every replica would act on the same resources, and none would be a standby. The chart still grants the operator rights on Leases in its own namespace, which it does not use.
 
+For the same reason an upgrade stops the old pod before it starts the new one (`strategy: Recreate`). Control rooms are disconnected and nothing is reconciled in between.
+
+A chart version without `Recreate` leaves rolling update settings on the Deployment. `helm upgrade` removes them, but server-side apply, which some GitOps tools use, is refused by Kubernetes. Run this once before you upgrade that way, with the name of your Deployment:
+
+```shell
+kubectl -n stage-manager patch deployment stage-manager-showrunner-operator --type merge \
+  -p '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}'
+```
+
 ## The watchdog
 
 The watchdog is configuration of the operator, not a resource. With `watchdog.enabled` the operator schedules a CronJob in its own namespace that checks the cluster and leaves a report, and publishes what changed as facts. See [Watch a cluster with the operator's watchdog](./watchdog.md).

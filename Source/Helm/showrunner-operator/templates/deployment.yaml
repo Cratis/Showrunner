@@ -9,6 +9,9 @@ metadata:
     {{- include "showrunner-operator.labels" . | nindent 4 }}
 spec:
   replicas: {{ include "showrunner-operator.replicaCount" . }}
+  # The operator does not elect a leader, so an upgrade stops the old pod before it starts the new one.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       {{- include "showrunner-operator.selectorLabels" . | nindent 6 }}

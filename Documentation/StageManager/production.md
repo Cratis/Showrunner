@@ -44,7 +44,7 @@ Use a production tag of the `cratis/chronicle` image for `version`. A tag ending
 
 ## What Stage Manager creates
 
-Every resource is named after the Production and owned by it, so deleting the Production removes them. The volumes of a managed database or graph are kept.
+Every resource is named after the Production and owned by it, so deleting the Production removes them. The volumes of a managed database, graph or Vault are kept, and so are the Secrets `<name>-vault-keys` and `<name>-vault-chronicle` of a managed Vault.
 
 | Resource | Name | What it is |
 | --- | --- | --- |
@@ -184,6 +184,12 @@ A Production that ran with `mode: None`, or a restore of one, holds its keys in 
 `storageSize` (default `1Gi`), `storageClassName` and `image` (pinned by default) are settings too. KV v2 is mounted at `secret/`.
 
 A helper container next to every node initializes Vault once (the first node), keeps the unseal or recovery key and the root token in the Secret `<name>-vault-keys`, keeps the node unsealed, and writes the token Chronicle uses to `<name>-vault-chronicle` as its last step. The helper runs as a ServiceAccount of its own whose Role only reads and creates Secrets. Protect `<name>-vault-keys` like the Vault itself: whoever can read it can read every key.
+
+The helper initializes Vault only when Vault answers that it is not initialized, neither `<name>-vault-keys` nor `<name>-vault-chronicle` exists, and the API server accepts creating the keys Secret. When it cannot tell, it waits. If Vault has returned its key but the Secret cannot be stored, the helper keeps the key in memory and retries. Do not delete that pod until the Secret exists, because the key is nowhere else; the helper's log says why it is failing.
+
+An existing Secret therefore stops a new, empty Vault from being initialized, for instance when the Vault volumes were removed and the Secrets were not. While every node answers that it is not initialized, `VaultReady` is false with the reason `SecretsFromEarlierVault` and names the Secrets in the way. If Stage Manager cannot reach the nodes, the reason stays `NotReady` and the helper's log says why. To continue, restore the volumes of the earlier Vault. If its data is not needed, keep a copy of each Secret named and remove it. A Vault whose volumes and Secrets are both kept unseals as before, also when the Production is created again. A single node of three that lost its volume waits for its peers and joins them again.
+
+Upgrading Stage Manager can change the helper's script, which restarts the Vault nodes; a Vault with a single node is unavailable while it restarts. With `KubernetesSecret` unsealing, a restarted node comes back only if `<name>-vault-keys` holds the right key, so check that the Secret exists before you upgrade.
 
 `vault.managed.unseal.mode` chooses how Vault is unsealed whenever it starts:
 

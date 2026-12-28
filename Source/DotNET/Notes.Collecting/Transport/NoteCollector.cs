@@ -331,9 +331,9 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
     static async Task<bool> BelongsTo(IEventStore tenant, EventSourceId noteId, PublicationId publicationId) =>
         await Opener(tenant, noteId) is { } opener && SentBy(opener).Application?.PublicationId == publicationId;
 
-    // A note that does not name its application is known only by the store it was recorded from.
     static bool IsFrom(object opener, PublicationId publicationId, NotesPublication publication)
     {
+        // A note that does not name its application is known only by the store it was recorded from.
         var (appStore, application) = SentBy(opener);
         return application is null ? appStore == publication.AppStore : application.PublicationId == publicationId;
     }

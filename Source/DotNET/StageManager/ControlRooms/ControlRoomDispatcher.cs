@@ -209,6 +209,7 @@ public class ControlRoomDispatcher(
         // What runs under a grant can be stopped by revoking it, so it runs on a token that the registry holds.
         using var running = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var key = resource is null ? null : ControlRoomGrantRegistry.KeyOf(resource.Metadata.NamespaceProperty, resource.Metadata.Name);
+
         // A holder's revoke must be able to finish revoking its own grant.
         using var registration = key is null || request.Operation == ControlRoomOperations.RevokeGrant
             ? null

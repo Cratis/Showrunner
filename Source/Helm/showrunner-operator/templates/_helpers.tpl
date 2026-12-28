@@ -48,5 +48,9 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 
 {{/* Whether control rooms are on: "true" or "false". The operator's setting and the rights it needs both read this, so they cannot disagree. */}}
 {{- define "showrunner-operator.controlRoomsEnabled" -}}
-{{- eq (((.Values.controlRooms).enabled) | toString | trim | lower) "true" -}}
+{{- $enabled := (.Values.controlRooms).enabled | default false | toString | trim | lower | default "false" -}}
+{{- if not (has $enabled (list "true" "false")) -}}
+{{- fail (printf "controlRooms.enabled is %q; it has to be true or false" $enabled) -}}
+{{- end -}}
+{{- $enabled -}}
 {{- end -}}

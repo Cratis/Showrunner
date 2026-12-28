@@ -56,7 +56,6 @@ grep -A2 -E '^[[:space:]]*resources: \["jobs"\]$' <<<"$role" | grep -E '^[[:spac
 
 # What only a control room uses is granted while control rooms are on, and not otherwise. Rights are compared one by one (namespace, API group,
 # resource, verb), so a right that is granted by a rule of its own, or together with others, is found all the same.
-control_room_namespaces="apps studio-apps"
 control_room_rights='core pods get list delete
 core pods/log get
 core pods/exec create
@@ -69,24 +68,32 @@ showrunner.cratis.io controlroomgrants/status get update patch
 showrunner.cratis.io controlroomgrants/finalizers update'
 
 render_role() {
-  helm template stage-manager "$chart" --namespace stage-manager --set 'managedNamespaces={apps,studio-apps}' --show-only "$role_template" "$@"
+  helm template stage-manager "$chart" --namespace stage-manager --show-only "$role_template" "$@"
 }
 
-# Reads rendered Roles and prints one line per right, sorted. A rule it cannot read, or one with a wildcard, is an error and not skipped.
+# Reads rendered Roles and prints one line per right, sorted. It reads only the form the chart uses: three lines to a rule, each with its values in one
+# pair of brackets. Anything else under rules, or a wildcard, is an error and not skipped.
 rights_of() {
   awk '
-    function values(line) { sub(/^[^[]*\[/, "", line); sub(/\][[:space:]]*$/, "", line); gsub(/[" ]/, "", line); return line == "" ? "core" : line }
-    /^kind:/ { role = ($2 == "Role") }
-    /^  namespace:/ { namespace = $2 }
-    role && /^[[:space:]-]*(apiGroups|resources|verbs):/ {
-      if ($0 !~ /\[.*\][[:space:]]*$/ || $0 ~ /\*/) { print "a rule cannot be checked: " $0 > "/dev/stderr"; exit 1 }
-    }
-    role && /apiGroups:/ { groups = values($0) }
-    role && /resources:/ { resources = values($0) }
-    role && /verbs:/ {
+    function values(line) { sub(/^[^[]*\[/, "", line); sub(/\][[:space:]]*$/, "", line); gsub(/""/, "core", line); gsub(/[" ]/, "", line); return line }
+    function refuse(why) { print "a rule cannot be checked (" why "): " $0 > "/dev/stderr"; refused = 1; exit 1 }
+    /^---/ { if (expected == 2 || expected == 3) refuse("the rule before it is not complete"); kind = ""; namespace = ""; rules = 0; expected = 0; next }
+    /^[[:space:]]*(#|$)/ { next }
+    /^kind: / { kind = $2; if (kind != "Role" && kind != "RoleBinding") refuse("not a Role or a RoleBinding") }
+    /^  namespace: / && !rules { namespace = $2 }
+    /^rules:[[:space:]]*$/ { if (kind != "Role" || namespace == "") refuse("rules before kind and namespace"); rules = 1; expected = 1; next }
+    /^[^[:space:]-]/ && kind == "Role" && $0 !~ /^(apiVersion|kind|metadata):/ { refuse("not a field of the Roles of the chart") }
+    !rules { next }
+    $0 !~ /\[("[^"*]*")(, *"[^"*]*")*\][[:space:]]*$/ { refuse("not a list of values in one pair of brackets") }
+    expected == 1 && /^  - apiGroups: \[/ { groups = values($0); expected = 2; next }
+    expected == 2 && /^    resources: \[/ { resources = values($0); expected = 3; next }
+    expected == 3 && /^    verbs: \[/ {
       g = split(groups, group, ","); r = split(resources, resource, ","); v = split(values($0), verb, ",")
       for (i = 1; i <= g; i++) for (j = 1; j <= r; j++) for (k = 1; k <= v; k++) print namespace, group[i], resource[j], verb[k]
-    }' | sort -u
+      expected = 1; next
+    }
+    { refuse("not apiGroups, resources and verbs in that order") }
+    END { if (!refused && (expected == 2 || expected == 3)) { print "a rule cannot be checked: the last one is not complete" > "/dev/stderr"; exit 1 } }' | sort -u
 }
 
 expected_control_room_rights() {
@@ -98,7 +105,7 @@ expected_control_room_rights() {
   done | sort -u
 }
 
-# Says what is wrong with a Role rendered with control rooms off ($1) and one with control rooms on ($2). Says nothing when both are right.
+# Says what is wrong with Roles rendered with control rooms off ($1) and on ($2) for the namespaces in control_room_namespaces. Says nothing when they are right.
 control_room_problems() {
   local off on expected namespace
   off="$(rights_of <<<"$1")" || { echo "the Role with control rooms off cannot be read"; return; }
@@ -114,40 +121,63 @@ control_room_problems() {
   done
 }
 
-role_off="$(render_role)"
-role_on="$(render_role --set controlRooms.enabled=true)"
+default_off="$(render_role)"
+default_on="$(render_role --set controlRooms.enabled=true)"
+role_off="$(render_role --set 'managedNamespaces={apps,studio-apps}')"
+role_on="$(render_role --set 'managedNamespaces={apps,studio-apps}' --set controlRooms.enabled=true)"
 
 # Plants faults in the rendered Roles; every one has to be found.
 if [[ "${1:-}" == "--self-test" ]]; then
-  # Adds a rule to every Role ($1: rendered Roles, $2: API group, $3: resource, $4: verb).
-  plant() { awk -v rule="  - apiGroups: [\"$2\"]\n    resources: [\"$3\"]\n    verbs: [\"$4\"]" '{ print } /^rules:/ { print rule }' <<<"$1"; }
+  # Adds a rule to every Role ($1: rendered Roles, $2: API groups as they stand between the brackets, $3: resource, $4: verb).
+  plant() {
+    local line
+    while IFS= read -r line; do
+      printf '%s\n' "$line"
+      if [[ "$line" == "rules:" ]]; then printf '  - apiGroups: [%s]\n    resources: ["%s"]\n    verbs: ["%s"]\n' "$2" "$3" "$4"; fi
+    done <<<"$1"
+  }
+  control_room_namespaces="apps studio-apps"
   expect() {
     local problems
     problems="$(control_room_problems "$2" "$3")"
     grep -qF -- "$1" <<<"$problems" || fail "self-test: a planted fault was not found: $1 (got: $problems)"
   }
-  expect "granted while control rooms are off: apps core pods delete" "$(plant "$role_off" "" pods delete)" "$role_on"
+  expect "granted while control rooms are off: apps core pods delete" "$(plant "$role_off" '""' pods delete)" "$role_on"
   expect "granted while control rooms are off: apps core pods/exec create" "$role_on" "$role_on"
   expect "not granted while control rooms are on: studio-apps core pods/exec create" "$role_off" "$role_off"
-  expect "not a known control room right: apps core nodes get" "$role_off" "$(plant "$role_on" "" nodes get)"
-  expect "taken away by turning control rooms on: apps core nodes get" "$(plant "$role_off" "" nodes get)" "$role_on"
+  expect "not a known control room right: apps core nodes get" "$role_off" "$(plant "$role_on" '""' nodes get)"
+  expect "taken away by turning control rooms on: apps core nodes get" "$(plant "$role_off" '""' nodes get)" "$role_on"
   expect "not granted while control rooms are off: apps apps deployments list" "$(sed '/resources: \["deployments"\]/{n;s/"list"/"get"/;}' <<<"$role_off")" "$role_on"
-  expect "the Role with control rooms off cannot be read" "$(plant "$role_off" "" pods '*')" "$role_on"
+  expect "the Role with control rooms off cannot be read" "$(plant "$role_off" '""' pods '*')" "$role_on"
+  expect "granted while control rooms are off: apps core pods delete" "$(plant "$role_off" '"", "apps"' pods delete)" "$role_on"
+  quoted_keys="$(plant "$role_off" '""' pods delete)"
+  expect "the Role with control rooms off cannot be read" "${quoted_keys//verbs:/\"verbs\":}" "$role_on"
+  control_room_namespaces="stage-manager"
+  expect "granted while control rooms are off: stage-manager core pods delete" "$(plant "$default_off" '""' pods delete)" "$default_on"
   echo "Every planted fault in the control room rights was found."
   exit 0
 fi
 
+control_room_namespaces="stage-manager"
+problems="$(control_room_problems "$default_off" "$default_on")"
+test -z "$problems" || fail "the control room rights in the release namespace are wrong: $problems"
+control_room_namespaces="apps studio-apps"
 problems="$(control_room_problems "$role_off" "$role_on")"
 test -z "$problems" || fail "the control room rights are wrong: $problems"
 
 # The operator reads the setting with surrounding spaces and in any case, so the chart has to, and what it tells the operator has to match the rights.
 for value in true True ' true ' false False ' false ' ''; do
-  setting="$(helm template stage-manager "$chart" --namespace stage-manager --set-string "controlRooms.enabled=$value" --show-only templates/deployment.yaml \
-    | awk '/name: ControlRooms__Enabled/ { getline; print $2 }')"
-  case "$value" in *[Tt]rue*) expected_setting='"true"'; expected_role="$role_on" ;; *) expected_setting='"false"'; expected_role="$role_off" ;; esac
+  deployment="$(helm template stage-manager "$chart" --namespace stage-manager --set-string "controlRooms.enabled=$value" --show-only templates/deployment.yaml)"
+  setting="$(awk '/name: ControlRooms__Enabled/ { getline; print $2 }' <<<"$deployment")"
+  role="$(render_role --set-string "controlRooms.enabled=$value")"
+  case "$value" in *[Tt]rue*) expected_setting='"true"'; expected_role="$default_on" ;; *) expected_setting='"false"'; expected_role="$default_off" ;; esac
   test "$setting" = "$expected_setting" || fail "controlRooms.enabled \"$value\" tells the operator $setting instead of $expected_setting"
-  test "$(render_role --set-string "controlRooms.enabled=$value")" = "$expected_role" || fail "controlRooms.enabled \"$value\" does not grant the rights that go with $expected_setting"
+  test "$role" = "$expected_role" || fail "controlRooms.enabled \"$value\" does not grant the rights that go with $expected_setting"
 done
+if refusal="$(render_role --set-string controlRooms.enabled=tru 2>&1)"; then
+  fail "controlRooms.enabled \"tru\" is accepted"
+fi
+grep -qF 'it has to be true or false' <<<"$refusal" || fail "controlRooms.enabled \"tru\" is refused without saying why (got: $refusal)"
 
 # The RoleBinding names the operator's service account in the release namespace.
 binding="$(helm template stage-manager "$chart" --namespace stage-manager --show-only "$role_template" --set 'managedNamespaces={apps}')"

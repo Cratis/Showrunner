@@ -283,12 +283,8 @@ public class ProductionReconciler(
                 var readiness = await cluster.GetStatefulSetReadinessAsync(names.Namespace, names.Vault, cancellationToken);
                 var nodesReady = readiness?.IsReady ?? false;
                 var tokenWritten = nodesReady && await cluster.GetSecretValueAsync(names.Namespace, names.VaultChronicleToken, ManagedVault.TokenKey, cancellationToken) is not null;
-                var (reason, message) = VaultState(names, nodes, readiness?.Ready ?? 0, nodesReady, tokenWritten);
-                if (!nodesReady && await SecretsBlockingInitializationAsync(names, nodes, cancellationToken) is { Length: > 0 } blocking)
-                {
-                    (reason, message) = ("SecretsFromEarlierVault", BlockedByEarlierVault(names, blocking));
-                }
-
+                var state = VaultState(names, nodes, readiness?.Ready ?? 0, nodesReady, tokenWritten);
+                var (reason, message) = nodesReady ? state : await CheckForEarlierVaultAsync(state, names, nodes, cancellationToken);
                 status.Set(ProductionConditions.VaultReady, tokenWritten, reason, message);
                 return tokenWritten;
 
@@ -300,6 +296,11 @@ public class ProductionReconciler(
                 return true;
         }
     }
+
+    async Task<(string Reason, string Message)> CheckForEarlierVaultAsync((string Reason, string Message) state, ProductionNames names, int nodes, CancellationToken cancellationToken) =>
+        await SecretsBlockingInitializationAsync(names, nodes, cancellationToken) is { Length: > 0 } blocking
+            ? ("SecretsFromEarlierVault", BlockedByEarlierVault(names, blocking))
+            : state;
 
     // The Secrets the helper will not initialize over, when every node also says it is not initialized. A node that does not answer proves nothing.
     async Task<string[]> SecretsBlockingInitializationAsync(ProductionNames names, int nodes, CancellationToken cancellationToken)
@@ -322,7 +323,7 @@ public class ProductionReconciler(
         var answers = await Task.WhenAll(Enumerable.Range(0, nodes).Select(node => cluster.GetVaultInitializedAsync(
             new Uri($"http://{names.Vault}-{node}.{names.VaultNodes}.{names.Namespace}.svc.cluster.local:{ManagedVault.Port}"),
             cancellationToken)));
-        return Array.TrueForAll(answers, answer => answer == false) ? [.. secrets] : [];
+        return Array.TrueForAll(answers, answer => answer is false) ? [.. secrets] : [];
     }
 
     async Task<bool> ApplyGraphAsync(Production production, ProductionNames names, ProductionStatusBuilder status, CancellationToken cancellationToken)

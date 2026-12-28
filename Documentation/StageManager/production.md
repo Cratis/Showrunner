@@ -356,6 +356,8 @@ On Chronicle 16.34.0 and later, `<name>-chronicle-encryption` holds the certific
 
 Back up the encryption Secret with the data and restrict access to it. Deleting the Production does not delete it. Without the certificates and passwords in it, data they protect is permanently unreadable.
 
+If you create a deleted Production again, cert-manager can still have `<name>-chronicle-tls` while its password is gone. `CertificatesReady` then reports `KeystorePasswordMissing`. If `EncryptionCertificateReady` is true with the reason `Available`, remove `<name>-chronicle-tls` to have a new TLS certificate issued. Keep `<name>-chronicle-encryption`.
+
 ### Before upgrading an existing Production
 
 1. Check Chronicle's startup log for `Encryption-certificate ring loaded with N certificate(s), active key id <thumbprint>`. If the log is not available, use `activeKeyId` from `GET /diagnostics/encryption-certificates`.

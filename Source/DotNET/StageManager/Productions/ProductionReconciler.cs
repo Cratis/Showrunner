@@ -99,7 +99,7 @@ public class ProductionReconciler(
         production.Status.ChronicleAddress = ChronicleConnectionSecret.AddressOf(names);
 
         var (canStart, previousEncryptionCertificates) = await _encryptionCertificate.EnsureAsync(production, status, cancellationToken);
-        var certificateAuthority = canStart ? await ApplyCertificatesAsync(production, names, status, cancellationToken) : null;
+        var certificateAuthority = canStart ? await ApplyCertificatesAsync(production, names, previousEncryptionCertificates is not null, status, cancellationToken) : null;
         var credentials = await EnsureCredentialsAsync(production, names, cancellationToken);
         var operatorSecret = await EnsureOperatorClientAsync(production, names, cancellationToken);
         var databaseReady = await ApplyDatabaseAsync(production, names, status, cancellationToken);
@@ -147,9 +147,9 @@ public class ProductionReconciler(
         return chronicleReady;
     }
 
-    async Task<string?> ApplyCertificatesAsync(Production production, ProductionNames names, ProductionStatusBuilder status, CancellationToken cancellationToken)
+    async Task<string?> ApplyCertificatesAsync(Production production, ProductionNames names, bool encryptionIsSeparate, ProductionStatusBuilder status, CancellationToken cancellationToken)
     {
-        if (!await EnsureTlsPasswordAsync(production, names, status, cancellationToken))
+        if (!await EnsureTlsPasswordAsync(production, names, encryptionIsSeparate, status, cancellationToken))
         {
             return null;
         }
@@ -190,7 +190,7 @@ public class ProductionReconciler(
                tls.GetValueOrDefault(ProductionCertificates.CertificateAuthorityKey) is { } ca ? Encoding.UTF8.GetString(ca) : null;
     }
 
-    async Task<bool> EnsureTlsPasswordAsync(Production production, ProductionNames names, ProductionStatusBuilder status, CancellationToken cancellationToken)
+    async Task<bool> EnsureTlsPasswordAsync(Production production, ProductionNames names, bool encryptionIsSeparate, ProductionStatusBuilder status, CancellationToken cancellationToken)
     {
         if (await ChronicleEncryptionCertificate.ReadTlsPasswordAsync(cluster, names, cancellationToken) is not null)
         {
@@ -207,7 +207,11 @@ public class ProductionReconciler(
             }
         }
 
-        status.Set(ProductionConditions.CertificatesReady, false, "KeystorePasswordMissing", $"The Secret '{names.KeystorePassword}' has no keystore password. Restore it before retrying.");
+        // Deleting a Production removes the password, while cert-manager keeps the TLS Secret.
+        var remedy = encryptionIsSeparate
+            ? $"Restore it, or remove the Secret '{names.ChronicleTls}' to have a new TLS certificate issued. Stored data is protected by '{names.ChronicleEncryption}', which must be kept."
+            : "Restore it before retrying.";
+        status.Set(ProductionConditions.CertificatesReady, false, "KeystorePasswordMissing", $"The Secret '{names.KeystorePassword}' has no keystore password. {remedy}");
         return false;
     }
 

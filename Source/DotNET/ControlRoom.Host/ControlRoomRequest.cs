@@ -16,4 +16,19 @@ public record ControlRoomRequest(string Subject, string Operation, string Target
     /// Gets how long the environment may take to answer before the control plane gives up.
     /// </summary>
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Gets the id of the stored grant the request runs under, or empty for a request that stands alone.
+    /// </summary>
+    public string GrantId { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Gets the agent or harness that makes the request. <see cref="Subject"/> is the person it is made for.
+    /// </summary>
+    public string Actor { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Gets the id of the session the request belongs to.
+    /// </summary>
+    public string Session { get; init; } = string.Empty;
 }

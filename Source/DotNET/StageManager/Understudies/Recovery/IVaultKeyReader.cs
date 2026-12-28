@@ -17,6 +17,14 @@ public interface IVaultKeyReader
     Task<IReadOnlyList<VaultSecret>> ReadTreeAsync(string path, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reads the mount, skipping the contents of the specified directories.
+    /// </summary>
+    /// <param name="excludedDirectories">The complete directory paths, relative to the mount.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The remaining secrets.</returns>
+    Task<IReadOnlyList<VaultSecret>> ReadMountExceptAsync(IReadOnlySet<string> excludedDirectories, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Takes a Raft snapshot of the whole Vault.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>

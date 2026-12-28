@@ -162,7 +162,9 @@ jobs:
         run: helm template stage-manager Source/Helm/showrunner-operator --namespace stage-manager > /dev/null
 
       - name: Check what the chart grants
-        run: ./scripts/stage-manager-chart-checks.sh
+        run: |
+          ./scripts/stage-manager-chart-checks.sh --self-test
+          ./scripts/stage-manager-chart-checks.sh
 
       - name: Publish the operator
         run: dotnet publish Source/DotNET/StageManager/StageManager.csproj -c Release --no-build -p:CratisProxiesSkip=true -o Source/DotNET/StageManager/out

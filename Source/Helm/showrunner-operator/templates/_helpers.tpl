@@ -45,3 +45,12 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- default "default" .Values.serviceAccount.name -}}
 {{- end -}}
 {{- end -}}
+
+{{/* Whether control rooms are on: "true" or "false". The operator's setting and the rights it needs both read this, so they cannot disagree. */}}
+{{- define "showrunner-operator.controlRoomsEnabled" -}}
+{{- $enabled := (.Values.controlRooms).enabled | default false | toString | trim | lower | default "false" -}}
+{{- if not (has $enabled (list "true" "false")) -}}
+{{- fail (printf "controlRooms.enabled is %q; it has to be true or false" $enabled) -}}
+{{- end -}}
+{{- $enabled -}}
+{{- end -}}

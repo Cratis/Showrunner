@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Net;
 using System.Net.Http.Headers;
 
 namespace Cratis.Showrunner.StageManager.Understudies.Keys;
@@ -40,12 +41,12 @@ public sealed class VaultHttpKeyReader : IVaultKeyReader, IDisposable
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<VaultSecret>> ReadTreeAsync(string path, CancellationToken cancellationToken)
-    {
-        var secrets = new List<VaultSecret>();
-        await ReadAsync(path.Trim('/'), secrets, cancellationToken);
-        return secrets;
-    }
+    public Task<IReadOnlyList<VaultSecret>> ReadTreeAsync(string path, CancellationToken cancellationToken) =>
+        ReadTreeAsync(path.Trim('/'), new HashSet<string>(StringComparer.Ordinal), cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<VaultSecret>> ReadMountExceptAsync(IReadOnlySet<string> excludedDirectories, CancellationToken cancellationToken) =>
+        ReadTreeAsync(string.Empty, excludedDirectories, cancellationToken);
 
     /// <inheritdoc/>
     public async Task<byte[]> TakeSnapshotAsync(CancellationToken cancellationToken)
@@ -91,6 +92,8 @@ public sealed class VaultHttpKeyReader : IVaultKeyReader, IDisposable
         return new(handler, disposeHandler: true);
     }
 
+    static string EscapePath(string path) => string.Join('/', path.Split('/').Select(Uri.EscapeDataString));
+
     async Task<HttpResponseMessage> GetAsync(string path, CancellationToken cancellationToken)
     {
         try
@@ -103,36 +106,63 @@ public sealed class VaultHttpKeyReader : IVaultKeyReader, IDisposable
         }
     }
 
-    async Task ReadAsync(string path, List<VaultSecret> secrets, CancellationToken cancellationToken)
+    async Task<IReadOnlyList<VaultSecret>> ReadTreeAsync(string path, IReadOnlySet<string> excludedDirectories, CancellationToken cancellationToken)
     {
-        using var listing = await GetAsync($"v1/{_mount}/metadata/{path}?list=true", cancellationToken);
-        if (listing.StatusCode == System.Net.HttpStatusCode.NotFound)
+        var secrets = new List<VaultSecret>();
+        await ReadAsync(path, excludedDirectories, secrets, cancellationToken);
+        return secrets;
+    }
+
+    async Task ReadAsync(string path, IReadOnlySet<string> excludedDirectories, List<VaultSecret> secrets, CancellationToken cancellationToken)
+    {
+        if (excludedDirectories.Contains(path))
+        {
+            return;
+        }
+
+        using var listing = await GetAsync($"v1/{EscapePath(_mount)}/metadata/{EscapePath(path)}?list=true", cancellationToken);
+        if (listing.StatusCode == HttpStatusCode.NotFound)
         {
             return;
         }
 
         listing.EnsureSuccessStatusCode();
         using var document = await JsonDocument.ParseAsync(await listing.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-        foreach (var key in document.RootElement.GetProperty("data").GetProperty("keys").EnumerateArray().Select(element => element.GetString()!))
+        var prefix = path.Length == 0 ? string.Empty : $"{path}/";
+        var keys = document.RootElement.GetProperty("data").GetProperty("keys").EnumerateArray().Select(element => element.GetString()!);
+        if (path.Length == 0)
+        {
+            // Sweep the current layout last, even if a migration has not created its directory at the time of the root listing.
+            const string currentDirectory = VaultKeyPaths.CurrentRoot + "/";
+            keys = keys.Where(key => !string.Equals(key, currentDirectory, StringComparison.Ordinal)).Append(currentDirectory);
+        }
+
+        foreach (var key in keys)
         {
             if (key.EndsWith('/'))
             {
-                await ReadAsync($"{path}/{key.TrimEnd('/')}", secrets, cancellationToken);
+                await ReadAsync(prefix + key.TrimEnd('/'), excludedDirectories, secrets, cancellationToken);
             }
             else
             {
-                secrets.Add(await ReadSecretAsync($"{path}/{key}", cancellationToken));
+                await ReadSecretAsync(prefix + key, secrets, cancellationToken);
             }
         }
     }
 
-    async Task<VaultSecret> ReadSecretAsync(string path, CancellationToken cancellationToken)
+    async Task ReadSecretAsync(string path, List<VaultSecret> secrets, CancellationToken cancellationToken)
     {
-        using var response = await GetAsync($"v1/{_mount}/data/{path}", cancellationToken);
+        using var response = await GetAsync($"v1/{EscapePath(_mount)}/data/{EscapePath(path)}", cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            // KV v2 lists metadata even when the latest version is deleted. Never try an older version.
+            return;
+        }
+
         response.EnsureSuccessStatusCode();
         using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
         var data = document.RootElement.GetProperty("data").GetProperty("data").EnumerateObject()
             .ToDictionary(property => property.Name, property => property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString()! : property.Value.GetRawText(), StringComparer.Ordinal);
-        return new() { Path = path, Data = data };
+        secrets.Add(new() { Path = path, Data = data });
     }
 }

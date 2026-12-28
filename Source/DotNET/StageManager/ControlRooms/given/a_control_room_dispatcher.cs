@@ -14,6 +14,11 @@ public class a_control_room_dispatcher : Specification
     protected X509Certificate2 _controlPlane;
     protected IControlRoomCluster _cluster;
     protected ControlRoomDispatcher _dispatcher;
+    protected ControlRoomGrantRegistry _registry;
+    protected ControlRoomGrantReporter _reporter;
+    protected ControlRoomGrantStore _store;
+    protected IControlRoomToolRunner _toolRunner;
+    protected TimeProvider _time;
     protected ControlRoom _controlRoom;
     protected DateTimeOffset _now = new(2026, 12, 21, 12, 0, 0, TimeSpan.Zero);
 
@@ -35,9 +40,14 @@ public class a_control_room_dispatcher : Specification
         _cluster = Substitute.For<IControlRoomCluster>();
         _cluster.ListWorkloads(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns([new ControlRoomWorkload("shop", "web", "Deployment", 2, 2)]);
         _cluster.RestartDeployment(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(true);
-        var time = Substitute.For<TimeProvider>();
-        time.GetUtcNow().Returns(_now);
-        _dispatcher = new(_cluster, time, NullLogger<ControlRoomDispatcher>.Instance);
+        _time = Substitute.For<TimeProvider>();
+        _time.GetUtcNow().Returns(_now);
+        _registry = new(_time);
+        _reporter = new();
+        _store = new(_cluster, _registry, _reporter, _time);
+        _toolRunner = Substitute.For<IControlRoomToolRunner>();
+        var describer = new ControlRoomDescriber(_cluster, _toolRunner);
+        _dispatcher = new(_cluster, _store, _registry, new ControlRoomCapabilityPlanner(_cluster, _store, describer), _time, NullLogger<ControlRoomDispatcher>.Instance);
         _controlRoom = new()
         {
             Metadata = new() { Name = "direct", NamespaceProperty = "shop" },

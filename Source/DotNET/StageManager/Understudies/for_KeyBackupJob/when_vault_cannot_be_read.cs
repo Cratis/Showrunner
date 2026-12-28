@@ -2,35 +2,67 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 #if DEBUG
+using System.Net;
 using System.Text;
 using Cratis.Showrunner.StageManager.Understudies.for_KeyBackupJob.given;
 using Cratis.Showrunner.StageManager.Understudies.given;
-using Cratis.Showrunner.StageManager.Understudies.Jobs;
 using Cratis.Showrunner.StageManager.Understudies.Keys;
 
 namespace Cratis.Showrunner.StageManager.Understudies.for_KeyBackupJob;
 
 public class when_vault_cannot_be_read : a_vault_with_keys
 {
-    sealed class FailingForGlobex(FakeVaultKeyReader inner) : IVaultKeyReader
+    const string GlobexListing = "/v1/secret/metadata/Studio/globex";
+    const string GlobexSecret = "/v1/secret/data/Studio/globex/private-secret-name";
+
+    [Theory]
+    [InlineData(GlobexListing, HttpStatusCode.Unauthorized, true)]
+    [InlineData(GlobexSecret, HttpStatusCode.Forbidden, true)]
+    [InlineData(GlobexListing, HttpStatusCode.InternalServerError, false)]
+    public async Task should_report_the_failure_safely_without_removing_older_backups(string path, HttpStatusCode status, bool accessDenied)
     {
-        public Task<IReadOnlyList<VaultSecret>> ReadTreeAsync(string path, CancellationToken cancellationToken) =>
-            path.EndsWith("globex", StringComparison.Ordinal) ? throw new HttpRequestException($"403 for {GlobexKey}") : inner.ReadTreeAsync(path, cancellationToken);
+        var expired = SeedExpiredBackups();
+        var handler = new StubHttpHandler();
+        handler.Json["/v1/secret/metadata/Studio/acme"] = """{"data":{"keys":["1"]}}""";
+        handler.Json["/v1/secret/data/Studio/acme/1"] = JsonSerializer.Serialize(new { data = new { data = new { key = AcmeKey } } });
+        handler.Json[GlobexListing] = """{"data":{"keys":["private-secret-name"]}}""";
+        handler.Json[path] = $$"""{"errors":["{{GlobexKey}}"]}""";
+        handler.Status[path] = status;
+        handler.Reasons[path] = "private-vault-reason";
+        using var reader = new VaultHttpKeyReader(new HttpClient(handler) { BaseAddress = new Uri("https://vault.example:8200") }, "test-token");
 
-        public Task<byte[]> TakeSnapshotAsync(CancellationToken cancellationToken) => inner.TakeSnapshotAsync(cancellationToken);
+        var result = await Job(vault: reader).RunAsync(_configuration, CancellationToken.None);
+
+        result.Succeeded.ShouldBeFalse();
+        result.Refused.ShouldBeFalse();
+        result.Taken.Select(manifest => manifest.Namespace).ShouldContainOnly(["acme"]);
+        _storage.Keys.Any(key => key.Contains("/globex/", StringComparison.Ordinal)).ShouldBeFalse();
+        _storage.Keys.Any(key => Encoding.UTF8.GetString(_storage.ContentOf(key)).Contains(AcmeKey, StringComparison.Ordinal)).ShouldBeFalse();
+        expired.All(_storage.Has).ShouldBeTrue();
+        var failure = result.Failed.Single();
+        failure.VaultAccessDenied.ShouldEqual(accessDenied);
+        var reason = failure.Reason;
+        reason.ShouldNotContain(GlobexKey);
+        reason.ShouldNotContain("private-vault-reason");
+        reason.ShouldNotContain("private-secret-name");
+        if (accessDenied)
+        {
+            reason.ShouldContain("valid and has not expired");
+            reason.ShouldContain("list on secret/metadata/ and secret/metadata/*");
+            reason.ShouldContain("read on secret/data/*");
+            reason.ShouldContain("keys-and-erasure.md");
+        }
+        else
+        {
+            reason.ShouldContain(nameof(HttpRequestException));
+            reason.ShouldNotContain("secret/metadata/");
+        }
+
+        var logged = ErrorLogs();
+        logged.ShouldContain(reason);
+        logged.ShouldNotContain(GlobexKey);
+        logged.ShouldNotContain("private-vault-reason");
+        logged.ShouldNotContain("private-secret-name");
     }
-
-    async Task Because()
-    {
-        var job = new KeyBackupJob(_storage, new FakeChronicleDirectory(new([new("Studio", ["acme", "globex"])])), new FailingForGlobex(_vault), _publicCertificate, new FixedTimeProvider(_now), Substitute.For<ILogger<KeyBackupJob>>());
-        _result = await job.RunAsync(_configuration, CancellationToken.None);
-    }
-
-    [Fact] void should_fail_the_run() => _result.Succeeded.ShouldBeFalse();
-    [Fact] void should_still_back_up_the_other_namespace() => _result.Taken.Select(manifest => manifest.Namespace).ShouldContainOnly(["acme"]);
-    [Fact] void should_keep_nothing_of_the_failed_namespace() => _storage.Keys.Any(key => key.Contains("/globex/", StringComparison.Ordinal)).ShouldBeFalse();
-    [Fact] void should_not_echo_what_vault_answered() => _result.Failed.Single().Reason.Contains(GlobexKey, StringComparison.Ordinal).ShouldBeFalse();
-    [Fact] void should_not_say_the_run_was_refused() => _result.Refused.ShouldBeFalse();
-    [Fact] void should_not_keep_a_plaintext_key() => _storage.Keys.Any(key => Encoding.UTF8.GetString(_storage.ContentOf(key)).Contains(AcmeKey, StringComparison.Ordinal)).ShouldBeFalse();
 }
 #endif

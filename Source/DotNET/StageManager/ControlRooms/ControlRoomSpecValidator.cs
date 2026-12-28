@@ -32,6 +32,30 @@ public static class ControlRoomSpecValidator
             return $"'{unknown}' is not an operation.";
         }
 
+        foreach (var rule in spec.Capabilities)
+        {
+            if (!ControlRoomCapabilities.IsKnown(rule.Capability))
+            {
+                return $"'{rule.Capability}' is not a capability, or a family of them.";
+            }
+
+            var holder = rule.Holders.FirstOrDefault(_ => !ControlRoomGrantKinds.Holders.Contains(_, StringComparer.Ordinal));
+            if (holder is not null)
+            {
+                return $"'{holder}' is not a kind of holder. Use session, journey or person.";
+            }
+
+            if (rule.MaximumMinutes < 0)
+            {
+                return $"The longest a grant of '{rule.Capability}' may last cannot be negative.";
+            }
+        }
+
+        if (spec.MaximumActiveGrants < 0)
+        {
+            return "The most active grants cannot be negative.";
+        }
+
         foreach (var name in new[] { spec.CertificateSecretName, spec.EnrollmentSecretName })
         {
             if (!string.IsNullOrEmpty(name) && !IsName(name))

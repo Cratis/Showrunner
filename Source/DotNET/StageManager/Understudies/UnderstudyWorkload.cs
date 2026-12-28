@@ -18,6 +18,7 @@ public static class UnderstudyWorkload
     const string LegacyVolume = "legacy-backups";
     const string VaultCaVolume = "vault-ca";
     const string WorkPath = "/work";
+    const string ContainerName = "understudy";
 
     /// <summary>
     /// Builds the CronJob that backs up the databases and prunes.
@@ -36,8 +37,12 @@ public static class UnderstudyWorkload
     /// <param name="production">The Production it backs up.</param>
     /// <param name="options">The options of the operator.</param>
     /// <returns>The CronJob.</returns>
-    public static V1CronJob KeysCronJob(Understudy understudy, Production production, UnderstudyOptions options) =>
-        CronJob(understudy, UnderstudyNames.For(understudy).KeysCronJob, UnderstudyJobKinds.Keys, understudy.Spec.Keys!.Schedule, JobSpec(understudy, production, options, UnderstudyJobKinds.Keys));
+    public static V1CronJob KeysCronJob(Understudy understudy, Production production, UnderstudyOptions options)
+    {
+        var job = JobSpec(understudy, production, options, UnderstudyJobKinds.Keys);
+        job.PodFailurePolicy = KeysPodFailurePolicy();
+        return CronJob(understudy, UnderstudyNames.For(understudy).KeysCronJob, UnderstudyJobKinds.Keys, understudy.Spec.Keys!.Schedule, job);
+    }
 
     /// <summary>
     /// Builds the Job that takes a snapshot of the whole Vault.
@@ -173,7 +178,7 @@ public static class UnderstudyWorkload
                     [
                         new()
                         {
-                            Name = "understudy",
+                            Name = ContainerName,
                             Image = string.IsNullOrEmpty(understudy.Spec.Image) ? options.DefaultImage : understudy.Spec.Image,
                             Args = [UnderstudyJobKinds.Command, kind],
                             Env = Environment(understudy, production, kind),
@@ -193,6 +198,23 @@ public static class UnderstudyWorkload
         MountVaultCaBundle(job.Template.Spec, kind, understudy.Spec.Keys?.VaultCaBundle);
         return job;
     }
+
+    static V1PodFailurePolicy KeysPodFailurePolicy() => new()
+    {
+        Rules =
+        [
+            new()
+            {
+                Action = "FailJob",
+                OnExitCodes = new()
+                {
+                    ContainerName = ContainerName,
+                    OperatorProperty = "In",
+                    Values = [UnderstudyJobRunner.VaultAccessDenied]
+                }
+            }
+        ]
+    };
 
     static void MountVaultCaBundle(V1PodSpec pod, string kind, UnderstudyVaultCaBundle? bundle)
     {

@@ -23,6 +23,12 @@ public class ProductionStatus
     public long ObservedGeneration { get; set; }
 
     /// <summary>
+    /// Gets or sets the Chronicle version last applied to the StatefulSet.
+    /// </summary>
+    [Description("The Chronicle version last applied to the StatefulSet.")]
+    public string Version { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the address applications reach Chronicle on.
     /// </summary>
     [Description("The address applications reach Chronicle on, a chronicle+srv:// address without credentials.")]

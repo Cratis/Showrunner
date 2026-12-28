@@ -4,8 +4,9 @@
 namespace Cratis.Showrunner.Understudy.Contracts;
 
 /// <summary>
-/// Identifies one backup run. It is the location of the run in the backup catalog, <c>{production}/{eventStore}/{namespace}/{takenAt}</c>, so the same
-/// backup always has the same id and a fact that is delivered twice can be recognized as one.
+/// Identifies one backup run by its catalog location, <c>{production}/{eventStore}/{namespace}/{takenAt}</c>.
+/// A Production-wide keys backup uses <c>{production}/_/_/{takenAt}-keys</c>. The same backup always has the same id,
+/// so a fact that is delivered twice can be recognized as one.
 /// </summary>
 /// <param name="Value">The underlying value.</param>
 public record BackupId(string Value) : ConceptAs<string>(Value)

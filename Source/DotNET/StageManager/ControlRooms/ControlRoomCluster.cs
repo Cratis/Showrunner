@@ -14,7 +14,8 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 /// <param name="client">The <see cref="IKubernetesClient"/>.</param>
 /// <param name="resources">The <see cref="IClusterResources"/>.</param>
 /// <param name="timeProvider">The <see cref="TimeProvider"/>.</param>
-public class ControlRoomCluster(IKubernetesClient client, IClusterResources resources, TimeProvider timeProvider) : IControlRoomCluster
+/// <param name="kubernetes">The <see cref="IKubernetes"/>, for what the client of the operator does not reach, such as logs.</param>
+public class ControlRoomCluster(IKubernetesClient client, IClusterResources resources, TimeProvider timeProvider, IKubernetes kubernetes) : IControlRoomCluster
 {
     const string RestartedAt = "kubectl.kubernetes.io/restartedAt";
 
@@ -231,4 +232,118 @@ public class ControlRoomCluster(IKubernetesClient client, IClusterResources reso
     /// <inheritdoc/>
     public async Task UpdateStatus(ControlRoom controlRoom, CancellationToken cancellationToken) =>
         await client.UpdateStatusAsync(controlRoom, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<ControlRoomGrantResource>> ListGrants(string @namespace, CancellationToken cancellationToken) =>
+        [.. await client.ListAsync<ControlRoomGrantResource>(@namespace, cancellationToken: cancellationToken)];
+
+    /// <inheritdoc/>
+    public async Task<ControlRoomGrantResource?> GetGrant(string @namespace, string name, CancellationToken cancellationToken) =>
+        await client.GetAsync<ControlRoomGrantResource>(name, @namespace, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<ControlRoomGrantResource> SaveGrant(ControlRoomGrantResource grant, ControlRoom owner, CancellationToken cancellationToken)
+    {
+        var existing = await client.GetAsync<ControlRoomGrantResource>(grant.Metadata.Name, grant.Metadata.NamespaceProperty, cancellationToken);
+        if (existing is not null)
+        {
+            existing.Spec = grant.Spec;
+            return await client.UpdateAsync(existing, cancellationToken);
+        }
+
+        grant.Metadata.OwnerReferences =
+        [
+            new()
+            {
+                ApiVersion = owner.ApiVersion,
+                Kind = owner.Kind,
+                Name = owner.Metadata.Name,
+                Uid = owner.Metadata.Uid
+            }
+        ];
+        return await client.CreateAsync(grant, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task UpdateGrantStatus(ControlRoomGrantResource grant, CancellationToken cancellationToken) =>
+        await client.UpdateStatusAsync(grant, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task DeleteGrant(ControlRoomGrantResource grant, CancellationToken cancellationToken) =>
+        await client.DeleteAsync(grant, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task RecordGrantEvent(ControlRoomGrantResource grant, string type, string reason, string message, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        await client.CreateAsync(
+            new Corev1Event
+            {
+                ApiVersion = "v1",
+                Kind = "Event",
+                Metadata = new() { GenerateName = grant.Metadata.Name + "-", NamespaceProperty = grant.Metadata.NamespaceProperty },
+                InvolvedObject = new() { ApiVersion = grant.ApiVersion, Kind = grant.Kind, Name = grant.Metadata.Name, NamespaceProperty = grant.Metadata.NamespaceProperty, Uid = grant.Metadata.Uid },
+                Type = type,
+                Reason = reason,
+                Message = message,
+                FirstTimestamp = now.UtcDateTime,
+                LastTimestamp = now.UtcDateTime,
+                Count = 1,
+                ReportingComponent = "showrunner-control-room",
+                Source = new() { Component = "showrunner-control-room" }
+            },
+            cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<string>> ListProductions(IEnumerable<string> namespaces, CancellationToken cancellationToken)
+    {
+        var productions = new List<string>();
+        foreach (var @namespace in namespaces.Distinct(StringComparer.Ordinal))
+        {
+            productions.AddRange((await client.ListAsync<Productions.Production>(@namespace, cancellationToken: cancellationToken)).Select(_ => @namespace + "/" + _.Metadata.Name));
+        }
+
+        return productions;
+    }
+
+    /// <inheritdoc/>
+    public async Task<(IReadOnlyList<ControlRoomPod> Pods, bool More)> ListPods(IEnumerable<string> namespaces, int limit, CancellationToken cancellationToken)
+    {
+        var pods = new List<ControlRoomPod>();
+        foreach (var @namespace in namespaces.Distinct(StringComparer.Ordinal))
+        {
+            foreach (var pod in await client.ListAsync<V1Pod>(@namespace, cancellationToken: cancellationToken))
+            {
+                pods.Add(new(@namespace, pod.Metadata.Name, pod.Status?.Phase ?? string.Empty, pod.Status?.ContainerStatuses?.Sum(_ => _.RestartCount) ?? 0, pod.Spec?.NodeName ?? string.Empty));
+            }
+        }
+
+        var ordered = pods.OrderBy(_ => _.Namespace, StringComparer.Ordinal).ThenBy(_ => _.Name, StringComparer.Ordinal).ToList();
+        return ([.. ordered.Take(limit)], ordered.Count > limit);
+    }
+
+    /// <inheritdoc/>
+    public async Task<string?> ReadPodLog(string @namespace, string pod, string container, int tailLines, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var stream = await kubernetes.CoreV1.ReadNamespacedPodLogAsync(pod, @namespace, string.IsNullOrEmpty(container) ? null : container, limitBytes: ControlRoomBounds.MaximumTextBytes * 2, tailLines: tailLines, cancellationToken: cancellationToken);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            return await reader.ReadToEndAsync(cancellationToken);
+        }
+        catch (k8s.Autorest.HttpOperationException exception) when (exception.Response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<(IReadOnlyList<ControlRoomKubernetesEvent> Events, bool More)> ListEvents(string @namespace, int limit, CancellationToken cancellationToken)
+    {
+        var events = (await client.ListAsync<Corev1Event>(@namespace, cancellationToken: cancellationToken))
+            .OrderByDescending(_ => _.LastTimestamp ?? _.EventTime ?? DateTime.MinValue)
+            .ToList();
+        return ([.. events.Take(limit).Select(_ => new ControlRoomKubernetesEvent(@namespace, _.InvolvedObject.Kind + "/" + _.InvolvedObject.Name, _.Type ?? string.Empty, _.Reason ?? string.Empty, _.Message ?? string.Empty, _.LastTimestamp is { } at ? new DateTimeOffset(DateTime.SpecifyKind(at, DateTimeKind.Utc)) : null))], events.Count > limit);
+    }
 }

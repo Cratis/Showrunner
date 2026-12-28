@@ -29,8 +29,26 @@ public class ControlRoomSpec
     /// <summary>
     /// Gets or sets the operations the control plane may run in this environment.
     /// </summary>
-    [Description("The operations the control plane may ask this environment to run: status and restart-deployment. Empty allows none, so the control room is closed until it is set.")]
+    [Description("The operations the control plane may ask this environment to run without a grant, and the capabilities they became: status, restart-deployment and so on. Empty allows none. Prefer capabilities, which this stays working beside.")]
     public IList<string> AllowedOperations { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets what may be granted, to whom and for how long.
+    /// </summary>
+    [Description("What may be granted on this environment, per capability or family of capabilities: to which holders, for how long and whether a second person must approve. A capability no rule names is not offered. Operations in allowedOperations are offered as the capabilities they became.")]
+    public IList<ControlRoomCapabilityRule> Capabilities { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the most grants that may be active at once.
+    /// </summary>
+    [Description("The most grants that may be active at once. Zero is no ceiling.")]
+    public int MaximumActiveGrants { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether agent sessions may be given grants at all.
+    /// </summary>
+    [Description("Whether an agent may act under a grant here. Set it to false to turn agent sessions off for this environment.")]
+    public bool AgentSessions { get; set; } = true;
 
     /// <summary>
     /// Gets or sets the namespaces the control plane may read and act in.

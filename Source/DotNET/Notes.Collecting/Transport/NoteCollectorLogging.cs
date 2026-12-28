@@ -22,11 +22,8 @@ internal static partial class NoteCollectorLogging
     [LoggerMessage(LogLevel.Warning, "Ignoring note {SequenceNumber} of publication '{PublicationId}': '{EventType}' is not an event an application sends")]
     internal static partial void NotAnApplicationEvent(this ILogger<NoteCollector> logger, PublicationId publicationId, ulong sequenceNumber, string eventType);
 
-    [LoggerMessage(LogLevel.Warning, "Skipped note {SequenceNumber} of publication '{PublicationId}': it names another publication")]
-    internal static partial void AnotherPublicationNamed(this ILogger<NoteCollector> logger, PublicationId publicationId, ulong sequenceNumber);
-
-    [LoggerMessage(LogLevel.Warning, "Skipped event {SequenceNumber} of publication '{PublicationId}': the note it is about was recorded from another publication")]
-    internal static partial void NoteOfAnotherPublication(this ILogger<NoteCollector> logger, PublicationId publicationId, ulong sequenceNumber);
+    [LoggerMessage(LogLevel.Warning, "Skipped {Count} event(s) relayed by publication '{PublicationId}': they belong to another publication")]
+    internal static partial void SkippedForAnotherPublication(this ILogger<NoteCollector> logger, PublicationId publicationId, int count);
 
     [LoggerMessage(LogLevel.Debug, "Stored {Count} note(s) of publication '{PublicationId}' up to {SequenceNumber}")]
     internal static partial void Stored(this ILogger<NoteCollector> logger, PublicationId publicationId, int count, ulong sequenceNumber);

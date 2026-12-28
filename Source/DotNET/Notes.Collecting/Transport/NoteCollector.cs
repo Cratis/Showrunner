@@ -29,9 +29,10 @@ namespace Cratis.Showrunner.Notes.Collecting.Transport;
 /// </para>
 /// <para>
 /// The publication a note names is not trusted either. A note that names another than the caller authenticated as is
-/// skipped and logged, and so is anything that would change a note recorded from another publication: a withdrawal, a
-/// staged marker or a second note under its id. The rest of the batch is stored, so an application that was given a new
-/// publication id can still relay what it recorded under the new one.
+/// skipped, and so is anything that would change a note recorded from another publication: a withdrawal, a staged marker
+/// or a second note under its id. The rest of the batch is stored and the position moves past what was skipped, so an
+/// application that was given a new publication id can still relay what it recorded under the new one. The caller is
+/// answered as if everything was stored; how many were skipped is only logged, once per batch.
 /// </para>
 /// <para>
 /// A note is translated by <see cref="PrivateEvents.For"/> and recorded by <see cref="AppEventTranslator.Record"/>, the
@@ -97,6 +98,7 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
     public async Task<CollectOutcome> Collect(PublicationId publicationId, NotesPublication publication, string source, IReadOnlyList<PublishedNoteEvent> notes)
     {
         var translated = new List<(PublishedNoteEvent Note, string EventType, object Fact)>();
+        var skipped = 0;
         foreach (var note in notes.OrderBy(_ => _.SequenceNumber))
         {
             if (!_applicationEvents.TryGetValue(note.EventType.Id, out var type) || note.EventType.Generation != type.GetEventType().Generation.Value)
@@ -119,7 +121,7 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
 
             if (SentBy(fact.Fact).Application is { } named && named.PublicationId != publicationId)
             {
-                logger.AnotherPublicationNamed(publicationId, note.SequenceNumber);
+                skipped++;
                 continue;
             }
 
@@ -137,11 +139,12 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
         // A relayed note arrives without its tags, so the collector names the application by its store: the answers are
         // addressed to it (they travel back over HTTP, so nothing filters on this audience, but every answer needs one).
         using var from = EventTags.Scope(Cratis.Showrunner.Notes.Contracts.AudienceTags.From, appStore.Value);
+        var stored = 0;
         foreach (var (note, eventType, fact) in translated)
         {
             if (await Opener(tenant, note.EventSourceId) is { } opener && !IsFrom(opener, publicationId, publication))
             {
-                logger.NoteOfAnotherPublication(publicationId, note.SequenceNumber);
+                skipped++;
                 continue;
             }
 
@@ -157,13 +160,19 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
                 string.IsNullOrEmpty(note.Subject) ? Subject.NotSet : new(note.Subject),
                 appStore,
                 eventType);
+            stored++;
+        }
+
+        if (skipped > 0)
+        {
+            logger.SkippedForAnotherPublication(publicationId, skipped);
         }
 
         if (notes.Count > 0)
         {
             var highest = notes.Max(_ => _.SequenceNumber);
             await Advance(tenant, publicationId, source, highest);
-            logger.Stored(publicationId, translated.Count, highest);
+            logger.Stored(publicationId, stored, highest);
         }
 
         return CollectOutcome.Stored;

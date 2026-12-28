@@ -74,7 +74,7 @@ spec:
               value: {{ .Values.metrics.port | quote }}
             # Whether ControlRoom resources are enrolled and connected. Off unless the chart turns it on.
             - name: ControlRooms__Enabled
-              value: {{ (.Values.controlRooms).enabled | default false | quote }}
+              value: {{ include "showrunner-operator.controlRoomsEnabled" . | quote }}
             # Whether a ControlRoom outside the operator's namespace may name namespaces other than its own. Off unless the chart turns it on.
             - name: ControlRooms__CrossNamespace
               value: {{ (.Values.controlRooms).crossNamespace | default false | quote }}

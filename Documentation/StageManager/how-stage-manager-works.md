@@ -34,6 +34,8 @@ The reason is that the operator does not elect a leader: it starts KubeOps with 
 
 For the same reason an upgrade tells the old pod to stop before it creates the new one. The old pod can still be finishing its work for a short time while the new one starts. Control rooms can be disconnected until the new operator is running.
 
+If Helm installed the chart and another tool takes over with server-side apply, Kubernetes reports a field conflict with `helm`; let that tool take the fields, for example with `kubectl apply --server-side --force-conflicts`.
+
 ## The watchdog
 
 The watchdog is configuration of the operator, not a resource. With `watchdog.enabled` the operator schedules a CronJob in its own namespace that checks the cluster and leaves a report, and publishes what changed as facts. See [Watch a cluster with the operator's watchdog](./watchdog.md).

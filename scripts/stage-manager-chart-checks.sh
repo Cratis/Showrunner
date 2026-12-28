@@ -52,6 +52,31 @@ grep -A2 -E '^[[:space:]]*resources: \["cronjobs"\]$' <<<"$role" | grep -E '^[[:
 grep -A2 -E '^[[:space:]]*resources: \["jobs"\]$' <<<"$role" | grep -E '^[[:space:]]*verbs: \["get", "list", "create"\]$' >/dev/null \
   || fail "the Role grants other verbs on Jobs than get, list and create"
 
+# What only a control room uses is granted when control rooms are on, and not otherwise. Each rule is one line: resources and verbs.
+rules_of() {
+  helm template stage-manager "$chart" --namespace stage-manager --show-only "$role_template" "$@" \
+    | awk '/^[[:space:]]*resources:/ { sub(/^[[:space:]]*resources: /, ""); resources = $0 } /^[[:space:]]*verbs:/ { sub(/^[[:space:]]*verbs: /, ""); print resources " " $0 }'
+}
+control_room_rules='["statefulsets"] ["list"]
+["pods"] ["get", "list", "delete"]
+["pods/log"] ["get"]
+["pods/exec"] ["create"]
+["events"] ["get", "list"]
+["deployments", "statefulsets"] ["patch"]
+["configmaps"] ["patch"]
+["controlroomgrants"] ["get", "list", "watch", "create", "update", "patch", "delete"]
+["controlroomgrants/status"] ["get", "update", "patch"]
+["controlroomgrants/finalizers"] ["update"]'
+rules_off="$(rules_of)"
+rules_on="$(rules_of --set controlRooms.enabled=true)"
+added="$(grep -vxF -f <(printf '%s\n' "$rules_off") <<<"$rules_on" || true)"
+test "$added" = "$control_room_rules" || fail "turning control rooms on does not add exactly the control room rules (got: $added)"
+removed="$(grep -vxF -f <(printf '%s\n' "$rules_on") <<<"$rules_off" || true)"
+test -z "$removed" || fail "turning control rooms on takes away rules (got: $removed)"
+test "$(rules_of --set-string controlRooms.enabled=false)" = "$rules_off" || fail "controlRooms.enabled given as the text \"false\" grants the control room rules"
+# The watchdog publishes whether identity is deployed, so listing deployments does not depend on control rooms.
+grep -qxF '["deployments"] ["list"]' <<<"$rules_off" || fail "the operator may not list deployments while control rooms are off"
+
 # The RoleBinding names the operator's service account in the release namespace.
 binding="$(helm template stage-manager "$chart" --namespace stage-manager --show-only "$role_template" --set 'managedNamespaces={apps}')"
 grep -A2 -E '^[[:space:]]*- kind: ServiceAccount$' <<<"$binding" | grep -E '^[[:space:]]*namespace: stage-manager$' >/dev/null \

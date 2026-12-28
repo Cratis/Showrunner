@@ -4,8 +4,10 @@ resource, so it is granted by a Role in each namespace named in managedNamespace
 list is empty) and never cluster-wide. It never lists or watches Secrets, deletes only the Secret of the signed hop of a
 Performance whose rehearsals were removed, and deletes only the Ingress of a Performance whose lifetime ended and a
 network policy that is no longer asked for (owner references remove everything else a Performance or Production created).
+What only a control room uses (pods, their logs and commands, events, patches and grants) is left out unless controlRooms.enabled is true.
 */}}
 {{- $namespaces := .Values.managedNamespaces | default (list .Release.Namespace) | uniq }}
+{{- $controlRooms := eq ((.Values.controlRooms).enabled | toString | lower) "true" }}
 {{- range $namespace := $namespaces }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -41,10 +43,15 @@ rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
     verbs: ["get", "create", "update"]
-  # A control room reports whether the workloads of its namespaces are running, which lists them, and restarts a deployment
-  # by updating its pod template. It reads and updates nothing else through this.
+  # The watchdog publishes whether identity is deployed, and finds that deployment by its label.
   - apiGroups: ["apps"]
-    resources: ["deployments", "statefulsets"]
+    resources: ["deployments"]
+    verbs: ["list"]
+  {{- if $controlRooms }}
+  # A control room reports whether the workloads of its namespaces are running, which lists them together with the deployments above, and restarts a
+  # deployment by updating its pod template. It reads and updates nothing else through this.
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
     verbs: ["list"]
   # A control room's delete-evicted-pods operation lists pods and deletes the ones the kubelet evicted (phase Failed, reason Evicted). It deletes no other pod.
   - apiGroups: [""]
@@ -69,6 +76,7 @@ rules:
   - apiGroups: [""]
     resources: ["configmaps"]
     verbs: ["patch"]
+  {{- end }}
   # Chronicle, the managed Vault and the managed Neo4j of a Production.
   - apiGroups: ["apps"]
     resources: ["statefulsets"]
@@ -101,6 +109,7 @@ rules:
   - apiGroups: ["metrics.k8s.io"]
     resources: ["pods"]
     verbs: ["list"]
+  {{- if $controlRooms }}
   # The grants of an environment. The operator creates one when the control plane signs it, and deletes it to revoke it; its owner can list and
   # delete them with kubectl, and either way it takes effect at once.
   - apiGroups: ["showrunner.cratis.io"]
@@ -112,6 +121,7 @@ rules:
   - apiGroups: ["showrunner.cratis.io"]
     resources: ["controlroomgrants/finalizers"]
     verbs: ["update"]
+  {{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

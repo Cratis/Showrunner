@@ -28,6 +28,12 @@ namespace Cratis.Showrunner.Notes.Collecting.Transport;
 /// logged without its content.
 /// </para>
 /// <para>
+/// The publication a note names is not trusted either. A note that names another than the caller authenticated as is
+/// skipped and logged, and so is anything that would change a note recorded from another publication: a withdrawal, a
+/// staged marker or a second note under its id. The rest of the batch is stored, so an application that was given a new
+/// publication id can still relay what it recorded under the new one.
+/// </para>
+/// <para>
 /// A note is translated by <see cref="PrivateEvents.For"/> and recorded by <see cref="AppEventTranslator.Record"/>, the
 /// same code the same-kernel transport uses, so both record the same private facts. It is recorded once per publication,
 /// source and outbox sequence number: the idempotency key is made of the three. A batch is read and checked in full before
@@ -111,6 +117,12 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
                 return CollectOutcome.TenantMismatch;
             }
 
+            if (SentBy(fact.Fact).Application is { } named && named.PublicationId != publicationId)
+            {
+                logger.AnotherPublicationNamed(publicationId, note.SequenceNumber);
+                continue;
+            }
+
             translated.Add((note, type.Name, fact.Fact));
         }
 
@@ -127,6 +139,12 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
         using var from = EventTags.Scope(Cratis.Showrunner.Notes.Contracts.AudienceTags.From, appStore.Value);
         foreach (var (note, eventType, fact) in translated)
         {
+            if (await Opener(tenant, note.EventSourceId) is { } opener && !IsFrom(opener, publicationId, publication))
+            {
+                logger.NoteOfAnotherPublication(publicationId, note.SequenceNumber);
+                continue;
+            }
+
             await translator.Record(
                 tenant,
                 @namespace,
@@ -301,7 +319,17 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
         };
     }
 
-    static async Task<bool> BelongsTo(IEventStore tenant, EventSourceId noteId, PublicationId publicationId)
+    static async Task<bool> BelongsTo(IEventStore tenant, EventSourceId noteId, PublicationId publicationId) =>
+        await Opener(tenant, noteId) is { } opener && SentBy(opener).Application?.PublicationId == publicationId;
+
+    // A note that does not name its application is known only by the store it was recorded from.
+    static bool IsFrom(object opener, PublicationId publicationId, NotesPublication publication)
+    {
+        var (appStore, application) = SentBy(opener);
+        return application is null ? appStore == publication.AppStore : application.PublicationId == publicationId;
+    }
+
+    static async Task<object?> Opener(IEventStore tenant, EventSourceId noteId)
     {
         Type[] received =
         [
@@ -313,17 +341,17 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
         ];
         var openers = received.Select(tenant.EventTypes.GetEventTypeFor).ToArray();
         var opened = await tenant.EventLog.GetForEventSourceIdAndEventTypes(noteId, openers);
-        return opened.Count > 0 && ApplicationOf(opened[0].Content)?.PublicationId == publicationId;
+        return opened.Count > 0 ? opened[0].Content : null;
     }
 
-    static PublishedApplication? ApplicationOf(object received) => received switch
+    static (AppStoreName? AppStore, PublishedApplication? Application) SentBy(object received) => received switch
     {
-        NoteOnContextReceived note => note.Application,
-        NoteOnSlicesReceived note => note.Application,
-        NoteOnScreenReceived note => note.Application,
-        NoteOnComponentReceived note => note.Application,
-        ComponentPropertyChangeReceived note => note.Application,
-        _ => null
+        NoteOnContextReceived note => (note.AppStore, note.Application),
+        NoteOnSlicesReceived note => (note.AppStore, note.Application),
+        NoteOnScreenReceived note => (note.AppStore, note.Application),
+        NoteOnComponentReceived note => (note.AppStore, note.Application),
+        ComponentPropertyChangeReceived note => (note.AppStore, note.Application),
+        _ => (null, null)
     };
 
     async Task Advance(IEventStore tenant, PublicationId publicationId, string source, ulong highest)

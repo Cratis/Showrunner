@@ -22,10 +22,12 @@ internal sealed class ChronicleEncryptionCertificate(IProductionCluster cluster,
 
     internal static string PreviousPassword(int index) => $"previous-{index.ToString(CultureInfo.InvariantCulture)}.password";
 
+    internal static bool UsesTlsKeystore(string chronicleVersion) => Version.TryParse(chronicleVersion, out var version) && version < _firstVersionWithPrevious;
+
     internal async Task<(bool CanStart, int? PreviousCount)> EnsureAsync(Production production, ProductionStatusBuilder status, CancellationToken cancellationToken)
     {
         var names = ProductionNames.For(production);
-        if (Version.TryParse(production.Spec.Version, out var version) && version < _firstVersionWithPrevious)
+        if (UsesTlsKeystore(production.Spec.Version))
         {
             status.Set(ProductionConditions.EncryptionCertificateReady, false, "ChronicleTooOld", "Chronicle versions earlier than 16.34.0 use the TLS keystore for encryption.");
             return (true, null);

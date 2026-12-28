@@ -159,6 +159,16 @@ public class UnderstudyReconciler(
             lastKeys is not null && VaultAccessWasDenied(lastKeys));
     }
 
+    static void ReportProductionSecrets(Production production, UnderstudyStatusBuilder status)
+    {
+        var secrets = ProductionRestoreSecrets.For(production).Select(name => $"'{name}'").ToArray();
+        status.Set(
+            UnderstudyConditions.ProductionSecretsIncluded,
+            false,
+            "NotIncluded",
+            $"The backups do not include the Secrets {string.Join(", ", secrets[..^1])} and {secrets[^1]}. Keep an encrypted copy of them; a restore needs them.");
+    }
+
     async Task RunAsync(Understudy understudy, UnderstudyStatusBuilder status, CancellationToken cancellationToken)
     {
         var problems = UnderstudyValidator.Validate(understudy.Spec);
@@ -187,6 +197,10 @@ public class UnderstudyReconciler(
         }
 
         status.Set(UnderstudyConditions.ProductionFound, true, "Found", $"Backing up the Production '{production.Metadata.Name}'.");
+        if (understudy.Spec.Target is null)
+        {
+            ReportProductionSecrets(production, status);
+        }
 
         var data = await SettingsAsync(@namespace, understudy.Spec.Storage, cancellationToken);
         if (data.Missing is not null)

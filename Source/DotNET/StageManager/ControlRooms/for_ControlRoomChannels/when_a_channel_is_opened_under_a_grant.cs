@@ -64,21 +64,23 @@ public class when_a_channel_is_opened_under_a_grant : a_control_room_with_grants
         await _store.Revoke(_controlRoom, "g-1", false, "plane", CancellationToken.None);
         _closed = await Next();
 
-        Hold(Resource(ControlRoomGrantKinds.Active, null, new ControlRoomGrantedCapability("k8s.read", "shop"), new ControlRoomGrantedCapability("chronicle.read")));
-        await _channels.Handle(_controlRoom, Open(ControlRoomChannelTools.Kubectl, new("shop", Write: true), "c-2"), _controlPlane, null, _outgoing.Writer, CancellationToken.None);
+        var readGrant = Resource(ControlRoomGrantKinds.Active, null, new ControlRoomGrantedCapability("k8s.read", "shop"), new ControlRoomGrantedCapability("chronicle.read"));
+        readGrant.Metadata.Name = "g-2";
+        Hold(readGrant);
+        await _channels.Handle(_controlRoom, Open(ControlRoomChannelTools.Kubectl, new("shop", Write: true), "c-2", grantId: "g-2"), _controlPlane, null, _outgoing.Writer, CancellationToken.None);
         _writeRefused = await Next();
-        await _channels.Handle(_controlRoom, Open(ControlRoomChannelTools.Chronicle, new("observers/Orders", false, ["observers", "replay", "Orders"]), "c-3"), _controlPlane, null, _outgoing.Writer, CancellationToken.None);
+        await _channels.Handle(_controlRoom, Open(ControlRoomChannelTools.Chronicle, new("observers/Orders", false, ["observers", "replay", "Orders"]), "c-3", grantId: "g-2"), _controlPlane, null, _outgoing.Writer, CancellationToken.None);
         _replayRefused = await Next();
-        await _channels.Handle(_controlRoom, Open(ControlRoomChannelTools.Mongosh, new("shop"), "c-4"), _controlPlane, null, _outgoing.Writer, CancellationToken.None);
+        await _channels.Handle(_controlRoom, Open(ControlRoomChannelTools.Mongosh, new("shop"), "c-4", grantId: "g-2"), _controlPlane, null, _outgoing.Writer, CancellationToken.None);
         _noGrantForTool = await Next();
-        var again = Open(ControlRoomChannelTools.Kubectl, new("shop"), "c-5");
+        var again = Open(ControlRoomChannelTools.Kubectl, new("shop"), "c-5", grantId: "g-2");
         await _channels.Handle(_controlRoom, again, _controlPlane, null, _outgoing.Writer, CancellationToken.None);
         await Next();
         await _channels.Handle(_controlRoom, again, _controlPlane, null, _outgoing.Writer, CancellationToken.None);
         _replayed = await Next();
 
         _toolRunner.Available.Returns(false);
-        await _channels.Handle(_controlRoom, Open(ControlRoomChannelTools.Kubectl, new("shop"), "c-6"), _controlPlane, null, _outgoing.Writer, CancellationToken.None);
+        await _channels.Handle(_controlRoom, Open(ControlRoomChannelTools.Kubectl, new("shop"), "c-6", grantId: "g-2"), _controlPlane, null, _outgoing.Writer, CancellationToken.None);
         _noTools = await Next();
     }
 

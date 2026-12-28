@@ -150,10 +150,16 @@ public class ControlRoomDispatcher(
             return await RefuseAsync(controlRoom, request, ControlRoomErrors.NotAllowed, who);
         }
 
+        var key = ControlRoomGrantRegistry.KeyOf(namespaceName, proof.GrantId!);
         var resource = await store.Get(controlRoom, proof.GrantId!, cancellationToken);
+        if (registry.WasRevoked(key))
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.GrantRevoked, who, resource);
+        }
+
         if (resource is null)
         {
-            return await RefuseAsync(controlRoom, request, registry.WasRevoked(ControlRoomGrantRegistry.KeyOf(namespaceName, proof.GrantId!)) ? ControlRoomErrors.GrantRevoked : ControlRoomErrors.GrantNotFound, who);
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.GrantNotFound, who);
         }
 
         var now = timeProvider.GetUtcNow();
@@ -178,7 +184,6 @@ public class ControlRoomDispatcher(
             return await RefuseAsync(controlRoom, request, ControlRoomErrors.TargetNotGranted, who, resource);
         }
 
-        var key = ControlRoomGrantRegistry.KeyOf(namespaceName, record.Definition.Id);
         var limit = decision.Granted?.Limits?.MaximumConcurrent is > 0 and var configured ? configured : DefaultConcurrentRequests;
         if (registry.CountRunning(key) >= limit)
         {
@@ -202,9 +207,16 @@ public class ControlRoomDispatcher(
 
         // What runs under a grant can be stopped by revoking it, so it runs on a token that the registry holds.
         using var running = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        using var registration = resource is null
+        var key = resource is null ? null : ControlRoomGrantRegistry.KeyOf(resource.Metadata.NamespaceProperty, resource.Metadata.Name);
+        // A holder's revoke must be able to finish revoking its own grant.
+        using var registration = key is null || request.Operation == ControlRoomOperations.RevokeGrant
             ? null
-            : registry.Register(ControlRoomGrantRegistry.KeyOf(resource.Metadata.NamespaceProperty, resource.Metadata.Name), capability?.Access == ControlRoomAccess.Write, running);
+            : registry.Register(key, capability?.Access == ControlRoomAccess.Write, running);
+        if (key is not null && registry.WasRevoked(key))
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.GrantRevoked, who, resource);
+        }
+
         try
         {
             var (succeeded, answer, outcome) = await plan.Run(namespaces.Count > 0 && plan.Namespace.Length > 0 ? [plan.Namespace] : namespaces, running.Token);

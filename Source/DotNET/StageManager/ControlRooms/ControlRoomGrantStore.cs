@@ -1,7 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Net;
 using Cratis.Showrunner.ControlRoom;
+using k8s.Autorest;
 
 namespace Cratis.Showrunner.StageManager.ControlRooms;
 
@@ -15,6 +17,7 @@ namespace Cratis.Showrunner.StageManager.ControlRooms;
 public class ControlRoomGrantStore(IControlRoomCluster cluster, ControlRoomGrantRegistry registry, ControlRoomGrantReporter reporter, TimeProvider timeProvider)
 {
     const int MaximumSeenProofs = 2000;
+    const int MaximumRevokeStatusAttempts = 3;
 
     /// <summary>
     /// Gets the key a control room is known by when reporting.
@@ -73,7 +76,7 @@ public class ControlRoomGrantStore(IControlRoomCluster cluster, ControlRoomGrant
             return ControlRoomErrors.GrantRevoked;
         }
 
-        if (existing is null && registry.WasRevoked(ControlRoomGrantRegistry.KeyOf(controlRoom.Metadata.NamespaceProperty, definition.Id)))
+        if (registry.WasRevoked(ControlRoomGrantRegistry.KeyOf(controlRoom.Metadata.NamespaceProperty, definition.Id)))
         {
             return ControlRoomErrors.GrantRevoked;
         }
@@ -107,40 +110,63 @@ public class ControlRoomGrantStore(IControlRoomCluster cluster, ControlRoomGrant
     }
 
     /// <summary>
-    /// Revokes a grant, or only its write capabilities. It takes effect at once: what runs under the grant is stopped, and for a whole grant the resource is deleted, which removes what was minted for it.
+    /// Revokes a grant, or only its write capabilities. A whole revoke stops work before deleting the resource and what was minted for it. A write-only revoke stops writes once its status is stored.
     /// </summary>
     /// <param name="controlRoom">The control room.</param>
     /// <param name="id">The id of the grant.</param>
     /// <param name="writeOnly">Whether to revoke only write.</param>
     /// <param name="by">Who revoked it: plane, environment, holder or expiry.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/>.</param>
-    /// <returns><see langword="true"/> when the environment held the grant.</returns>
+    /// <returns><see langword="true"/> when the grant was revoked, including when it disappeared during a whole revoke.</returns>
     public async Task<bool> Revoke(ControlRoom controlRoom, string id, bool writeOnly, string by, CancellationToken cancellationToken)
     {
         var grant = await Get(controlRoom, id, cancellationToken);
         if (grant is null)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return false;
         }
 
         var key = ControlRoomGrantRegistry.KeyOf(controlRoom.Metadata.NamespaceProperty, id);
-        grant.Status ??= new();
-        if (writeOnly)
+        if (!writeOnly)
         {
-            grant.Status.WriteRevoked = true;
-            await cluster.UpdateGrantStatus(grant, cancellationToken);
-            registry.Cancel(key, true);
-            Report(controlRoom, grant, by);
-            return true;
+            // Refuse new work and stop what is running without waiting for the cluster to accept the change.
+            registry.Revoked(key);
+            registry.Cancel(key, false);
         }
 
-        // The state is written before anything else, so that a request that is racing with this is refused even if the delete is slow.
-        grant.Status.State = ControlRoomGrantKinds.Revoked;
-        await cluster.UpdateGrantStatus(grant, cancellationToken);
-        registry.Revoked(key);
-        registry.Cancel(key, false);
-        Report(controlRoom, grant, by);
-        await cluster.DeleteGrant(grant, cancellationToken);
+        var updated = await RevokeStatus(controlRoom, grant, writeOnly, cancellationToken);
+        if (updated is null)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!writeOnly)
+            {
+                Report(controlRoom, grant, by);
+            }
+
+            return !writeOnly;
+        }
+
+        if (writeOnly)
+        {
+            registry.Cancel(key, true);
+            Report(controlRoom, updated, by);
+        }
+        else
+        {
+            Report(controlRoom, updated, by);
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                await cluster.DeleteGrant(updated, cancellationToken);
+            }
+            catch (HttpOperationException exception) when (exception.Response?.StatusCode == HttpStatusCode.NotFound)
+            {
+                // The grant is already gone.
+            }
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
         return true;
     }
 
@@ -204,4 +230,52 @@ public class ControlRoomGrantStore(IControlRoomCluster cluster, ControlRoomGrant
     /// <param name="by">What caused it.</param>
     public void Report(ControlRoom controlRoom, ControlRoomGrantResource grant, string by) =>
         reporter.Report(KeyOf(controlRoom), ControlRoomGrantMapping.ToState(ControlRoomGrantMapping.ToRecord(grant), by));
+
+    async Task<ControlRoomGrantResource?> RevokeStatus(ControlRoom controlRoom, ControlRoomGrantResource grant, bool writeOnly, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            grant.Status ??= new();
+            if (writeOnly)
+            {
+                grant.Status.WriteRevoked = true;
+            }
+            else
+            {
+                grant.Status.State = ControlRoomGrantKinds.Revoked;
+            }
+
+            try
+            {
+                await cluster.UpdateGrantStatus(grant, cancellationToken);
+                return grant;
+            }
+            catch (HttpOperationException exception) when (exception.Response?.StatusCode == HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+            catch (HttpOperationException exception) when (exception.Response?.StatusCode == HttpStatusCode.Conflict)
+            {
+                if (attempt == MaximumRevokeStatusAttempts)
+                {
+                    if (writeOnly)
+                    {
+                        throw;
+                    }
+
+                    // Deletion still completes a whole revoke; a write-only revoke depends on status.
+                    return grant;
+                }
+
+                var latest = await Get(controlRoom, grant.Metadata.Name, cancellationToken);
+                if (latest is null)
+                {
+                    return null;
+                }
+
+                grant = latest;
+            }
+        }
+    }
 }

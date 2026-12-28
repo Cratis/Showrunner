@@ -82,6 +82,12 @@ public class ControlRoomChannels(ControlRoomGrantStore store, ControlRoomGrantRe
         }
 
         var resource = await store.Get(controlRoom, proof.GrantId, tunnel);
+        var grantKey = ControlRoomGrantRegistry.KeyOf(controlRoom.Metadata.NamespaceProperty, proof.GrantId);
+        if (resource is not null && registry.WasRevoked(grantKey))
+        {
+            return ControlRoomErrors.GrantRevoked;
+        }
+
         var record = resource is null ? null : ControlRoomGrantMapping.ToRecord(resource);
         var decision = ControlRoomGrantAdmission.Check(record, proof, capabilityName, open.Target, now);
         if (!decision.Allowed)
@@ -121,12 +127,19 @@ public class ControlRoomChannels(ControlRoomGrantStore store, ControlRoomGrantRe
 
 #pragma warning disable CA2000 // The channel owns both and releases them when it ends, in Pump.
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(tunnel);
-        var registration = registry.Register(ControlRoomGrantRegistry.KeyOf(resource!.Metadata.NamespaceProperty, resource.Metadata.Name), open.Write, cancellation);
+        var registration = registry.Register(grantKey, open.Write, cancellation);
 #pragma warning restore CA2000
+        if (registry.WasRevoked(grantKey))
+        {
+            registration.Dispose();
+            cancellation.Dispose();
+            return ControlRoomErrors.GrantRevoked;
+        }
+
         IControlRoomToolSession session;
         try
         {
-            session = await runner.Start(controlRoom, resource, tool, open, cancellation.Token);
+            session = await runner.Start(controlRoom, resource!, tool, open, cancellation.Token);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

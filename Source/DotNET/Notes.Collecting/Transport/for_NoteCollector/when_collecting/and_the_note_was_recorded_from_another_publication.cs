@@ -26,12 +26,14 @@ public class and_the_note_was_recorded_from_another_publication : a_note_collect
             [
                 Relayed(new NoteGivenOnStagedApplication(Tenant.Value), 4),
                 Relayed(Given(Tenant.Value), 5),
-                Relayed(new NoteWithdrawn(Tenant.Value), 6)
+                Relayed(new NoteWithdrawn(Tenant.Value), 6),
+                Relayed(Given(Tenant.Value), 7) with { EventSourceId = _noteId.Value.ToString("B").ToUpperInvariant() }
             ]);
 
     [Fact] void should_store_the_batch() => _outcome.ShouldEqual(CollectOutcome.Stored);
     [Fact] async Task should_not_mark_the_note_as_staged() => (await Recorded()).Any(_ => _.Content is NoteOnStagedApplicationReceived).ShouldBeFalse();
     [Fact] async Task should_not_withdraw_the_note() => (await Recorded()).Any(_ => _.Content is NoteWithdrawalReceived).ShouldBeFalse();
     [Fact] async Task should_not_record_a_second_note_under_its_id() => (await Recorded()).Count(_ => _.Content is NoteOnContextReceived).ShouldEqual(1);
+    [Fact] async Task should_not_record_a_second_note_under_another_spelling_of_its_id() => (await RecordedAnywhere()).Count(_ => _.Content is NoteOnContextReceived).ShouldEqual(1);
 }
 #endif

@@ -14,7 +14,7 @@ public class and_the_same_sequence_number_arrives_from_another_publication : a_n
     async Task Because()
     {
         await _collector.Collect(PublicationName, _publication, string.Empty, [Relayed(Given(Tenant.Value), 4)]);
-        await _collector.Collect(OtherPublicationName, _otherPublication, string.Empty, [Relayed(Given(Tenant.Value, OtherApplication), 4, NoteId.New())]);
+        await _collector.Collect(OtherPublicationName, _publication, string.Empty, [Relayed(Given(Tenant.Value, OtherApplication), 4, NoteId.New())]);
     }
 
     [Fact] async Task should_record_both() => (await RecordedAnywhere()).Count(_ => _.Content is not Transport.NoteSequenceCollected).ShouldEqual(2);

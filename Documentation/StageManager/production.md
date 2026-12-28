@@ -62,6 +62,8 @@ Resources are named after the Production. Deleting the Production removes the re
 
 Secrets that hold a generated value are written once and kept: the administrator, the applications' client, the operator client and the graph keep their credentials across reconciliations and restarts of the operator.
 
+No backup holds these Secrets. [Copy the ones a restore needs](./keys-and-erasure.md#secrets-a-restore-needs) before you delete a Production.
+
 Chronicle is applied only once its certificate is issued and its database is ready, so it never starts without them.
 
 ## Connect an application

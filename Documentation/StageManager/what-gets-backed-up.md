@@ -54,3 +54,5 @@ Where the encryption keys of Chronicle are backed up depends on the Production's
 
 - **With a Vault**, the keys are in the Vault, not in a database that the data backup dumps. They are backed up separately, per namespace, only if the Understudy has `keys` configured. See [keys and erasure](./keys-and-erasure.md).
 - **Without a Vault** (`vault.mode: None`), the keys are in Chronicle's database, and travel inside the `Events` backup. See [the Vault modes of a Production](./production.md#vault). Restoring such a backup also restores keys that were erased, which is why erasure that must survive restores needs a Vault.
+
+Neither backup holds the Kubernetes Secrets of the Production, such as its encryption certificate and federation key. Keep your own encrypted copy of the [Secrets a restore needs](./keys-and-erasure.md#secrets-a-restore-needs).

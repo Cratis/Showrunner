@@ -94,6 +94,8 @@ When `keys` is set, a second CronJob backs up Chronicle's `secret` KV v2 mount. 
 
 The job encrypts each backup for the public certificate in `certificateSecret` as CMS. It has its own schedule (daily at 02:00 by default), `maxAgeDays` (35 by default, capped by the Production's `backupMaxAgeDays`) and `storage`. The token from `vaultTokenSecret` needs `list` on `secret/metadata/` and `secret/metadata/*` and `read` on `secret/data/*`. See [Keys, erasure and backups](./keys-and-erasure.md) for details.
 
+The key backups do not hold the Kubernetes Secrets of the Production. Keep your own encrypted copy of the [Secrets a restore needs](./keys-and-erasure.md#secrets-a-restore-needs).
+
 The key bucket must not be the same as the data bucket: the operator refuses a spec that would put keys beside the data they protect (`KeysBucketShared`), and refuses key backups to a bucket that cannot prove it expires keys (`KeyBackupsReady`).
 
 An Understudy that reports to the operator through a Chronicle can set `keys.certificateFromOperator: true` instead of bringing a certificate. The operator publishes the public recovery certificate it holds for the environment as a `RecoveryCertificatePublished` fact to the inbox of that Chronicle, and the Stage Manager keeps the newest one in the certificate Secret, which it creates under the name `<understudy>-recovery-certificate` when `certificateSecret` names none. Only the public certificate crosses the link; the operator keeps the private key in escrow. If no certificate has arrived or the Chronicle cannot be reached, the Secret stays as it was and the keys keep being encrypted to the certificate they were.
@@ -142,6 +144,7 @@ A Chronicle that holds the event stores of products owned by different organizat
 | --- | --- |
 | `SpecValid` | The spec is complete and consistent |
 | `ProductionFound` | The referenced Production exists |
+| `ProductionSecretsIncluded` | The backups hold the Secrets of the Production that a restore needs. No backup holds them yet, so it is `False` with the reason `NotIncluded`; see [Secrets a restore needs](./keys-and-erasure.md#secrets-a-restore-needs). Not present with a `target` |
 | `StorageReady` | The bucket can be reached and written |
 | `LifecycleEnforced` | Expiry is enforced by the storage itself |
 | `Scheduled` | The CronJobs exist |

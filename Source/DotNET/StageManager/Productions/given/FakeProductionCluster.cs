@@ -25,6 +25,12 @@ public class FakeProductionCluster : IProductionCluster
 
     public bool StatefulSetsReady { get; set; }
 
+    /// <summary>The Secrets that exist, whatever keys they have, as namespace/name.</summary>
+    public HashSet<string> ExistingSecrets { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>What each Vault node answers about being initialized. A node left out does not answer.</summary>
+    public Dictionary<Uri, bool> VaultNodesInitialized { get; } = [];
+
     public List<IKubernetesObject<V1ObjectMeta>> Applied { get; } = [];
 
     public Production? StatusWritten { get; private set; }
@@ -39,6 +45,14 @@ public class FakeProductionCluster : IProductionCluster
 
     public Task<string?> GetSecretValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken) =>
         Task.FromResult(AppliedSecretValue(name, key) ?? SecretValues.GetValueOrDefault($"{@namespace}/{name}/{key}"));
+
+    public Task<bool> SecretExistsAsync(string @namespace, string name, CancellationToken cancellationToken) =>
+        Task.FromResult(ExistingSecrets.Contains($"{@namespace}/{name}") || AppliedNamed<V1Secret>(name) is not null);
+
+    public Task<bool?> GetVaultInitializedAsync(Uri vault, CancellationToken cancellationToken) =>
+        Task.FromResult(VaultNodesInitialized.TryGetValue(vault, out var initialized) ? initialized : (bool?)null);
+
+    public static Uri VaultNode(int ordinal) => new($"http://ledger-vault-{ordinal}.ledger-vault-nodes.apps.svc.cluster.local:8200");
 
     public Task<bool> HasDefinitionAsync(string name, CancellationToken cancellationToken) => Task.FromResult(Definitions.Contains(name));
 

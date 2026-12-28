@@ -66,6 +66,11 @@ public static class ProductionConditions
     public const string CertificatesReady = "CertificatesReady";
 
     /// <summary>
+    /// The encryption certificate and any previous certificates are available in the Production's encryption Secret.
+    /// </summary>
+    public const string EncryptionCertificateReady = "EncryptionCertificateReady";
+
+    /// <summary>
     /// The database is ready and Chronicle has its connection.
     /// </summary>
     public const string DatabaseReady = "DatabaseReady";

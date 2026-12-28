@@ -33,6 +33,10 @@ public class FakeProductionCluster : IProductionCluster
 
     public List<IKubernetesObject<V1ObjectMeta>> Applied { get; } = [];
 
+    public List<string> SecretCreationAttempts { get; } = [];
+
+    public V1Secret? ConcurrentSecret { get; set; }
+
     public Production? StatusWritten { get; private set; }
 
     public IEnumerable<T> AppliedOf<T>() => Applied.OfType<T>();
@@ -45,6 +49,51 @@ public class FakeProductionCluster : IProductionCluster
 
     public Task<string?> GetSecretValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken) =>
         Task.FromResult(AppliedSecretValue(name, key) ?? SecretValues.GetValueOrDefault($"{@namespace}/{name}/{key}"));
+
+    public Task<IReadOnlyDictionary<string, byte[]>?> GetSecretDataAsync(string @namespace, string name, CancellationToken cancellationToken)
+    {
+        var prefix = $"{@namespace}/{name}/";
+        var data = SecretValues.Where(entry => entry.Key.StartsWith(prefix, StringComparison.Ordinal))
+            .ToDictionary(entry => entry.Key[prefix.Length..], entry => Encoding.UTF8.GetBytes(entry.Value), StringComparer.Ordinal);
+        var secret = AppliedOf<V1Secret>().SingleOrDefault(candidate => candidate.Metadata.NamespaceProperty == @namespace && candidate.Metadata.Name == name);
+        if (secret?.Data is { } bytes)
+        {
+            foreach (var entry in bytes)
+            {
+                data[entry.Key] = (byte[])entry.Value.Clone();
+            }
+        }
+
+        return Task.FromResult<IReadOnlyDictionary<string, byte[]>?>(secret is not null || data.Count > 0 || ExistingSecrets.Contains($"{@namespace}/{name}") ? data : null);
+    }
+
+    public async Task<bool> TryCreateSecretAsync(V1Secret secret, CancellationToken cancellationToken)
+    {
+        var name = secret.Metadata.Name;
+        var @namespace = secret.Metadata.NamespaceProperty;
+        SecretCreationAttempts.Add(name);
+        if (ConcurrentSecret is { } winner && winner.Metadata.Name == name && winner.Metadata.NamespaceProperty == @namespace)
+        {
+            ConcurrentSecret = null;
+            await ApplyAsync(winner, cancellationToken);
+        }
+
+        if (await GetSecretDataAsync(@namespace, name, cancellationToken) is not null)
+        {
+            return false;
+        }
+
+        // Kubernetes stores a copy; the caller can clear its buffers after the request.
+        await ApplyAsync(new V1Secret
+        {
+            ApiVersion = secret.ApiVersion,
+            Kind = secret.Kind,
+            Metadata = secret.Metadata,
+            Type = secret.Type,
+            Data = secret.Data.ToDictionary(entry => entry.Key, entry => (byte[])entry.Value.Clone(), StringComparer.Ordinal)
+        }, cancellationToken);
+        return true;
+    }
 
     public Task<bool> SecretExistsAsync(string @namespace, string name, CancellationToken cancellationToken) =>
         Task.FromResult(ExistingSecrets.Contains($"{@namespace}/{name}") || AppliedNamed<V1Secret>(name) is not null);

@@ -41,6 +41,9 @@ public static class ChronicleWorkload
     /// </summary>
     public const string CertificateDirectory = "/run/secrets/chronicle-tls";
 
+    const string EncryptionDirectory = "/run/secrets/chronicle-encryption";
+    const string EncryptionVolume = "chronicle-encryption";
+
     /// <summary>
     /// Where the password of the federation listener's certificate is mounted.
     /// </summary>
@@ -112,25 +115,15 @@ public static class ChronicleWorkload
     /// </summary>
     /// <param name="production">The Production.</param>
     /// <param name="kernel">The kernel configuration of the Production.</param>
+    /// <param name="previousEncryptionCertificates">The number of previous encryption certificates, or null to use the legacy TLS keystore for encryption.</param>
     /// <returns>The StatefulSet.</returns>
-    public static V1StatefulSet StatefulSet(Production production, ChronicleKernelConfiguration kernel)
+    public static V1StatefulSet StatefulSet(Production production, ChronicleKernelConfiguration kernel, int? previousEncryptionCertificates)
     {
         var names = ProductionNames.For(production);
         var spec = production.Spec;
         var labels = ProductionMetadata.Labels(production, Component);
 
-        var environment = kernel.EnvironmentVariables
-            .Append(new($"{Prefix}Tls__CertificatePath", $"{CertificateDirectory}/{ProductionCertificates.KeystoreKey}"))
-            .Append(new($"{Prefix}EncryptionCertificate__CertificatePath", $"{CertificateDirectory}/{ProductionCertificates.KeystoreKey}"))
-            .Append(new($"{Prefix}Authentication__AdminUser__Username", ChronicleCredentials.AdminUserName))
-            .OrderBy(pair => pair.Key, StringComparer.Ordinal)
-            .Select(pair => new V1EnvVar { Name = pair.Key, Value = pair.Value })
-            .ToList();
-
-        // Values that are secret come from their Secrets and never stand in the StatefulSet.
-        // The kernel's OAuth authority refuses to start in production without an encryption certificate to protect its keys: it reuses the keystore.
-        environment.Add(FromSecret($"{Prefix}Tls__CertificatePassword", names.KeystorePassword, ProductionCertificates.KeystorePasswordKey));
-        environment.Add(FromSecret($"{Prefix}EncryptionCertificate__CertificatePassword", names.KeystorePassword, ProductionCertificates.KeystorePasswordKey));
+        var environment = BaseEnvironment(kernel, names, previousEncryptionCertificates is null);
         environment.Add(FromSecret($"{Prefix}Authentication__AdminUser__Password", names.Credentials, ChronicleCredentials.AdminPasswordKey));
         environment.Add(FromSecret($"{Prefix}Clients__0__ClientId", names.Credentials, ChronicleCredentials.ClientIdKey));
         environment.Add(FromSecret($"{Prefix}Clients__0__ClientSecret", names.Credentials, ChronicleCredentials.ClientSecretKey));
@@ -166,6 +159,11 @@ public static class ChronicleWorkload
             }
         };
         var mounts = new List<V1VolumeMount> { new() { Name = CertificateVolume, MountPath = CertificateDirectory, ReadOnlyProperty = true } };
+        if (previousEncryptionCertificates is { } previousCount)
+        {
+            volumes.Add(EncryptionCertificates(names, previousCount, environment));
+            mounts.Add(new() { Name = EncryptionVolume, MountPath = EncryptionDirectory, ReadOnlyProperty = true });
+        }
 
         var containerPorts = new List<V1ContainerPort>
         {
@@ -242,6 +240,53 @@ public static class ChronicleWorkload
                 }
             }
         };
+    }
+
+    static List<V1EnvVar> BaseEnvironment(ChronicleKernelConfiguration kernel, ProductionNames names, bool legacyEncryption)
+    {
+        var variables = kernel.EnvironmentVariables
+            .Append(new($"{Prefix}Tls__CertificatePath", $"{CertificateDirectory}/{ProductionCertificates.KeystoreKey}"))
+            .Append(new($"{Prefix}Authentication__AdminUser__Username", ChronicleCredentials.AdminUserName));
+        if (legacyEncryption)
+        {
+            // Older versions cannot keep a previous certificate. Leave their TLS keystore settings as they were.
+            variables = variables.Append(new($"{Prefix}EncryptionCertificate__CertificatePath", $"{CertificateDirectory}/{ProductionCertificates.KeystoreKey}"));
+        }
+
+        var environment = variables.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => new V1EnvVar { Name = pair.Key, Value = pair.Value })
+            .ToList();
+
+        // Values that are secret come from their Secrets and never stand in the StatefulSet.
+        environment.Add(FromSecret($"{Prefix}Tls__CertificatePassword", names.KeystorePassword, ProductionCertificates.KeystorePasswordKey));
+        if (legacyEncryption)
+        {
+            environment.Add(FromSecret($"{Prefix}EncryptionCertificate__CertificatePassword", names.KeystorePassword, ProductionCertificates.KeystorePasswordKey));
+        }
+
+        return environment;
+    }
+
+    static V1Volume EncryptionCertificates(ProductionNames names, int previousCount, List<V1EnvVar> environment)
+    {
+        var active = ChronicleEncryptionCertificate.ActiveCertificate;
+        var files = new List<V1KeyToPath> { new() { Key = active, Path = active } };
+        AddEncryptionSettings(environment, names.ChronicleEncryption, string.Empty, (active, ChronicleEncryptionCertificate.ActivePassword));
+        for (var index = 0; index < previousCount; index++)
+        {
+            var file = ChronicleEncryptionCertificate.PreviousCertificate(index);
+            files.Add(new() { Key = file, Path = file });
+            AddEncryptionSettings(environment, names.ChronicleEncryption, $"Previous__{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}__", (file, ChronicleEncryptionCertificate.PreviousPassword(index)));
+        }
+
+        return new() { Name = EncryptionVolume, Secret = new() { SecretName = names.ChronicleEncryption, DefaultMode = 0x120, Items = files } };
+    }
+
+    static void AddEncryptionSettings(List<V1EnvVar> environment, string secret, string entry, (string Certificate, string Password) file)
+    {
+        var setting = $"{Prefix}EncryptionCertificate__{entry}";
+        environment.Add(new() { Name = $"{setting}CertificatePath", Value = $"{EncryptionDirectory}/{file.Certificate}" });
+        environment.Add(FromSecret($"{setting}CertificatePassword", secret, file.Password));
     }
 
     static V1EnvVar FromSecret(string name, string secret, string key) =>

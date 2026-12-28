@@ -39,6 +39,7 @@ public abstract class a_production_reconciliation : Specification
         _authentication = Substitute.For<IOperatorClientAuthentication>();
         _authentication.AuthenticatesAsync(ProductionSamples.Names, Arg.Any<string>(), CertificateAuthority, Arg.Any<CancellationToken>()).Returns(true);
         _cluster.SecretValues["apps/ledger-mongo/connectionString"] = DatabaseConnection;
+        _cluster.SecretValues["apps/ledger-chronicle-keystore/password"] = GeneratedSecret.New();
         _cluster.SecretValues["apps/ledger-chronicle-tls/keystore.p12"] = "keystore";
         _cluster.SecretValues["apps/ledger-chronicle-tls/ca.crt"] = CertificateAuthority;
     }

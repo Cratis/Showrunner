@@ -21,6 +21,23 @@ public interface IProductionCluster
     Task<string?> GetSecretValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reads the binary data of a Secret. Its values must never be logged.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="name">The name of the Secret.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Null only if the Secret does not exist; an existing Secret may have no data.</returns>
+    Task<IReadOnlyDictionary<string, byte[]>?> GetSecretDataAsync(string @namespace, string name, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Creates a Secret without replacing or updating an existing one.
+    /// </summary>
+    /// <param name="secret">The Secret to create.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>True if created; false if it already existed.</returns>
+    Task<bool> TryCreateSecretAsync(V1Secret secret, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Reads whether a Secret exists, whatever keys it has.
     /// </summary>
     /// <param name="namespace">The namespace.</param>

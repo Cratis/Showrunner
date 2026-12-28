@@ -1,7 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Net;
 using Cratis.Showrunner.StageManager.Performances;
+using k8s.Autorest;
 
 namespace Cratis.Showrunner.StageManager.Productions;
 
@@ -18,6 +20,51 @@ public class ProductionCluster(IKubernetesClient client, IClusterResources resou
     /// <inheritdoc/>
     public Task<string?> GetSecretValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken) =>
         resources.GetSecretValueAsync(@namespace, name, key, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyDictionary<string, byte[]>?> GetSecretDataAsync(string @namespace, string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var secret = await client.ApiClient.CoreV1.ReadNamespacedSecretAsync(name, @namespace, cancellationToken: cancellationToken);
+            return secret.Data is { } data ? new Dictionary<string, byte[]>(data, StringComparer.Ordinal) : new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        }
+        catch (HttpOperationException exception) when (exception.Response?.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+        catch (HttpOperationException exception)
+        {
+            throw SecretRequestFailed("read", @namespace, name, exception.Response?.StatusCode);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            throw SecretRequestFailed("read", @namespace, name, null);
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> TryCreateSecretAsync(V1Secret secret, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await client.CreateAsync(secret, cancellationToken);
+            return true;
+        }
+        catch (HttpOperationException exception) when (exception.Response?.StatusCode == HttpStatusCode.Conflict)
+        {
+            return false;
+        }
+        catch (HttpOperationException exception)
+        {
+            // Do not propagate the Kubernetes request or response body: either may include Secret data.
+            throw SecretRequestFailed("create", secret.Metadata.NamespaceProperty, secret.Metadata.Name, exception.Response?.StatusCode);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            throw SecretRequestFailed("create", secret.Metadata.NamespaceProperty, secret.Metadata.Name, null);
+        }
+    }
 
     /// <inheritdoc/>
     public async Task<bool> SecretExistsAsync(string @namespace, string name, CancellationToken cancellationToken) =>
@@ -78,4 +125,7 @@ public class ProductionCluster(IKubernetesClient client, IClusterResources resou
     /// <inheritdoc/>
     public async Task UpdateStatusAsync(Production production, CancellationToken cancellationToken) =>
         await client.UpdateStatusAsync(production, cancellationToken);
+
+    static HttpRequestException SecretRequestFailed(string operation, string @namespace, string name, HttpStatusCode? status) =>
+        new($"The Kubernetes API failed to {operation} Secret '{@namespace}/{name}' (HTTP {status?.ToString() ?? "unknown"}).", inner: null, statusCode: status);
 }

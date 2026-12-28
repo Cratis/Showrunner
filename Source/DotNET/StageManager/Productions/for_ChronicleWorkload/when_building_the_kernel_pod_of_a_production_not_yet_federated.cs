@@ -29,6 +29,6 @@ public class when_building_the_kernel_pod_of_a_production_not_yet_federated : Sp
     [Fact] void should_list_it_once_when_federation_is_on() => _federated.Count(variable => variable.Name == Variable).ShouldEqual(1);
 
     static V1EnvVar[] Variables(Production production) =>
-        [.. ChronicleWorkload.StatefulSet(production, ChronicleKernelConfiguration.Build(production.Spec, ProductionSamples.Names)).Spec.Template.Spec.Containers[0].Env];
+        [.. ChronicleWorkload.StatefulSet(production, ChronicleKernelConfiguration.Build(production.Spec, ProductionSamples.Names), 0).Spec.Template.Spec.Containers[0].Env];
 }
 #endif

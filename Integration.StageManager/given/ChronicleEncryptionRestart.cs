@@ -81,7 +81,7 @@ internal static class ChronicleEncryptionRestart
         }).listen(8443);
         """;
 
-    internal static async Task<(bool Delivered, bool MissingCertificate, bool TokenIssued, bool RetiredKeys)> Run(bool upgrade)
+    internal static async Task<(bool Delivered, bool MissingCertificate, bool TokenIssued, bool RetiredKeys)> Run(bool upgrade, bool newProduction = false)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         var cancellationToken = timeout.Token;
@@ -98,24 +98,33 @@ internal static class ChronicleEncryptionRestart
         using var deliveries = Client(receiverCertificate, receiver, TargetPort);
         var production = ProductionSamples.Production(ProductionSamples.External());
         // The legacy version selects the shared-certificate settings; both containers run the same production image.
-        production.Spec.Version = "16.33.0";
+        if (!newProduction)
+        {
+            production.Spec.Version = "16.33.0";
+        }
         var cluster = new FakeProductionCluster();
         cluster.SecretValues["apps/ledger-mongo/connectionString"] = "mongodb://unused";
         await PutSecret(cluster, "ledger-chronicle-keystore", new() { ["password"] = Encoding.UTF8.GetBytes(tlsPassword) }, cancellationToken);
+        if (newProduction)
+        {
+            await Reconcile(production, cluster, cancellationToken);
+        }
+
         await SetTls(cluster, tlsBefore, tlsPassword, cancellationToken);
         await Reconcile(production, cluster, cancellationToken);
         await using (var chronicle = await StartChronicle(cluster, network, data, receiverCertificate, tlsBefore, cancellationToken))
         {
             using var client = Client(tlsBefore, chronicle, ChroniclePort);
             var token = await GetToken(client, cluster, cancellationToken);
-            Assert.True(token is not null, "Chronicle did not issue the initial client token.");
+            Require(token is not null, "Chronicle did not issue the initial client token.");
+            await EnsureStoredDataProtectionKey(client, token!, cancellationToken);
             using var grpc = Channel(client);
             var admin = await GetToken(client, cluster, cancellationToken, administrator: true);
-            Assert.True(admin is not null, "Chronicle did not issue the initial administrator token.");
+            Require(admin is not null, "Chronicle did not issue the initial administrator token.");
             var call = Authenticated(admin!, cancellationToken);
             await RegisterWebhook(grpc, receiverSecret, call);
             await Append(grpc, "before-renewal", call);
-            Assert.True(await WaitUntil(async () => await WasDelivered(deliveries, "before-renewal", cancellationToken), cancellationToken), "The original certificate did not deliver the authenticated webhook.");
+            Require(await WaitUntil(async () => await WasDelivered(deliveries, "before-renewal", cancellationToken), cancellationToken), "The original certificate did not deliver the authenticated webhook.");
         }
 
         if (upgrade)
@@ -145,7 +154,8 @@ internal static class ChronicleEncryptionRestart
             missing = await KeystoreMissing(restartedGrpc, restarted, restartedCall, cancellationToken);
             return delivered || missing;
         }, cancellationToken);
-        var retiredKeys = await HasRetiredKeys(restartedClient, newToken, cancellationToken);
+        using var report = await CertificateDiagnostics(restartedClient, newToken, cancellationToken);
+        var retiredKeys = report.RootElement.GetProperty("retiredCertificatesInUse").GetBoolean();
         return (delivered, missing, true, retiredKeys);
     }
 
@@ -314,13 +324,13 @@ internal static class ChronicleEncryptionRestart
     static async Task RegisterWebhook(GrpcChannel channel, string receiverSecret, CallContext call)
     {
         var store = await channel.CreateGrpcService<IEventStores>().EnsureEventStore(new() { Name = Store }, call);
-        Assert.True(store.IsSuccess, "The fixture event store was not registered.");
+        Require(store.IsSuccess, "The fixture event store was not registered.");
         var eventTypes = await channel.CreateGrpcService<IEventTypes>().RegisterEventTypes(new()
         {
             EventStore = Store,
             Types = [new() { Type = new() { Id = EventTypeId, Generation = 1 }, Schema = Schema, Generations = [new() { Generation = 1, Schema = Schema }] }]
         }, call);
-        Assert.True(eventTypes.IsSuccess, "The fixture event type was not registered.");
+        Require(eventTypes.IsSuccess, "The fixture event type was not registered.");
         var webhook = await channel.CreateGrpcService<IWebhooks>().AddWebhook(new()
         {
             EventStore = Store,
@@ -334,7 +344,7 @@ internal static class ChronicleEncryptionRestart
             OAuthClientId = TargetHost,
             OAuthClientSecret = receiverSecret
         }, call);
-        Assert.True(webhook.IsSuccess, "The authenticated webhook was not registered.");
+        Require(webhook.IsSuccess, "The authenticated webhook was not registered.");
     }
 
     static async Task Append(GrpcChannel channel, string marker, CallContext call)
@@ -349,7 +359,7 @@ internal static class ChronicleEncryptionRestart
             Content = JsonSerializer.Serialize(new { marker }),
             Occurred = DateTimeOffset.UtcNow
         }, call);
-        Assert.True(appended.IsSuccess && appended.Response.IsSuccess, "The probe event was not appended.");
+        Require(appended.IsSuccess && appended.Response.IsSuccess, "The probe event was not appended.");
     }
 
     static async Task<bool> WasDelivered(HttpClient client, string marker, CancellationToken cancellationToken)
@@ -362,24 +372,47 @@ internal static class ChronicleEncryptionRestart
     {
         const string MissingCertificate = "EncryptionCertificateNotInRing";
         var partitions = await channel.CreateGrpcService<IFailedPartitions>().GetFailedPartitions(new() { EventStore = Store, Namespace = EventNamespace, ObserverId = Webhook }, call);
-        if (partitions.SelectMany(partition => partition.Attempts).Any(attempt => attempt.StackTrace?.Contains(MissingCertificate, StringComparison.Ordinal) == true))
+        if (partitions.SelectMany(partition => partition.Attempts).Any(attempt =>
+            attempt.StackTrace?.Contains(MissingCertificate, StringComparison.Ordinal) == true || attempt.Messages.Any(MissingCertificateMessage)))
         {
             return true;
         }
 
         // The subscription can fail before an event reaches the failed-partition path.
         var (stdout, stderr) = await container.GetLogsAsync(ct: cancellationToken);
-        return stdout.Contains(MissingCertificate, StringComparison.Ordinal) || stderr.Contains(MissingCertificate, StringComparison.Ordinal);
+        return stdout.Contains(MissingCertificate, StringComparison.Ordinal) || stderr.Contains(MissingCertificate, StringComparison.Ordinal) ||
+            MissingCertificateMessage(stdout) || MissingCertificateMessage(stderr);
     }
 
-    static async Task<bool> HasRetiredKeys(HttpClient client, string token, CancellationToken cancellationToken)
+    static bool MissingCertificateMessage(string message) =>
+        message.Contains("was protected by the encryption certificate", StringComparison.Ordinal) && message.Contains("is not in the ring", StringComparison.Ordinal);
+
+    static async Task EnsureStoredDataProtectionKey(HttpClient client, string token, CancellationToken cancellationToken)
+    {
+        // Antiforgery tokens exercise the same persistent Data Protection ring, even when the OAuth token format does not.
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/.cratis/antiforgery");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await client.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        using var report = await CertificateDiagnostics(client, token, cancellationToken);
+        Require(report.RootElement.GetProperty("dataProtectionKeys").EnumerateArray().Any(), "The fixture did not store a Data Protection key protected by a certificate.");
+    }
+
+    static async Task<JsonDocument> CertificateDiagnostics(HttpClient client, string token, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/diagnostics/encryption-certificates");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await client.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
-        using var report = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-        return report.RootElement.GetProperty("retiredCertificatesInUse").GetBoolean();
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+    }
+
+    static void Require(bool condition, string failure)
+    {
+        if (!condition)
+        {
+            throw new InvalidOperationException(failure);
+        }
     }
 
     static async Task<bool> WaitUntil(Func<Task<bool>> condition, CancellationToken cancellationToken)

@@ -31,8 +31,8 @@ public class when_an_external_database_is_reconciled : a_production_reconciliati
     [Fact] void should_write_chronicle_a_pkcs12_keystore() => _cluster.AppliedNamed<CertManagerCertificate>("ledger-chronicle-tls")!.Spec["keystores"]!["pkcs12"]!["create"]!.GetValue<bool>().ShouldBeTrue();
     [Fact] void should_cover_every_node_of_the_service_in_the_certificate() => _cluster.AppliedNamed<CertManagerCertificate>("ledger-chronicle-tls")!.Spec["dnsNames"]!.AsArray().Select(name => name!.GetValue<string>()).ShouldContain("*.ledger-chronicle.apps.svc.cluster.local");
     [Fact] void should_point_chronicle_at_the_keystore() => Environment("Cratis__Chronicle__Tls__CertificatePath")!.Value.ShouldEqual("/run/secrets/chronicle-tls/keystore.p12");
-    [Fact] void should_give_chronicle_the_keystore_as_its_encryption_certificate() => Environment("Cratis__Chronicle__EncryptionCertificate__CertificatePath")!.Value.ShouldEqual("/run/secrets/chronicle-tls/keystore.p12");
-    [Fact] void should_give_chronicle_the_encryption_certificate_password_from_the_keystore_secret() => Environment("Cratis__Chronicle__EncryptionCertificate__CertificatePassword")!.ValueFrom.SecretKeyRef.Name.ShouldEqual("ledger-chronicle-keystore");
+    [Fact] void should_give_chronicle_the_active_encryption_certificate() => Environment("Cratis__Chronicle__EncryptionCertificate__CertificatePath")!.Value.ShouldEqual("/run/secrets/chronicle-encryption/active.p12");
+    [Fact] void should_give_chronicle_the_encryption_certificate_password_from_its_own_secret() => Environment("Cratis__Chronicle__EncryptionCertificate__CertificatePassword")!.ValueFrom.SecretKeyRef.Name.ShouldEqual("ledger-chronicle-encryption");
     [Fact] void should_give_chronicle_the_keystore_password_from_its_secret() => Environment("Cratis__Chronicle__Tls__CertificatePassword")!.ValueFrom.SecretKeyRef.Name.ShouldEqual("ledger-chronicle-keystore");
     [Fact] void should_bootstrap_the_client_of_the_applications_from_its_secret() => Environment("Cratis__Chronicle__Clients__0__ClientSecret")!.ValueFrom.SecretKeyRef.Name.ShouldEqual("ledger-chronicle-credentials");
     [Fact] void should_bootstrap_the_administrator_from_its_secret() => Environment("Cratis__Chronicle__Authentication__AdminUser__Password")!.ValueFrom.SecretKeyRef.Key.ShouldEqual("adminPassword");
@@ -47,7 +47,7 @@ public class when_an_external_database_is_reconciled : a_production_reconciliati
     [Fact] void should_report_the_connection_secret() => _production.Status.ConnectionSecretName.ShouldEqual("ledger-chronicle-connection");
     [Fact] void should_report_the_address() => _production.Status.ChronicleAddress.ShouldEqual("chronicle+srv://ledger-chronicle.apps.svc.cluster.local");
     [Fact] void should_report_the_database_it_runs_with() => _production.Status.Database.ShouldEqual("MongoDB/External");
-    [Fact] void should_own_everything_it_creates() => _cluster.Applied.TrueForAll(resource => resource.Metadata.OwnerReferences.Single().Kind == "Production").ShouldBeTrue();
+    [Fact] void should_own_the_resources_other_than_the_encryption_secret() => _cluster.Applied.Where(resource => resource.Metadata.Name != "ledger-chronicle-encryption").All(resource => resource.Metadata.OwnerReferences.Single().Kind == "Production").ShouldBeTrue();
     [Fact] void should_keep_the_client_secret_out_of_the_status() => StatusAsJson.Contains(_cluster.AppliedSecretValue("ledger-chronicle-credentials", "clientSecret")!, StringComparison.Ordinal).ShouldBeFalse();
     [Fact] void should_write_the_status() => _cluster.StatusWritten.ShouldEqual(_production);
 }

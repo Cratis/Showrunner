@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text;
 using Cratis.DependencyInjection;
 
 namespace Cratis.Showrunner.StageManager.Productions;
@@ -22,6 +23,8 @@ public class ProductionReconciler(
     TimeProvider time,
     ILogger<ProductionReconciler> logger)
 {
+    readonly ChronicleEncryptionCertificate _encryptionCertificate = new(cluster, time);
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ProductionReconciler"/> class with the Chronicle authentication check.
     /// </summary>
@@ -95,7 +98,8 @@ public class ProductionReconciler(
         production.Status.Vault = ManagedVault.ModeOf(production.Spec);
         production.Status.ChronicleAddress = ChronicleConnectionSecret.AddressOf(names);
 
-        var certificateAuthority = await ApplyCertificatesAsync(production, names, status, cancellationToken);
+        var (canStart, previousEncryptionCertificates) = await _encryptionCertificate.EnsureAsync(production, status, cancellationToken);
+        var certificateAuthority = canStart ? await ApplyCertificatesAsync(production, names, status, cancellationToken) : null;
         var credentials = await EnsureCredentialsAsync(production, names, cancellationToken);
         var operatorSecret = await EnsureOperatorClientAsync(production, names, cancellationToken);
         var databaseReady = await ApplyDatabaseAsync(production, names, status, cancellationToken);
@@ -113,7 +117,7 @@ public class ProductionReconciler(
 
         // Chronicle cannot start without its certificate and its database connection, so it waits for both.
         var chronicleReady = certificateAuthority is not null && databaseReady && vaultReady
-            ? await ApplyChronicleAsync(production, prepared, status, cancellationToken)
+            ? await ApplyChronicleAsync(production, ChronicleWorkload.StatefulSet(production, prepared.Kernel, previousEncryptionCertificates), status, cancellationToken)
             : WaitForChronicleDependencies(status);
 
         await CheckOperatorClientAsync(names, operatorSecret, chronicleReady ? certificateAuthority : null, status, cancellationToken);
@@ -129,11 +133,11 @@ public class ProductionReconciler(
         status.Set(ProductionConditions.ConnectionAvailable, true, "Written", $"Applications connect with the Secret '{names.Connection}'.");
     }
 
-    async Task<bool> ApplyChronicleAsync(Production production, PreparedProduction prepared, ProductionStatusBuilder status, CancellationToken cancellationToken)
+    async Task<bool> ApplyChronicleAsync(Production production, V1StatefulSet statefulSet, ProductionStatusBuilder status, CancellationToken cancellationToken)
     {
         var names = ProductionNames.For(production);
         await cluster.ApplyAsync(ChronicleWorkload.Service(production), cancellationToken);
-        await cluster.ApplyAsync(ChronicleWorkload.StatefulSet(production, prepared.Kernel), cancellationToken);
+        await cluster.ApplyAsync(statefulSet, cancellationToken);
         production.Status.Version = production.Spec.Version;
         var readiness = await cluster.GetStatefulSetReadinessAsync(names.Namespace, names.Chronicle, cancellationToken);
         var chronicleReady = readiness?.IsReady ?? false;
@@ -145,10 +149,9 @@ public class ProductionReconciler(
 
     async Task<string?> ApplyCertificatesAsync(Production production, ProductionNames names, ProductionStatusBuilder status, CancellationToken cancellationToken)
     {
-        var password = await cluster.GetSecretValueAsync(names.Namespace, names.KeystorePassword, ProductionCertificates.KeystorePasswordKey, cancellationToken);
-        if (password is null)
+        if (!await EnsureTlsPasswordAsync(production, names, status, cancellationToken))
         {
-            await cluster.ApplyAsync(ProductionMetadata.Secret(production, names.KeystorePassword, "certificates", new Dictionary<string, string> { [ProductionCertificates.KeystorePasswordKey] = GeneratedSecret.New() }), cancellationToken);
+            return null;
         }
 
         // The kernel refuses to hold a federation identity without a key-encryption key outside its databases, and the connection page of an
@@ -170,15 +173,42 @@ public class ProductionReconciler(
             });
         }
 
-        var keystore = await cluster.GetSecretValueAsync(names.Namespace, names.ChronicleTls, ProductionCertificates.KeystoreKey, cancellationToken);
-        var certificateAuthority = await cluster.GetSecretValueAsync(names.Namespace, names.ChronicleTls, ProductionCertificates.CertificateAuthorityKey, cancellationToken);
-        var issued = keystore is not null && certificateAuthority is not null;
+        var certificateAuthority = await ReadIssuedCertificateAuthorityAsync(names, cancellationToken);
+        var issued = certificateAuthority is not null;
         status.Set(
             ProductionConditions.CertificatesReady,
             issued,
             issued ? "Issued" : "NotIssued",
             issued ? $"Chronicle's certificate is in the Secret '{names.ChronicleTls}'." : $"cert-manager has not issued Chronicle's certificate into the Secret '{names.ChronicleTls}' yet.");
-        return issued ? certificateAuthority : null;
+        return certificateAuthority;
+    }
+
+    async Task<string?> ReadIssuedCertificateAuthorityAsync(ProductionNames names, CancellationToken cancellationToken)
+    {
+        var tls = await cluster.GetSecretDataAsync(names.Namespace, names.ChronicleTls, cancellationToken);
+        return tls?.GetValueOrDefault(ProductionCertificates.KeystoreKey) is { Length: > 0 } &&
+               tls.GetValueOrDefault(ProductionCertificates.CertificateAuthorityKey) is { } ca ? Encoding.UTF8.GetString(ca) : null;
+    }
+
+    async Task<bool> EnsureTlsPasswordAsync(Production production, ProductionNames names, ProductionStatusBuilder status, CancellationToken cancellationToken)
+    {
+        if (await ChronicleEncryptionCertificate.ReadTlsPasswordAsync(cluster, names, cancellationToken) is not null)
+        {
+            return true;
+        }
+
+        var tls = await cluster.GetSecretDataAsync(names.Namespace, names.ChronicleTls, cancellationToken);
+        if (tls?.GetValueOrDefault(ProductionCertificates.KeystoreKey) is not { Length: > 0 })
+        {
+            await cluster.TryCreateSecretAsync(ProductionMetadata.Secret(production, names.KeystorePassword, "certificates", new Dictionary<string, string> { [ProductionCertificates.KeystorePasswordKey] = GeneratedSecret.New() }), cancellationToken);
+            if (await ChronicleEncryptionCertificate.ReadTlsPasswordAsync(cluster, names, cancellationToken) is not null)
+            {
+                return true;
+            }
+        }
+
+        status.Set(ProductionConditions.CertificatesReady, false, "KeystorePasswordMissing", $"The Secret '{names.KeystorePassword}' has no keystore password. Restore it before retrying.");
+        return false;
     }
 
     async Task<ChronicleCredentials> EnsureCredentialsAsync(Production production, ProductionNames names, CancellationToken cancellationToken)

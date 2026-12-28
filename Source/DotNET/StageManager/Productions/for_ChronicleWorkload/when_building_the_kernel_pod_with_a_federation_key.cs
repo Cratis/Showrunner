@@ -14,7 +14,7 @@ public class when_building_the_kernel_pod_with_a_federation_key : Specification
     void Because()
     {
         var production = ProductionSamples.Production(ProductionSamples.External());
-        _statefulSet = ChronicleWorkload.StatefulSet(production, ChronicleKernelConfiguration.Build(production.Spec, ProductionSamples.Names));
+        _statefulSet = ChronicleWorkload.StatefulSet(production, ChronicleKernelConfiguration.Build(production.Spec, ProductionSamples.Names), 0);
     }
 
     [Fact] void should_tell_the_kernel_where_the_key_is() => _statefulSet.Spec.Template.Spec.Containers[0].Env.Single(variable => variable.Name == "Cratis__Chronicle__Federation__Hosted__KeyEncryptionKeyPath").Value.ShouldEqual("/run/secrets/chronicle-federation-key/key");

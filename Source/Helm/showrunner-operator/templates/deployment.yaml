@@ -9,9 +9,13 @@ metadata:
     {{- include "showrunner-operator.labels" . | nindent 4 }}
 spec:
   replicas: {{ include "showrunner-operator.replicaCount" . }}
-  # The operator does not elect a leader, so an upgrade stops the old pod before it starts the new one.
+  # The operator does not elect a leader, so an upgrade tells the old pod to stop before it creates the new one.
+  # Not Recreate: server-side apply is refused when the Deployment already has the default rolling update settings.
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       {{- include "showrunner-operator.selectorLabels" . | nindent 6 }}

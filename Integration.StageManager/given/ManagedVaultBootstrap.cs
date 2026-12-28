@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Cratis.Showrunner.StageManager.Productions;
@@ -167,7 +168,7 @@ internal sealed class ManagedVaultBootstrap : IAsyncDisposable
         async () =>
         {
             var result = await Exec("grep -c \"^get $1\\$\" /secrets/.calls", cancellationToken, ChronicleSecret);
-            return int.TryParse(result.Stdout.Trim(), out var reads) && reads >= SeveralPasses;
+            return int.TryParse(result.Stdout.Trim(), CultureInfo.InvariantCulture, out var reads) && reads >= SeveralPasses;
         },
         cancellationToken);
 
@@ -191,7 +192,7 @@ internal sealed class ManagedVaultBootstrap : IAsyncDisposable
         async () => await SealStatus(node, cancellationToken) is { Initialized: true, Sealed: false },
         cancellationToken);
 
-    internal async Task<IReadOnlyList<string>> RaftPeers(Node node, CancellationToken cancellationToken)
+    internal async Task<string[]> RaftPeers(Node node, CancellationToken cancellationToken)
     {
         var answer = await AsRoot(node, "GET", "sys/storage/raft/configuration", string.Empty, cancellationToken);
         if (answer is null)

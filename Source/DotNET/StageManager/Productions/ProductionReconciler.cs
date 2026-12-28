@@ -68,6 +68,14 @@ public class ProductionReconciler(
             : ("WaitingForToken", $"The managed Vault '{names.Vault}' is unsealed; waiting for its helper to write Chronicle's token to the Secret '{names.VaultChronicleToken}'.");
     }
 
+    static string BlockedByEarlierVault(ProductionNames names, string[] secrets)
+    {
+        var (subject, them) = secrets.Length == 1
+            ? ($"the Secret '{secrets[0]}' from an earlier Vault exists", "the Secret and remove it")
+            : ($"the Secrets '{string.Join("' and '", secrets)}' from an earlier Vault exist", "the Secrets and remove them");
+        return $"The managed Vault '{names.Vault}' is not initialized because {subject}. Restore the volumes of that Vault, or, if its data is not needed, keep a copy of {them}.";
+    }
+
     static bool WaitForChronicleDependencies(ProductionStatusBuilder status)
     {
         status.Set(ProductionConditions.ChronicleReady, false, "WaitingForDependencies", "Chronicle is applied once its certificate is issued and its database and its vault are ready.");
@@ -276,6 +284,11 @@ public class ProductionReconciler(
                 var nodesReady = readiness?.IsReady ?? false;
                 var tokenWritten = nodesReady && await cluster.GetSecretValueAsync(names.Namespace, names.VaultChronicleToken, ManagedVault.TokenKey, cancellationToken) is not null;
                 var (reason, message) = VaultState(names, nodes, readiness?.Ready ?? 0, nodesReady, tokenWritten);
+                if (!nodesReady && await SecretsBlockingInitializationAsync(names, nodes, cancellationToken) is { Length: > 0 } blocking)
+                {
+                    (reason, message) = ("SecretsFromEarlierVault", BlockedByEarlierVault(names, blocking));
+                }
+
                 status.Set(ProductionConditions.VaultReady, tokenWritten, reason, message);
                 return tokenWritten;
 
@@ -286,6 +299,30 @@ public class ProductionReconciler(
             default:
                 return true;
         }
+    }
+
+    // The Secrets the helper will not initialize over, when every node also says it is not initialized. A node that does not answer proves nothing.
+    async Task<string[]> SecretsBlockingInitializationAsync(ProductionNames names, int nodes, CancellationToken cancellationToken)
+    {
+        // Read the Secrets before the nodes: the helper creates them after initializing, so a first start cannot show a Secret and then an uninitialized node.
+        var secrets = new List<string>();
+        foreach (var name in new[] { names.VaultKeys, names.VaultChronicleToken })
+        {
+            if (await cluster.SecretExistsAsync(names.Namespace, name, cancellationToken))
+            {
+                secrets.Add(name);
+            }
+        }
+
+        if (secrets.Count == 0)
+        {
+            return [];
+        }
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, nodes).Select(node => cluster.GetVaultInitializedAsync(
+            new Uri($"http://{names.Vault}-{node}.{names.VaultNodes}.{names.Namespace}.svc.cluster.local:{ManagedVault.Port}"),
+            cancellationToken)));
+        return Array.TrueForAll(answers, answer => answer == false) ? [.. secrets] : [];
     }
 
     async Task<bool> ApplyGraphAsync(Production production, ProductionNames names, ProductionStatusBuilder status, CancellationToken cancellationToken)

@@ -19,8 +19,8 @@ public class and_the_first_node_lost_its_volume : Specification
     bool _rejoined;
     string? _clusterBefore;
     string? _clusterAfter;
-    IReadOnlyList<string> _peersBefore = [];
-    IReadOnlyList<string> _peersAfter = [];
+    string[] _peersBefore = [];
+    string[] _peersAfter = [];
     bool _markerReadable;
 
     async Task Because()
@@ -32,7 +32,7 @@ public class and_the_first_node_lost_its_volume : Specification
         await Task.WhenAll(nodes.Select(node => node.Start(deadline.Token)));
 
         _formed = await bootstrap.WaitForSecret(bootstrap.ChronicleSecret, deadline.Token) &&
-            await ManagedVaultBootstrap.WaitFor(async () => (await bootstrap.RaftPeers(nodes[0], deadline.Token)).Count == 3, deadline.Token);
+            await ManagedVaultBootstrap.WaitFor(async () => (await bootstrap.RaftPeers(nodes[0], deadline.Token)).Length == 3, deadline.Token);
         foreach (var node in nodes)
         {
             _formed = _formed && await bootstrap.WaitForUnsealed(node, deadline.Token);

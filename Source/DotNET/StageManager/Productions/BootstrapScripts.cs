@@ -18,6 +18,8 @@ public static class BootstrapScripts
     /// unless a cloud key service or a transit Vault does it. The first node then mounts KV v2 at <c>secret/</c> and writes the token Chronicle uses
     /// to a Secret, as its last step so the operator can treat that Secret as "Vault is ready". The development tier hands Chronicle the root token;
     /// the production tier a token whose policy reaches only the key paths of Chronicle. That token is periodic, and every node renews it hourly.
+    /// Vault is initialized only while it answers that it is not, neither Secret exists and the keys Secret can be created; a check that fails
+    /// counts as "do not". Once Vault has returned its key, the script keeps it in memory and retries until the Secret holds it.
     /// </remarks>
     public const string Vault =
         """
@@ -39,6 +41,21 @@ public static class BootstrapScripts
         secret_exists() { kubectl get secret "$1" -n "${NAMESPACE}" >/dev/null 2>&1; }
         secret_value() { kubectl get secret "$1" -n "${NAMESPACE}" -o "jsonpath={.data.$2}" 2>/dev/null | base64 -d; }
 
+        # Prints present, absent, or unknown when the cluster cannot say.
+        secret_state() {
+            local found
+            found=$(kubectl get secret "$1" -n "${NAMESPACE}" --ignore-not-found -o name 2>/dev/null) || { echo unknown; return; }
+            if [ -n "${found}" ]; then echo present; else echo absent; fi
+        }
+
+        # Logs when the reason changes, not on every pass.
+        REASON=""
+        log_change() {
+            [ "$1" = "${REASON}" ] && return 0
+            REASON="$1"
+            log "$1"
+        }
+
         read -r -d '' POLICY <<'HCL'
         path "sys/mounts/secret"    { capabilities = ["read"] }
         path "secret/data/k1/*"     { capabilities = ["create", "read", "update"] }
@@ -53,20 +70,49 @@ public static class BootstrapScripts
         log "waiting for the Vault API at ${VAULT_ADDR} ..."
         until [ -n "$(seal_status | jq -r '.initialized | tostring')" ]; do sleep 2; done
 
+        # The key exists nowhere else, so this does not return until the Secret holds it.
+        store_keys() {
+            log "keeping the key and the root token in the Secret ${KEYS_SECRET} ..."
+            until kubectl create secret generic "${KEYS_SECRET}" -n "${NAMESPACE}" \
+                --from-literal="${KEY_NAME}=${KEY}" --from-literal="rootToken=${ROOT}" >/dev/null 2>&1; do
+                # A create can succeed and still report failure.
+                STORED=$(secret_value "${KEYS_SECRET}" "${KEY_NAME}")
+                [ -n "${STORED}" ] && [ "${STORED}" = "${KEY}" ] && break
+                if [ -n "${STORED}" ]; then
+                    log_change "the Secret ${KEYS_SECRET} holds another key; keeping the new one in memory and retrying."
+                else
+                    log_change "creating the Secret ${KEYS_SECRET} failed; keeping the key in memory and retrying."
+                fi
+                sleep 5
+            done
+        }
+
         initialize() {
+            local keys token
+            keys=$(secret_state "${KEYS_SECRET}")
+            token=$(secret_state "${CHRONICLE_SECRET}")
+            if [ "${keys}" = "present" ]; then log_change "the Secret ${KEYS_SECRET} exists, so Vault will not be initialized."; return 0; fi
+            if [ "${token}" = "present" ]; then log_change "the Secret ${CHRONICLE_SECRET} exists, so Vault will not be initialized."; return 0; fi
+            if [ "${keys}" != "absent" ] || [ "${token}" != "absent" ]; then
+                log_change "checking for the Secrets ${KEYS_SECRET} and ${CHRONICLE_SECRET} failed, so Vault will not be initialized yet."
+                return 0
+            fi
+
+            if [ "${UNSEAL}" = "secret" ]; then KEY_NAME="unsealKey"; else KEY_NAME="recoveryKey"; fi
+            kubectl create secret generic "${KEYS_SECRET}" -n "${NAMESPACE}" \
+                --from-literal="${KEY_NAME}=placeholder" --from-literal="rootToken=placeholder" --dry-run=server >/dev/null || return 1
+
             if [ "${UNSEAL}" = "secret" ]; then
                 log "initializing Vault (1 key share) ..."
                 INIT=$(curl -fsS -X PUT -d '{"secret_shares":1,"secret_threshold":1}' "${VAULT_ADDR}/v1/sys/init") || return 1
-                KEY_NAME="unsealKey"; KEY=$(echo "${INIT}" | jq -r '.keys_base64[0]')
+                KEY=$(echo "${INIT}" | jq -r '.keys_base64[0]')
             else
                 log "initializing Vault (1 recovery key share) ..."
                 INIT=$(curl -fsS -X PUT -d '{"recovery_shares":1,"recovery_threshold":1}' "${VAULT_ADDR}/v1/sys/init") || return 1
-                KEY_NAME="recoveryKey"; KEY=$(echo "${INIT}" | jq -r '.recovery_keys_base64[0]')
+                KEY=$(echo "${INIT}" | jq -r '.recovery_keys_base64[0]')
             fi
             ROOT=$(echo "${INIT}" | jq -r '.root_token')
-            log "keeping the key and the root token in the Secret ${KEYS_SECRET} ..."
-            kubectl create secret generic "${KEYS_SECRET}" -n "${NAMESPACE}" \
-                --from-literal="${KEY_NAME}=${KEY}" --from-literal="rootToken=${ROOT}"
+            store_keys
         }
 
         keep_unsealed() {
@@ -78,7 +124,11 @@ public static class BootstrapScripts
         }
 
         configure() {
-            secret_exists "${CHRONICLE_SECRET}" && return 0
+            case "$(secret_state "${CHRONICLE_SECRET}")" in
+                present) return 0 ;;
+                absent) ;;
+                *) return 1 ;;
+            esac
             secret_exists "${KEYS_SECRET}" || return 1
             [ "$(curl -s -o /dev/null -w '%{http_code}' "${VAULT_ADDR}/v1/sys/health")" = "200" ] || return 1
             ROOT=$(secret_value "${KEYS_SECRET}" rootToken)
@@ -110,7 +160,7 @@ public static class BootstrapScripts
 
         TICK=0
         while true; do
-            if [ "${ORDINAL}" = "0" ] && [ "$(seal_status | jq -r '.initialized')" != "true" ]; then
+            if [ "${ORDINAL}" = "0" ] && [ "$(seal_status | jq -r '.initialized')" = "false" ]; then
                 initialize || log "initializing failed; will retry."
             fi
             keep_unsealed || log "unsealing failed; will retry."

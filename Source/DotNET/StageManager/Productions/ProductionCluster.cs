@@ -12,9 +12,41 @@ namespace Cratis.Showrunner.StageManager.Productions;
 /// <param name="resources">The cluster resources shared with the Performance reconciliation, for reading Secrets and applying resources the same way.</param>
 public class ProductionCluster(IKubernetesClient client, IClusterResources resources) : IProductionCluster
 {
+    // A Vault node is inside the cluster, so no proxy and no redirect. A short timeout, so a silent node does not hold up the reconciliation.
+    static readonly HttpClient _vaultClient = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = TimeSpan.FromSeconds(2) };
+
     /// <inheritdoc/>
     public Task<string?> GetSecretValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken) =>
         resources.GetSecretValueAsync(@namespace, name, key, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<bool> SecretExistsAsync(string @namespace, string name, CancellationToken cancellationToken) =>
+        await client.GetAsync<V1Secret>(name, @namespace, cancellationToken) is not null;
+
+    /// <inheritdoc/>
+    public async Task<bool?> GetVaultInitializedAsync(Uri vault, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // The seal status needs no token and is answered in every state.
+            using var response = await _vaultClient.GetAsync(new Uri(vault, "v1/sys/seal-status"), cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            return document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("initialized", out var initialized) &&
+                initialized.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? initialized.GetBoolean()
+                    : null;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
 
     /// <inheritdoc/>
     public async Task<bool> HasDefinitionAsync(string name, CancellationToken cancellationToken) =>

@@ -21,6 +21,23 @@ public interface IProductionCluster
     Task<string?> GetSecretValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reads whether a Secret exists, whatever keys it has.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="name">The name of the Secret.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>True when it exists.</returns>
+    Task<bool> SecretExistsAsync(string @namespace, string name, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Asks a Vault node whether it is initialized.
+    /// </summary>
+    /// <param name="vault">The address of the node.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What the node answers, or null when it does not answer.</returns>
+    Task<bool?> GetVaultInitializedAsync(Uri vault, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Reads whether a custom resource definition is installed, which tells whether the operator that owns it is.
     /// </summary>
     /// <param name="name">The name of the definition, such as <c>certificates.cert-manager.io</c>.</param>

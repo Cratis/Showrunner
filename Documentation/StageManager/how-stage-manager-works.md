@@ -15,10 +15,11 @@ Each reconciler works out what the resource should be, creates or updates the Ku
 
 ## What a resource owns
 
-Everything a `Performance`, `Production` or `Understudy` creates carries an owner reference to it. Deleting the resource lets Kubernetes remove what it created. Three things are deliberately left:
+Deleting a `Performance`, `Production` or `Understudy` lets Kubernetes remove the resources it owns. The following are deliberately kept:
 
 - The volumes of a managed database or graph of a Production are kept. See [what Stage Manager creates](./production.md#what-stage-manager-creates).
 - The volumes of a managed Vault of a Production are kept, and so are the Secrets `<name>-vault-keys` and `<name>-vault-chronicle`. See [Managed Vault](./production.md#managed-vault).
+- The Secret `<name>-chronicle-encryption` is kept with the Production data it protects. See [Chronicle encryption certificate](./production.md#chronicle-encryption-certificate).
 - Backups in object storage are never deleted by deleting an Understudy. See [the Understudy](./understudy.md).
 
 ## Understudy jobs

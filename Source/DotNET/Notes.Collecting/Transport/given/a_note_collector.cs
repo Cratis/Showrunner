@@ -26,6 +26,16 @@ public class a_note_collector : Specification
     protected static readonly PublicationId PublicationName = "pub-7f3a";
 
     /// <summary>
+    /// Another publication, in the same tenant.
+    /// </summary>
+    protected static readonly PublicationId OtherPublicationName = "pub-other";
+
+    /// <summary>
+    /// The application that runs as <see cref="OtherPublicationName"/>.
+    /// </summary>
+    protected static readonly PublishedApplication OtherApplication = new("Stock", "4.0.0", OtherPublicationName);
+
+    /// <summary>
     /// The tenant namespace of the collecting store.
     /// </summary>
     protected static readonly EventStoreNamespaceName Tenant = "fjord-logistics";
@@ -41,6 +51,7 @@ public class a_note_collector : Specification
     protected RecordingLogger<AppEventTranslator> _translatorLogger;
     protected NoteCollector _collector;
     protected NotesPublication _publication;
+    protected NotesPublication _otherPublication;
     protected NoteId _noteId;
 
     /// <summary>
@@ -64,6 +75,7 @@ public class a_note_collector : Specification
             new AppEventTranslator(_client, _translatorLogger),
             _logger);
         _publication = new(Tenant.Value, "Ledger");
+        _otherPublication = new(Tenant.Value, "Stock");
         _noteId = NoteId.New();
     }
 
@@ -73,10 +85,11 @@ public class a_note_collector : Specification
     /// Creates the note about the context an application relays.
     /// </summary>
     /// <param name="tenant">The tenant the note names.</param>
+    /// <param name="application">The application the note names, by default the one of <see cref="PublicationName"/>.</param>
     /// <returns>The public event.</returns>
-    protected static NoteOnContextGiven Given(string tenant) => new(
+    protected static NoteOnContextGiven Given(string tenant, PublishedApplication? application = null) => new(
         tenant,
-        ReceivedNotes.Application,
+        application ?? ReceivedNotes.Application,
         ReceivedNotes.Giver,
         ReceivedNotes.Context,
         NoteKind.Problem,

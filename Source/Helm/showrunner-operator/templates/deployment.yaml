@@ -8,7 +8,7 @@ metadata:
   labels:
     {{- include "showrunner-operator.labels" . | nindent 4 }}
 spec:
-  replicas: {{ .Values.replicaCount }}
+  replicas: {{ include "showrunner-operator.replicaCount" . }}
   selector:
     matchLabels:
       {{- include "showrunner-operator.selectorLabels" . | nindent 6 }}

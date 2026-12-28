@@ -55,7 +55,7 @@ Off unless enabled. What it removes, and why it needs the node's container runti
 | Value | Default | What it does | Pulumi argument |
 | --- | --- | --- | --- |
 | `metrics.port` | `9090` | The port of the Prometheus metrics at `/metrics`. `0` turns them off. The five metrics are `showrunner_understudy_backups_total`, `showrunner_understudy_last_backup_timestamp_seconds`, `showrunner_understudy_last_backup_size_bytes`, `showrunner_understudy_healthy` and `showrunner_understudy_unclaimed_databases` | `Values` |
-| `replicaCount` | `1` | The number of operator replicas. The chart's comment says more replicas give a standby and not throughput, but the operator's code does not turn leader election on. See [how Stage Manager works](./how-stage-manager-works.md#one-replica) | `Values` |
+| `replicaCount` | `1` | The number of operator replicas: 1, or 0 to stop the operator. The chart refuses more. See [how Stage Manager works](./how-stage-manager-works.md#one-replica) | `Values` |
 | `managedNamespaces` | `[]` | The namespaces the operator manages resources in. It may read and write Secrets, ConfigMaps and the workloads there, through a Role in each, and nowhere else. Empty means the release namespace. Every listed namespace must exist before the chart is installed | `ManagedNamespaces` |
 | `serviceAccount.create` | `true` | Creates the service account the operator runs as | `Values` |
 | `serviceAccount.name` | empty | The name of the service account. Empty uses the full name of the release | `Values` |

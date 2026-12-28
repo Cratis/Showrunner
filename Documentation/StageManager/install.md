@@ -43,7 +43,7 @@ Every value is documented in the chart's `values.yaml` and listed in [Helm value
 | `understudy.image` | The image of the jobs an Understudy schedules. The tag defaults to the version of the chart |
 | `watchdog.enabled` | Turns on the operator's [watchdog](./watchdog.md). Off by default; its other settings are under `watchdog` |
 | `metrics.port` | The port of the Prometheus metrics at `/metrics`. Defaults to 9090; `0` turns them off |
-| `replicaCount` | The number of operator replicas. Defaults to 1. See [how Stage Manager works](./how-stage-manager-works.md#one-replica) |
+| `replicaCount` | The number of operator replicas. Defaults to 1, and the chart refuses more. See [how Stage Manager works](./how-stage-manager-works.md#one-replica) |
 | `environments.azureKeyVault.workloadIdentity` | Gives the operator an Azure workload identity so it can read Azure Key Vault secrets |
 | `environments.hashiCorpVault.kubernetesRole` | The role the operator logs in to HashiCorp Vault's Kubernetes auth method with |
 | `environments.hashiCorpVault.tokenSecretName` | A Secret with a Vault token, for clusters without Kubernetes auth. Prefer Kubernetes auth |

@@ -30,9 +30,10 @@ namespace Cratis.Showrunner.Notes.Collecting.Transport;
 /// <para>
 /// The publication a note names is not trusted either. A note that names another than the caller authenticated as is
 /// skipped, and so is anything that would change a note recorded from another publication: a withdrawal, a staged marker
-/// or a second note under its id. The rest of the batch is stored and the position moves past what was skipped, so an
-/// application that was given a new publication id can still relay what it recorded under the new one. The caller is
-/// answered as if everything was stored; how many were skipped is only logged, once per batch.
+/// or a second note under its id. A staged marker without a recorded note is skipped too. The rest of the batch is stored
+/// and the position moves past what was skipped, so an application that was given a new publication id can still relay
+/// what it recorded under the new one. The caller is answered as if everything was stored; how many were skipped is only
+/// logged, once per batch.
 /// </para>
 /// <para>
 /// A note is translated by <see cref="PrivateEvents.For"/> and recorded by <see cref="AppEventTranslator.Record"/>, the
@@ -97,7 +98,7 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
     /// <returns>How the batch was received.</returns>
     public async Task<CollectOutcome> Collect(PublicationId publicationId, NotesPublication publication, string source, IReadOnlyList<PublishedNoteEvent> notes)
     {
-        var translated = new List<(PublishedNoteEvent Note, string EventType, object Fact)>();
+        var translated = new List<(PublishedNoteEvent Note, EventSourceId NoteId, string EventType, object Fact)>();
         var skipped = 0;
         foreach (var note in notes.OrderBy(_ => _.SequenceNumber))
         {
@@ -107,7 +108,7 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
                 continue;
             }
 
-            if (Read(note, type) is not { } content || !Guid.TryParse(note.EventSourceId, out _) || PrivateEvents.For(content, publication.AppStore) is not { } fact)
+            if (Read(note, type) is not { } content || !Guid.TryParse(note.EventSourceId, out var id) || PrivateEvents.For(content, publication.AppStore) is not { } fact)
             {
                 logger.Unreadable(publicationId, note.SequenceNumber);
                 return CollectOutcome.Invalid;
@@ -125,7 +126,8 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
                 continue;
             }
 
-            translated.Add((note, type.Name, fact.Fact));
+            // The id is kept in one spelling, so a note cannot be reached again as another by writing its id differently.
+            translated.Add((note, id.ToString(), type.Name, fact.Fact));
         }
 
         if (await Tenant(publication) is not var (tenant, @namespace))
@@ -140,9 +142,10 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
         // addressed to it (they travel back over HTTP, so nothing filters on this audience, but every answer needs one).
         using var from = EventTags.Scope(Cratis.Showrunner.Notes.Contracts.AudienceTags.From, appStore.Value);
         var stored = 0;
-        foreach (var (note, eventType, fact) in translated)
+        foreach (var (note, noteId, eventType, fact) in translated)
         {
-            if (await Opener(tenant, note.EventSourceId) is { } opener && !IsFrom(opener, publicationId, publication))
+            var opener = await Opener(tenant, noteId);
+            if (opener is null ? fact is NoteOnStagedApplicationReceived : !IsFrom(opener, publicationId, publication))
             {
                 skipped++;
                 continue;
@@ -153,7 +156,7 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
                 @namespace,
                 publication.TenantId,
                 fact,
-                note.EventSourceId,
+                noteId,
                 KeyFor(publicationId, source, note.SequenceNumber),
                 note.CorrelationId is { } correlation ? new(correlation) : Cratis.Execution.CorrelationId.New(),
                 note.Occurred,

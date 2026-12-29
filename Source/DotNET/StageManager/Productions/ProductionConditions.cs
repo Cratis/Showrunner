@@ -45,7 +45,7 @@ public static class ProductionConditions
     public const string VaultUnsealOverTls = "VaultUnsealOverTls";
 
     /// <summary>
-    /// A warning: the requested Chronicle tag is a development tag. False does not hold the Production back.
+    /// The requested Chronicle tag is a development tag. Refuses new Productions and version changes; otherwise warns.
     /// Only reported for development tags.
     /// </summary>
     public const string ChronicleVersionForProduction = "ChronicleVersionForProduction";

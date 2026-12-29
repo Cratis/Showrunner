@@ -1,4 +1,4 @@
-# The lease the replicas elect an active operator with. It lives in the release namespace only.
+# Access to leases in the release namespace, for leader election. The operator does not turn leader election on yet.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

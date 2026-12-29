@@ -63,6 +63,7 @@ An `OfferPrice` is an `Interval: BillingInterval` (`Monthly`, `Yearly`), an `Amo
 | `OfferingDeclared` | `Offering` | `ProductId` | `Modules: IEnumerable<ModuleDeclaration>`; `Meters: IEnumerable<MeterDeclaration>`; `Seats: SeatLicensing` (`NotLicensed`, `PerUser`) |
 | `DefaultOfferingDeclared` | `Offering` | `ProductId` | `Offer: OfferName` |
 | `TenantProvisioned` | `Tenants` | `OrganizationId` | `TenantId` |
+| `TenantsKnown` | `Tenants` | the stream `tenants` | `Tenants: IEnumerable<KnownTenant>` (`TenantId`, `Name: TenantName`) |
 | `CheckoutRequested` | `Checkout` | `OrganizationId` | `TenantId`; `Checkout: CheckoutId`; `Offer: OfferId`; `Interval: BillingInterval`; `ReturnPath: CheckoutReturnPath`; `Buyer: Person` |
 | `TenantStartedOnOffer` | `Tenants` | `OrganizationId` | `TenantId`; `Offer: OfferName`; `Seats: SeatCount`; `Modules: IEnumerable<ModuleId>` |
 | `SeatTaken` | `Seats` | `OrganizationId` | `TenantId`; `Holder: Person` |

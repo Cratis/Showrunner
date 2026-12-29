@@ -40,7 +40,7 @@ spec:
     connectionSecretName: ledger-mongo
 ```
 
-Use a production tag of the `cratis/chronicle` image for `version`. A tag ending in `-development` (ignoring case) produces a `ChronicleVersionForProduction` warning but does not block reconciliation. Changing `version` rolls the StatefulSet one replica at a time.
+Use a production tag of the `cratis/chronicle` image for `version`. Stage Manager refuses a tag ending in `-development` (ignoring case) for a new Production or when it changes the version. If the Production already uses the requested tag, reconciliation continues with a warning. When `status.version` is empty, Stage Manager reads the tag from the Chronicle container in the existing StatefulSet. If the StatefulSet exists but its tag cannot be read, reconciliation continues with a warning. An applied version change rolls the StatefulSet one replica at a time.
 
 ## What Stage Manager creates
 
@@ -389,11 +389,11 @@ Stage Manager does not renew the encryption certificate. Replace it before its t
 | `chronicleAddress` | The `chronicle+srv://` address of Chronicle |
 | `connectionSecretName` | The connection Secret, once the certificate authority is issued |
 | `database`, `graph`, `vault` | The database kind and mode, the graph mode and edition, and the vault mode and tier, the Production runs with |
-| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `EncryptionCertificateReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `VaultUnsealOverTls` when a managed Vault unseals through an address in the spec, `ChronicleVersionForProduction` when the spec asks for a development tag, `ConnectionAvailable`, `ChronicleReady` and `OperatorClientReady` |
+| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `EncryptionCertificateReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `VaultUnsealOverTls` when a managed Vault unseals through an address in the spec, `ChronicleVersionForProduction` when the spec asks for a development tag (`DevelopmentVersion` warns; `DevelopmentVersionRefused` blocks), `ConnectionAvailable`, `ChronicleReady` and `OperatorClientReady` |
 
 `EncryptionCertificateReady` reports `Incomplete` when a required entry is missing from `<name>-chronicle-encryption`, or `KeystorePasswordMissing` when Stage Manager cannot copy an old TLS keystore without its matching password. Restore the missing entry or the original TLS password Secret from backup. Only discard the old TLS keystore if the data it protects is not needed. `Missing` means Chronicle's StatefulSet references the encryption Secret but the Secret is gone. Restore it from a copy, and keep the version at 16.34.0 or later. Only if the protected data is not needed, delete the Chronicle StatefulSet so Stage Manager can generate a new certificate. `DowngradeNotSupported` means the Secret exists and the requested version is earlier than 16.34.0. Set the version back to 16.34.0 or later. Stage Manager does not replace the Secret or start a new Chronicle rollout in any of these cases.
 
-A Production is never half configured. An invalid spec, a missing Secret, a missing operator or a refused change makes it `Blocked`, and nothing is applied until it is resolved.
+A Production is never half configured. An invalid spec, a missing Secret, a missing operator or a refused version or configuration makes it `Blocked`, and nothing is applied until it is resolved. For `DevelopmentVersionRefused`, use a production tag or, if the condition names a previous version, set `version` back to it.
 
 ## Changes that are refused
 

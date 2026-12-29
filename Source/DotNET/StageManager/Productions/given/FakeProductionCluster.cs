@@ -37,6 +37,10 @@ public class FakeProductionCluster : IProductionCluster
 
     public V1Secret? ConcurrentSecret { get; set; }
 
+    public int ApplyCalls { get; private set; }
+
+    public Exception? StatefulSetReadError { get; set; }
+
     public Production? StatusWritten { get; private set; }
 
     public IEnumerable<T> AppliedOf<T>() => Applied.OfType<T>();
@@ -108,12 +112,18 @@ public class FakeProductionCluster : IProductionCluster
     public Task ApplyAsync<TResource>(TResource desired, CancellationToken cancellationToken)
         where TResource : IKubernetesObject<V1ObjectMeta>
     {
+        ApplyCalls++;
         Applied.RemoveAll(existing => existing.GetType() == typeof(TResource) && existing.Metadata.Name == desired.Metadata.Name);
         Applied.Add(desired);
         return Task.CompletedTask;
     }
 
     public Task<string?> GetMongoDBStateAsync(string @namespace, string name, CancellationToken cancellationToken) => Task.FromResult(MongoDBState);
+
+    public Task<V1StatefulSet?> GetStatefulSetAsync(string @namespace, string name, CancellationToken cancellationToken) =>
+        StatefulSetReadError is { } error
+            ? Task.FromException<V1StatefulSet?>(error)
+            : Task.FromResult(AppliedNamed<V1StatefulSet>(name));
 
     public Task<DeploymentReadiness?> GetStatefulSetReadinessAsync(string @namespace, string name, CancellationToken cancellationToken)
     {

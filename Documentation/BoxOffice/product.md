@@ -67,6 +67,12 @@ public Task Closing(TenantId tenant, OriginReference origin, CancellationToken c
 }
 ```
 
+## Telling the operator which tenants you have
+
+The operator only creates the tenants it registers itself, so a product that had tenants before it was connected, or that creates some of its own, would be unknown to it. Box Office reports them for you. Every namespace of the product's event store but the default one is a tenant, and Box Office appends `TenantsKnown` with all of them to the outbox, addressed to the operator, whenever the set changes and once a day while it does not. It is a snapshot: the operator replaces what it holds, so a tenant that is gone from the list is no longer one of the product's.
+
+Nothing is configured for this. It needs the operator audience of the offering and at least one tenant, and it reports nothing otherwise.
+
 ## Asking before giving a seat
 
 Use `ISeatLicenses` to check whether a person may take a seat before offering them one. The following excerpt assumes you have the tenant, person and an injected `ISeatLicenses` named `seatLicenses`:

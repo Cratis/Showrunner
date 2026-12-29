@@ -82,6 +82,15 @@ public interface IProductionCluster
     Task<string?> GetMongoDBStateAsync(string @namespace, string name, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reads a StatefulSet and its current workload spec.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="name">The name of the StatefulSet.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The StatefulSet, or null when it does not exist.</returns>
+    Task<V1StatefulSet?> GetStatefulSetAsync(string @namespace, string name, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Reads how far a StatefulSet has come.
     /// </summary>
     /// <param name="namespace">The namespace.</param>

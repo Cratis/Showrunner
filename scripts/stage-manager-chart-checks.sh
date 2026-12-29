@@ -222,4 +222,16 @@ if grep -q 'secrets' <<<"$watchdog_namespaced"; then
 fi
 grep -q 'resourceNames: \["showrunner-watchdog-state"\]' <<<"$watchdog_namespaced" || fail "the job may write ConfigMaps other than its own"
 
+# The operator does not elect a leader, so the chart may never run more than one.
+for replicas in 0 1; do
+  grep -qx "  replicas: $replicas" <<<"$(helm template stage-manager "$chart" --namespace stage-manager --set replicaCount=$replicas --show-only templates/deployment.yaml)" \
+    || fail "replicaCount $replicas does not reach the operator's Deployment"
+done
+if refusal="$(helm template stage-manager "$chart" --namespace stage-manager --set replicaCount=2 2>&1)"; then
+  fail "the chart accepts more than one operator replica"
+fi
+grep -qx '      maxSurge: 0' <<<"$(helm template stage-manager "$chart" --namespace stage-manager --show-only templates/deployment.yaml)" \
+  || fail "an upgrade may create the new operator before the old one is told to stop"
+grep -q 'replicaCount is 2' <<<"$refusal" || fail "the chart does not say why it refuses two replicas (got: $refusal)"
+
 echo "The chart grants the operator access only in the managed namespaces, and the watchdog only what it reads."

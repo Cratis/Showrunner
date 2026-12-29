@@ -17,10 +17,12 @@ public class when_the_version_is_a_development_one : a_production_reconciliation
 
     Task Because() => Reconcile();
 
-    [Fact] void should_warn_about_the_development_version() => _production.Status.Conditions.ShouldContain(condition =>
-        condition.Type == "ChronicleVersionForProduction" && condition.Status == "False" && condition.Reason == "DevelopmentVersion");
+    [Fact] void should_refuse_the_development_version() => _production.Status.Conditions.ShouldContain(condition =>
+        condition.Type == "ChronicleVersionForProduction" && condition.Status == "False" && condition.Reason == "DevelopmentVersionRefused");
     [Fact] void should_name_the_version() => Condition("ChronicleVersionForProduction").Message.ShouldContain("19.148.0-Development");
-    [Fact] void should_apply_chronicle() => Chronicle.ShouldNotBeNull();
-    [Fact] void should_progress_instead_of_blocking() => _phase.ShouldEqual(ProductionPhase.Progressing);
+    [Fact] void should_suggest_a_production_tag() => Condition("ChronicleVersionForProduction").Message.ShouldContain("production tag");
+    [Fact] void should_not_suggest_rolling_back() => Condition("ChronicleVersionForProduction").Message.Contains("back to", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
+    [Fact] void should_apply_nothing() => _cluster.Applied.ShouldBeEmpty();
+    [Fact] void should_be_blocked() => _phase.ShouldEqual(ProductionPhase.Blocked);
 }
 #endif

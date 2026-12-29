@@ -30,6 +30,10 @@ public class ProductionCluster(IKubernetesClient client, IClusterResources resou
         ManagedMongoDB.StateOf(await client.GetAsync<PerconaServerMongoDB>(name, @namespace, cancellationToken));
 
     /// <inheritdoc/>
+    public Task<V1StatefulSet?> GetStatefulSetAsync(string @namespace, string name, CancellationToken cancellationToken) =>
+        client.GetAsync<V1StatefulSet>(name, @namespace, cancellationToken);
+
+    /// <inheritdoc/>
     public async Task<DeploymentReadiness?> GetStatefulSetReadinessAsync(string @namespace, string name, CancellationToken cancellationToken)
     {
         var statefulSet = await client.GetAsync<V1StatefulSet>(name, @namespace, cancellationToken);

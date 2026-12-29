@@ -244,6 +244,34 @@ public static class ChronicleWorkload
         };
     }
 
+    /// <summary>
+    /// Reads Chronicle's version tag from an existing StatefulSet, even when the image includes a registry or digest.
+    /// </summary>
+    /// <param name="statefulSet">The StatefulSet to read, if it exists.</param>
+    /// <returns>The exact tag, or null when the image does not identify a Chronicle version.</returns>
+    internal static string? VersionOf(V1StatefulSet? statefulSet)
+    {
+        var image = statefulSet?.Spec?.Template?.Spec?.Containers
+            ?.FirstOrDefault(container => string.Equals(container.Name, Component, StringComparison.Ordinal))?.Image;
+        if (string.IsNullOrEmpty(image))
+        {
+            return null;
+        }
+
+        var digest = image.IndexOf('@');
+        var reference = digest < 0 ? image : image[..digest];
+        var separator = reference.LastIndexOf(':');
+        if (separator <= reference.LastIndexOf('/') || separator == reference.Length - 1)
+        {
+            return null;
+        }
+
+        var repository = reference[..separator];
+        return string.Equals(repository, Image, StringComparison.Ordinal) || repository.EndsWith($"/{Image}", StringComparison.Ordinal)
+            ? reference[(separator + 1)..]
+            : null;
+    }
+
     static V1EnvVar FromSecret(string name, string secret, string key) =>
         new() { Name = name, ValueFrom = new() { SecretKeyRef = new() { Name = secret, Key = key } } };
 

@@ -40,7 +40,7 @@ spec:
     connectionSecretName: ledger-mongo
 ```
 
-Use a production tag of the `cratis/chronicle` image for `version`. A tag ending in `-development` (ignoring case) produces a `ChronicleVersionForProduction` warning but does not block reconciliation. Changing `version` rolls the StatefulSet one replica at a time.
+Use a production tag of the `cratis/chronicle` image for `version`. Stage Manager refuses a tag ending in `-development` (ignoring case) for a new Production or when it changes the version. If the Production already uses the requested tag, reconciliation continues with a warning. When `status.version` is empty, Stage Manager reads the tag from the Chronicle container in the existing StatefulSet. If the StatefulSet exists but its tag cannot be read, reconciliation continues with a warning. An applied version change rolls the StatefulSet one replica at a time.
 
 ## What Stage Manager creates
 
@@ -352,9 +352,9 @@ The keystore password, the administrator password and the client secrets reach C
 | `chronicleAddress` | The `chronicle+srv://` address of Chronicle |
 | `connectionSecretName` | The connection Secret, once the certificate authority is issued |
 | `database`, `graph`, `vault` | The database kind and mode, the graph mode and edition, and the vault mode and tier, the Production runs with |
-| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `VaultUnsealOverTls` when a managed Vault unseals through an address in the spec, `ChronicleVersionForProduction` when the spec asks for a development tag, `ConnectionAvailable`, `ChronicleReady` and `OperatorClientReady` |
+| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `VaultUnsealOverTls` when a managed Vault unseals through an address in the spec, `ChronicleVersionForProduction` when the spec asks for a development tag (`DevelopmentVersion` warns; `DevelopmentVersionRefused` blocks), `ConnectionAvailable`, `ChronicleReady` and `OperatorClientReady` |
 
-A Production is never half configured. An invalid spec, a missing Secret, a missing operator or a refused change makes it `Blocked`, and nothing is applied until it is resolved.
+A Production is never half configured. An invalid spec, a missing Secret, a missing operator or a refused version or configuration makes it `Blocked`, and nothing is applied until it is resolved. For `DevelopmentVersionRefused`, use a production tag or, if the condition names a previous version, set `version` back to it.
 
 ## Changes that are refused
 

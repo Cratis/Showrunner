@@ -44,6 +44,7 @@ public class when_a_revoke_status_write_conflicts : a_control_room_with_grants
 
         var failure = await Catch.Exception(async () => revoked = await _store.Revoke(_controlRoom, "g-1", writeOnly, "plane", CancellationToken.None));
 
+        attempts.ShouldEqual(3);
         revoked.ShouldEqual(!writeOnly);
         if (writeOnly)
         {

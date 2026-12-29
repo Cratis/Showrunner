@@ -70,6 +70,14 @@ internal sealed class ChronicleEncryptionCertificate(IProductionCluster cluster,
     {
         var names = ProductionNames.For(production);
         var stored = await cluster.GetSecretDataAsync(names.Namespace, names.ChronicleEncryption, cancellationToken);
+
+        // Checked for every version: an older one would drop the last reference to the lost Secret.
+        if (stored is null && await cluster.StatefulSetUsesSecretAsync(names.Namespace, names.Chronicle, names.ChronicleEncryption, cancellationToken))
+        {
+            status.Set(ProductionConditions.EncryptionCertificateReady, false, "Missing", $"Restore the Secret '{names.ChronicleEncryption}' from a copy, and keep the Chronicle version at 16.34.0 or later. Only if the data it protects is not needed, delete the StatefulSet '{names.Chronicle}' to let Stage Manager generate a new certificate.");
+            return (false, null);
+        }
+
         if (UsesTlsKeystore(production.Spec.Version))
         {
             if (stored is not null)
@@ -172,12 +180,6 @@ internal sealed class ChronicleEncryptionCertificate(IProductionCluster cluster,
 
     async Task<bool> TryCreateAsync(Production production, ProductionNames names, ProductionStatusBuilder status, CancellationToken cancellationToken)
     {
-        if (await cluster.StatefulSetUsesSecretAsync(names.Namespace, names.Chronicle, names.ChronicleEncryption, cancellationToken))
-        {
-            status.Set(ProductionConditions.EncryptionCertificateReady, false, "Missing", $"Restore the Secret '{names.ChronicleEncryption}' from a copy. Only if the data it protects is not needed, delete the StatefulSet '{names.Chronicle}' to let Stage Manager generate a new certificate.");
-            return false;
-        }
-
         var tls = await cluster.GetSecretDataAsync(names.Namespace, names.ChronicleTls, cancellationToken);
         var keystore = Entry(tls, ProductionCertificates.KeystoreKey);
         var password = keystore is null ? null : await ReadTlsPasswordAsync(cluster, names, cancellationToken);

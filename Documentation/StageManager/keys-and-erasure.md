@@ -85,11 +85,13 @@ A Secret you put back before the Production exists has no owner reference, so it
 
 ### When new values have been generated
 
-If the Production was created before the Secrets were put back, Stage Manager has generated new values and Chronicle may have written data with them. **Do not overwrite the new Secrets with the old ones.** That makes whatever was written with the new values unreadable. First [make an encrypted copy](#make-an-encrypted-copy) of the new Secrets, then handle each one:
+If the Production was created before the Secrets were put back, Stage Manager has generated new values and Chronicle may have written data with them. **Do not overwrite the new Secrets with the old ones.** That makes whatever was written with the new values unreadable. First [make an encrypted copy](#make-an-encrypted-copy) of the new Secrets, then handle each one.
+
+Leave a Secret as it is when it already holds the same values as the old copy, for instance because an earlier attempt was interrupted or the Secret remained when the Production was deleted.
 
 | Secret | What to do |
 | --- | --- |
-| `<name>-chronicle-encryption` | Keep the new active pair. Add every pair from the old Secret, the active one included, as the next contiguous `previous-<n>.p12` and `previous-<n>.password` entries |
+| `<name>-chronicle-encryption` | Keep the new active pair. Add every pair from the old Secret, the active one included, as the next contiguous `previous-<n>.p12` and `previous-<n>.password` entries. Skip a certificate that is already there: Chronicle does not start when the same certificate is listed twice |
 | `<name>-chronicle-tls` and `<name>-chronicle-keystore`, from Chronicle earlier than 16.34.0 | With Chronicle 16.34.0 or later, add the old `keystore.p12` and its password to `<name>-chronicle-encryption` as the next previous pair. An earlier version reads only one keystore, so upgrade it before you restore |
 | `<name>-chronicle-federation-key` | It holds one key, so only the data of one side stays readable. Put the old key back to keep the restored federation identity. A federation identity made with the new key must then enroll again |
 | `<name>-chronicle-credentials` and `<name>-chronicle-operator` | Put the old ones back. No stored data depends on them |

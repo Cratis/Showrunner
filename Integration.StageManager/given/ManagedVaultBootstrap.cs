@@ -25,7 +25,10 @@ internal sealed class ManagedVaultBootstrap : IAsyncDisposable
 
     const string Namespace = "specs";
 
-    // Supports only the calls the bootstrap script makes. The call log holds verbs and names, never values.
+    /// <summary>
+    /// The stub <c>kubectl</c>. It supports only the calls the bootstrap script makes. The call log holds verbs and names, never values.
+    /// </summary>
+#pragma warning disable MA0136 // Script() normalizes the line endings before the stub is written.
     const string Kubectl =
         """
         #!/usr/bin/env bash
@@ -83,6 +86,7 @@ internal sealed class ManagedVaultBootstrap : IAsyncDisposable
         *) fail "unsupported call" ;;
         esac
         """;
+#pragma warning restore MA0136
 
     readonly Production _production;
     readonly ProductionNames _names;
@@ -206,7 +210,15 @@ internal sealed class ManagedVaultBootstrap : IAsyncDisposable
             .Order(StringComparer.Ordinal)];
     }
 
-    // The root token is read inside the container, so it never leaves it.
+    /// <summary>
+    /// Calls the API of a node with the root token. The token is read inside the container, so it never leaves it.
+    /// </summary>
+    /// <param name="node">The node to call.</param>
+    /// <param name="method">The HTTP method.</param>
+    /// <param name="path">The API path, without the version.</param>
+    /// <param name="body">The request body, or an empty string for none.</param>
+    /// <param name="cancellationToken">The token to cancel with.</param>
+    /// <returns>The answer, or <see langword="null"/> when the call failed.</returns>
     internal async Task<string?> AsRoot(Node node, string method, string path, string body, CancellationToken cancellationToken)
     {
         var result = await Exec(
@@ -220,7 +232,12 @@ internal sealed class ManagedVaultBootstrap : IAsyncDisposable
         return result.ExitCode == 0L ? result.Stdout : null;
     }
 
-    // Vault and the helper have no completion notification, so their state is polled until a deadline.
+    /// <summary>
+    /// Polls a condition until it holds or a deadline passes. Vault and the helper have no completion notification.
+    /// </summary>
+    /// <param name="condition">The condition to wait for.</param>
+    /// <param name="cancellationToken">The token to cancel with.</param>
+    /// <returns><see langword="true"/> when the condition held before the deadline.</returns>
     internal static async Task<bool> WaitFor(Func<Task<bool>> condition, CancellationToken cancellationToken)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -323,7 +340,11 @@ internal sealed class ManagedVaultBootstrap : IAsyncDisposable
             _helper = CreateHelper();
         }
 
-        // The output may hold a key when the script is wrong, so callers only ever test it and never print it.
+        /// <summary>
+        /// Gets the output of the helper. It may hold a key when the script is wrong, so callers only ever test it and never print it.
+        /// </summary>
+        /// <param name="cancellationToken">The token to cancel with.</param>
+        /// <returns>The output and the error output of the helper.</returns>
         internal async Task<string> HelperOutput(CancellationToken cancellationToken)
         {
             var (stdout, stderr) = await _helper.GetLogsAsync(ct: cancellationToken);

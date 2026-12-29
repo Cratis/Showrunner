@@ -54,3 +54,11 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 {{- $enabled -}}
 {{- end -}}
+
+{{/* The number of operator replicas. The operator does not elect a leader, so every replica would act on the same resources. */}}
+{{- define "showrunner-operator.replicaCount" -}}
+{{- if gt (int .Values.replicaCount) 1 -}}
+{{- fail (printf "replicaCount is %v; it can be at most 1, because the operator does not elect a leader and every replica would act" .Values.replicaCount) -}}
+{{- end -}}
+{{- .Values.replicaCount -}}
+{{- end -}}

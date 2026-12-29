@@ -28,9 +28,13 @@ So the operator reconciles and reads, and the jobs do the dumping. The operator 
 
 ## One replica
 
-The chart has a `replicaCount`, which is 1 by default, and its comment says more replicas give a standby, not more throughput. The chart also grants the operator rights on Leases in its own namespace.
+Run one replica of the operator. The chart refuses a `replicaCount` above 1. Set it to 0 to stop the operator.
 
-The operator's code, however, does not turn leader election on. It starts KubeOps with its default settings, and the leader election type of those settings is `None`. So do not rely on a standby: run one replica, which is what the chart does by default.
+The reason is that the operator does not elect a leader: it starts KubeOps with its default settings, and the leader election type of those settings is `None`. Every replica would act on the same resources, and none would be a standby. The chart still grants the operator rights on Leases in its own namespace, which it does not use.
+
+For the same reason an upgrade tells the old pod to stop before it creates the new one. The old pod can still be finishing its work for a short time while the new one starts. Control rooms can be disconnected until the new operator is running.
+
+If Helm installed the chart and another tool takes over with server-side apply, Kubernetes reports a field conflict with `helm`; let that tool take the fields, for example with `kubectl apply --server-side --force-conflicts`.
 
 ## The watchdog
 

@@ -95,8 +95,8 @@ imagePullSecrets: []
 nameOverride: ""
 fullnameOverride: ""
 
-# The operator keeps one instance active at a time through a lease in its own namespace. More than one replica
-# gives a standby, not more throughput.
+# The operator does not elect a leader, so every replica would act on the same resources. The chart refuses more
+# than one. Use 0 to stop the operator.
 replicaCount: 1
 
 # The namespaces the operator manages Performances in. The operator may read and write Secrets, ConfigMaps and the

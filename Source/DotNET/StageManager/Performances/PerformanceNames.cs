@@ -15,6 +15,11 @@ public readonly record struct PerformanceNames(string Performance)
     public string Application => $"{Performance}-app";
 
     /// <summary>
+    /// Gets the name of the headless Service that names each ready replica of the application, for AuthProxy's sticky routing.
+    /// </summary>
+    public string ApplicationReplicas => $"{Performance}-app-replicas";
+
+    /// <summary>
     /// Gets the name of the AuthProxy workload.
     /// </summary>
     public string AuthProxy => $"{Performance}-authproxy";

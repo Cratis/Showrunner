@@ -163,6 +163,14 @@ AuthProxy signs only over HTTPS, with a client certificate. The operator therefo
 
 The application must be an ASP.NET Core host that reads Kestrel's endpoints from configuration and uses Cratis Arc's forwarded identity verifier, and AuthProxy must be 2.76 or later; rehearsals need Arc 25.50 or later. When `tenancy.tenantsEndpoint` is on the application's Service, AuthProxy calls it on the HTTPS port and signs the call with the same key, as the application would not believe an unsigned one. A gateway and a published Stage application are not signed: the operator configures neither an upstream Service nor the Stage runtime.
 
+## Sticky routing
+
+Set `authProxy.stickyRouting: true` to have AuthProxy keep each browser on one replica of the application. Use it when a replica keeps state for a browser that its other replicas do not have, such as Arc live queries over server-sent events: the browser's stream and the requests that subscribe on it must reach the same replica, or the subscriptions are refused with `404`.
+
+The operator adds a headless Service, `<name>-app-replicas`, with the application's selector, which resolves to each ready pod. AuthProxy finds the replicas through it and pins a browser to one with a signed affinity cookie. Requests to a replica keep the host of the application's Service, so a signed hop's certificate still matches. When a replica goes, its browsers move to another one. Turning the setting off removes the Service.
+
+With a signed hop and a tenant list on the application it needs AuthProxy 4.0.1 or later, and it is refused together with `authProxy.upstream`. Several AuthProxy replicas share a pin only when they share the data protection key ring.
+
 ## Rehearsals
 
 A rehearsal is a stage the application declares inside the production deployment, with its own data. `rehearsals` opens the two locks people need before they can select one and set availability overrides in it; both stay closed unless opened here. See AuthProxy's [rehearsals](https://github.com/Cratis/AuthProxy/blob/main/Documentation/configuration/rehearsals.md) and Arc's [selecting a rehearsal](https://github.com/Cratis/Arc/blob/main/Documentation/backend/csharp/rehearsals/selecting.md) for what each lock decides.

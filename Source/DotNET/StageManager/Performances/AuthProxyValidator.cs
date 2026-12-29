@@ -79,6 +79,11 @@ public static class AuthProxyValidator
             problems.Add("authProxy.upstream and onboarding exclude each other: a gateway has no Ante.");
         }
 
+        if (spec.AuthProxy.StickyRouting)
+        {
+            problems.Add("authProxy.stickyRouting and authProxy.upstream exclude each other: a gateway has no replicas of the Performance's own to keep a browser on.");
+        }
+
         if (spec.ProductionRef is not null || spec.Chronicle is not null)
         {
             problems.Add("authProxy.upstream and productionRef or chronicle exclude each other: a gateway does not use Chronicle.");

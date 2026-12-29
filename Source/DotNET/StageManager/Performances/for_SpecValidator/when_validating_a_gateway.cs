@@ -21,6 +21,7 @@ public class when_validating_a_gateway : Specification
     [Fact] void should_refuse_an_upstream_that_is_not_a_url() => Validate(spec => spec.AuthProxy.Upstream!.Url = "grafana").Count.ShouldEqual(1);
     [Fact] void should_refuse_a_disabled_proxy() => Validate(spec => spec.AuthProxy.Enabled = false).Any(problem => problem.StartsWith("authProxy.upstream needs authProxy.enabled", StringComparison.Ordinal)).ShouldBeTrue();
     [Fact] void should_refuse_onboarding() => Validate(spec => spec.Onboarding.Enabled = true).Any(problem => problem.StartsWith("authProxy.upstream and onboarding", StringComparison.Ordinal)).ShouldBeTrue();
+    [Fact] void should_refuse_sticky_routing() => Validate(spec => spec.AuthProxy.StickyRouting = true).Any(problem => problem.StartsWith("authProxy.stickyRouting and authProxy.upstream", StringComparison.Ordinal)).ShouldBeTrue();
     [Fact] void should_refuse_a_chronicle() => Validate(spec => spec.Chronicle = new() { ConnectionSecretRef = new() { Name = "chronicle" } }).Count.ShouldEqual(1);
     [Fact] void should_refuse_an_application() => Validate(spec => spec.Application.Image = "registry.example.com/crm:1").Count.ShouldEqual(1);
 }

@@ -114,6 +114,12 @@ public class PerformanceReconciler(IClusterResources cluster, PerformancePrepara
             await cluster.ApplyAsync(service, cancellationToken);
         }
 
+        // The replicas' Service goes when sticky routing is turned off, so nothing keeps naming the pods.
+        if (!DesiredPerformanceBuilder.StickyRoutingRuns(performance))
+        {
+            await cluster.DeleteAsync<V1Service>(performance.Metadata.NamespaceProperty, PerformanceNames.For(performance).ApplicationReplicas, cancellationToken);
+        }
+
         foreach (var deployment in desired.Deployments)
         {
             await cluster.ApplyAsync(deployment, cancellationToken);

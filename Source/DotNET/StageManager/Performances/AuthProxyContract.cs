@@ -254,6 +254,13 @@ public static class AuthProxyContract
             : $"http://{PerformanceNames.For(performance).Application}:{port}/";
         variables[$"{ServicesPrefix}Backend__BaseUrl"] = address;
         variables[$"{ServicesPrefix}Frontend__BaseUrl"] = address;
+
+        // The replicas are found through the headless Service; requests keep the BaseUrl's host, which the hop's certificate is for.
+        if (performance.Spec.AuthProxy.StickyRouting)
+        {
+            variables[$"{ServicesPrefix}Backend__StickyRouting__Enabled"] = "true";
+            variables[$"{ServicesPrefix}Backend__StickyRouting__ReplicaHost"] = PerformanceNames.For(performance).ApplicationReplicas;
+        }
     }
 
     static void AddUpstream(Dictionary<string, string> variables, AuthProxyUpstreamSpec upstream)

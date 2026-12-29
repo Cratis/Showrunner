@@ -84,11 +84,27 @@ public static class DesiredPerformanceBuilder
         return new(
             secrets,
             [.. workloads.Select(workload => WorkloadFactory.Deployment(performance, workload))],
-            [.. workloads.Select(workload => WorkloadFactory.Service(performance, workload))],
+            [.. workloads.Select(workload => WorkloadFactory.Service(performance, workload)), .. ReplicaServices(performance, names, workloads)],
             spec.Ingress.Enabled ? IngressFactory.Create(performance) : null,
             published is null ? null : PublishedNetworkPolicy.Create(performance),
             GatewayMode.IsGateway(spec) ? null : ApplicationEgressPolicy.Create(performance));
     }
+
+    /// <summary>The headless Service of the application's replicas, when AuthProxy keeps each browser on one of them.</summary>
+    /// <param name="performance">The Performance.</param>
+    /// <param name="names">Its names.</param>
+    /// <param name="workloads">The workloads it runs.</param>
+    /// <returns>The Service, or none.</returns>
+    static IEnumerable<V1Service> ReplicaServices(Performance performance, PerformanceNames names, IEnumerable<WorkloadDefinition> workloads) =>
+        StickyRoutingRuns(performance)
+            ? workloads.Where(workload => workload.Name == names.Application).Select(workload => WorkloadFactory.ReplicaService(performance, workload, names.ApplicationReplicas))
+            : [];
+
+    /// <summary>Tells whether AuthProxy keeps each browser on one replica of the application.</summary>
+    /// <param name="performance">The Performance.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    public static bool StickyRoutingRuns(Performance performance) =>
+        performance.Spec.AuthProxy is { Enabled: true, StickyRouting: true, Upstream: null };
 
     /// <summary>The connection string, and when the Secret holds the authority that issued Chronicle's certificate, that too, so the workload can validate the server.</summary>
     /// <param name="connection">The connection Secret.</param>

@@ -10,6 +10,12 @@ public static class DesiredPerformanceBuilder
 {
     const string ApplicationSecretsDirectory = "/run/secrets/cratis";
 
+    /// <summary>Tells whether AuthProxy keeps each browser on one replica of the application.</summary>
+    /// <param name="performance">The Performance.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    public static bool StickyRoutingRuns(Performance performance) =>
+        performance.Spec.AuthProxy is { Enabled: true, StickyRouting: true, Upstream: null };
+
     /// <summary>
     /// Builds the desired state.
     /// </summary>
@@ -99,12 +105,6 @@ public static class DesiredPerformanceBuilder
         StickyRoutingRuns(performance)
             ? workloads.Where(workload => workload.Name == names.Application).Select(workload => WorkloadFactory.ReplicaService(performance, workload, names.ApplicationReplicas))
             : [];
-
-    /// <summary>Tells whether AuthProxy keeps each browser on one replica of the application.</summary>
-    /// <param name="performance">The Performance.</param>
-    /// <returns><see langword="true"/> when it does.</returns>
-    public static bool StickyRoutingRuns(Performance performance) =>
-        performance.Spec.AuthProxy is { Enabled: true, StickyRouting: true, Upstream: null };
 
     /// <summary>The connection string, and when the Secret holds the authority that issued Chronicle's certificate, that too, so the workload can validate the server.</summary>
     /// <param name="connection">The connection Secret.</param>

@@ -45,8 +45,8 @@ public class and_the_first_node_lost_its_volume : Specification
 
         _clusterBefore = (await bootstrap.SealStatus(nodes[0], deadline.Token))?.ClusterId;
         _peersBefore = await bootstrap.RaftPeers(nodes[0], deadline.Token);
-        var written = await bootstrap.AsRoot(nodes[0], "POST", "secret/data/marker", $$$"""{"data":{"value":"{{{Marker}}}"}}""", deadline.Token);
-        Assert.True(written is not null, "The marker could not be written.");
+        var markerWriteResponse = await bootstrap.AsRoot(nodes[0], "POST", "secret/data/marker", $$$"""{"data":{"value":"{{{Marker}}}"}}""", deadline.Token);
+        markerWriteResponse.ShouldNotBeNull();
 
         foreach (var node in nodes)
         {

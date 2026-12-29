@@ -14,7 +14,7 @@ public class when_scheduling_is_not_set : Specification
     void Because()
     {
         var production = ProductionSamples.Production(ProductionSamples.External());
-        _chronicle = ChronicleWorkload.StatefulSet(production, ChronicleKernelConfiguration.Build(production.Spec, ProductionSamples.Names));
+        _chronicle = ChronicleWorkload.StatefulSet(production, ChronicleKernelConfiguration.Build(production.Spec, ProductionSamples.Names), 0);
     }
 
     [Fact] void should_not_select_nodes() => _chronicle.Spec.Template.Spec.NodeSelector.ShouldBeNull();

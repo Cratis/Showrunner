@@ -25,7 +25,17 @@ public class FakeProductionCluster : IProductionCluster
 
     public bool StatefulSetsReady { get; set; }
 
+    /// <summary>The Secrets that exist, whatever keys they have, as namespace/name.</summary>
+    public HashSet<string> ExistingSecrets { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>What each Vault node answers about being initialized. A node left out does not answer.</summary>
+    public Dictionary<Uri, bool> VaultNodesInitialized { get; } = [];
+
     public List<IKubernetesObject<V1ObjectMeta>> Applied { get; } = [];
+
+    public List<string> SecretCreationAttempts { get; } = [];
+
+    public V1Secret? ConcurrentSecret { get; set; }
 
     public int ApplyCalls { get; private set; }
 
@@ -43,6 +53,59 @@ public class FakeProductionCluster : IProductionCluster
 
     public Task<string?> GetSecretValueAsync(string @namespace, string name, string key, CancellationToken cancellationToken) =>
         Task.FromResult(AppliedSecretValue(name, key) ?? SecretValues.GetValueOrDefault($"{@namespace}/{name}/{key}"));
+
+    public Task<IReadOnlyDictionary<string, byte[]>?> GetSecretDataAsync(string @namespace, string name, CancellationToken cancellationToken)
+    {
+        var prefix = $"{@namespace}/{name}/";
+        var data = SecretValues.Where(entry => entry.Key.StartsWith(prefix, StringComparison.Ordinal))
+            .ToDictionary(entry => entry.Key[prefix.Length..], entry => Encoding.UTF8.GetBytes(entry.Value), StringComparer.Ordinal);
+        var secret = AppliedOf<V1Secret>().SingleOrDefault(candidate => candidate.Metadata.NamespaceProperty == @namespace && candidate.Metadata.Name == name);
+        if (secret?.Data is { } bytes)
+        {
+            foreach (var entry in bytes)
+            {
+                data[entry.Key] = (byte[])entry.Value.Clone();
+            }
+        }
+
+        return Task.FromResult<IReadOnlyDictionary<string, byte[]>?>(secret is not null || data.Count > 0 || ExistingSecrets.Contains($"{@namespace}/{name}") ? data : null);
+    }
+
+    public async Task<bool> TryCreateSecretAsync(V1Secret secret, CancellationToken cancellationToken)
+    {
+        var name = secret.Metadata.Name;
+        var @namespace = secret.Metadata.NamespaceProperty;
+        SecretCreationAttempts.Add(name);
+        if (ConcurrentSecret is { } winner && winner.Metadata.Name == name && winner.Metadata.NamespaceProperty == @namespace)
+        {
+            ConcurrentSecret = null;
+            await ApplyAsync(winner, cancellationToken);
+        }
+
+        if (await GetSecretDataAsync(@namespace, name, cancellationToken) is not null)
+        {
+            return false;
+        }
+
+        // Kubernetes stores a copy; the caller can clear its buffers after the request.
+        await ApplyAsync(new V1Secret
+        {
+            ApiVersion = secret.ApiVersion,
+            Kind = secret.Kind,
+            Metadata = secret.Metadata,
+            Type = secret.Type,
+            Data = secret.Data.ToDictionary(entry => entry.Key, entry => (byte[])entry.Value.Clone(), StringComparer.Ordinal)
+        }, cancellationToken);
+        return true;
+    }
+
+    public Task<bool> SecretExistsAsync(string @namespace, string name, CancellationToken cancellationToken) =>
+        Task.FromResult(ExistingSecrets.Contains($"{@namespace}/{name}") || AppliedNamed<V1Secret>(name) is not null);
+
+    public Task<bool?> GetVaultInitializedAsync(Uri vault, CancellationToken cancellationToken) =>
+        Task.FromResult(VaultNodesInitialized.TryGetValue(vault, out var initialized) ? initialized : (bool?)null);
+
+    public static Uri VaultNode(int ordinal) => new($"http://ledger-vault-{ordinal}.ledger-vault-nodes.apps.svc.cluster.local:8200");
 
     public Task<bool> HasDefinitionAsync(string name, CancellationToken cancellationToken) => Task.FromResult(Definitions.Contains(name));
 
@@ -72,6 +135,12 @@ public class FakeProductionCluster : IProductionCluster
 
         var replicas = statefulSet.Spec.Replicas ?? 1;
         return Task.FromResult<DeploymentReadiness?>(StatefulSetsReady ? new(replicas, replicas, replicas, replicas) : new(replicas, 0, 0, replicas));
+    }
+
+    public Task<bool> StatefulSetUsesSecretAsync(string @namespace, string name, string secretName, CancellationToken cancellationToken)
+    {
+        var statefulSet = AppliedOf<V1StatefulSet>().SingleOrDefault(candidate => candidate.Metadata.NamespaceProperty == @namespace && candidate.Metadata.Name == name);
+        return Task.FromResult(statefulSet?.Spec.Template.Spec.Volumes?.Any(volume => volume.Secret?.SecretName == secretName) == true);
     }
 
     public Task UpdateStatusAsync(Production production, CancellationToken cancellationToken)

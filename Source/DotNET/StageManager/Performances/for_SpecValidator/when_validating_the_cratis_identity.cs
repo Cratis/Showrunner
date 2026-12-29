@@ -25,6 +25,8 @@ public class when_validating_the_cratis_identity : Specification
     [Fact] void should_need_a_store_of_the_application() => Mentions(Validate(spec => spec.Application.EventStores.Clear()), "identity needs application.eventStores").ShouldBeTrue();
     [Fact] void should_keep_its_store_apart_from_the_applications() => Mentions(Validate(spec => spec.Identity.EventStore = spec.Application.EventStores[0]), "identity.eventStore").ShouldBeTrue();
     [Fact] void should_refuse_a_role_authority_that_takes_its_name() => Mentions(Validate(spec => spec.AuthProxy.RoleAuthorities.Add(new() { Name = "identity", Url = "https://identity.example.com/.cratis/access/x/me" })), "roleAuthorities").ShouldBeTrue();
+    [Fact] void should_need_the_personas_an_invitation_may_grant() => Mentions(Validate(spec => spec.Onboarding.Personas = [" "]), "onboarding.personas").ShouldBeTrue();
+    [Fact] void should_not_need_personas_without_onboarding() => Mentions(Validate(spec => spec.Onboarding = new()), "onboarding.personas").ShouldBeFalse();
     [Fact] void should_ask_nothing_of_a_performance_that_runs_none() => SpecValidator.Validate(PerformanceSamples.Performance()).Count.ShouldEqual(0);
 }
 #endif

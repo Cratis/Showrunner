@@ -44,7 +44,7 @@ Use a production tag of the `cratis/chronicle` image for `version`. Stage Manage
 
 ## What Stage Manager creates
 
-Every resource is named after the Production and owned by it, so deleting the Production removes them. The volumes of a managed database or graph are kept.
+Resources are named after the Production. Deleting the Production removes the resources it owns. It keeps `<name>-chronicle-encryption`, the volumes of a managed database, graph or Vault, and the Secrets `<name>-vault-keys` and `<name>-vault-chronicle` of a managed Vault.
 
 | Resource | Name | What it is |
 | --- | --- | --- |
@@ -52,7 +52,8 @@ Every resource is named after the Production and owned by it, so deleting the Pr
 | Service | `<name>-chronicle` | Headless. Its port `35000` is named `chronicle`, so DNS answers `_chronicle._tcp.<name>-chronicle.<namespace>.svc.cluster.local` and `chronicle+srv://` finds every ready replica |
 | Issuer, Certificate | `<name>-selfsigned`, `<name>-ca` | A self-signed certificate authority for the Production |
 | Certificate | `<name>-chronicle-tls` | Chronicle's certificate, written as a PKCS#12 keystore for Chronicle and with `ca.crt` for clients |
-| Secret | `<name>-chronicle-keystore` | The generated keystore password |
+| Secret | `<name>-chronicle-keystore` | The generated TLS keystore password |
+| Secret | `<name>-chronicle-encryption` | The active encryption certificate and any previous certificates Chronicle needs to read stored data, on Chronicle 16.34.0 and later |
 | Secret | `<name>-chronicle-credentials` | The generated administrator password and the client applications connect as |
 | Secret | `<name>-chronicle-connection` | The connection Secret, reported in `status.connectionSecretName` |
 | Secret | `<name>-chronicle-operator` | The client Stage Manager itself connects to Chronicle as, and its connection string. Applications never use it |
@@ -60,6 +61,8 @@ Every resource is named after the Production and owned by it, so deleting the Pr
 | StatefulSet, Service, Secret | `<name>-neo4j` | A managed graph, its address and its generated password |
 
 Secrets that hold a generated value are written once and kept: the administrator, the applications' client, the operator client and the graph keep their credentials across reconciliations and restarts of the operator.
+
+No backup holds these Secrets. [Copy the ones a restore needs](./keys-and-erasure.md#secrets-a-restore-needs) before you delete a Production.
 
 Chronicle is applied only once its certificate is issued and its database is ready, so it never starts without them.
 
@@ -184,6 +187,12 @@ A Production that ran with `mode: None`, or a restore of one, holds its keys in 
 `storageSize` (default `1Gi`), `storageClassName` and `image` (pinned by default) are settings too. KV v2 is mounted at `secret/`.
 
 A helper container next to every node initializes Vault once (the first node), keeps the unseal or recovery key and the root token in the Secret `<name>-vault-keys`, keeps the node unsealed, and writes the token Chronicle uses to `<name>-vault-chronicle` as its last step. The helper runs as a ServiceAccount of its own whose Role only reads and creates Secrets. Protect `<name>-vault-keys` like the Vault itself: whoever can read it can read every key.
+
+The helper initializes Vault only when Vault answers that it is not initialized, neither `<name>-vault-keys` nor `<name>-vault-chronicle` exists, and the API server accepts creating the keys Secret. When it cannot tell, it waits. If Vault has returned its key but the Secret cannot be stored, the helper keeps the key in memory and retries. Do not delete that pod until the Secret exists, because the key is nowhere else; the helper's log says why it is failing.
+
+An existing Secret therefore stops a new, empty Vault from being initialized, for instance when the Vault volumes were removed and the Secrets were not. While every node answers that it is not initialized, `VaultReady` is false with the reason `SecretsFromEarlierVault` and names the Secrets in the way. If Stage Manager cannot reach the nodes, the reason stays `NotReady` and the helper's log says why. To continue, restore the volumes of the earlier Vault. If its data is not needed, keep a copy of each Secret named and remove it. A Vault whose volumes and Secrets are both kept unseals as before, also when the Production is created again. A single node of three that lost its volume waits for its peers and joins them again.
+
+Upgrading Stage Manager can change the helper's script, which restarts the Vault nodes; a Vault with a single node is unavailable while it restarts. With `KubernetesSecret` unsealing, a restarted node comes back only if `<name>-vault-keys` holds the right key, so check that the Secret exists before you upgrade.
 
 `vault.managed.unseal.mode` chooses how Vault is unsealed whenever it starts:
 
@@ -341,7 +350,35 @@ Connections are never written into the spec, the status or an environment value.
 
 The Neo4j `ServerFile` settings, and `PasswordFile` on the top-level `neo4j` section, need the Chronicle release that contains [Cratis/Chronicle#5771](https://github.com/Cratis/Chronicle/issues/5771). An older kernel ignores them and finds no graph.
 
-The keystore password, the administrator password and the client secrets reach Chronicle as environment variables that reference their Secrets, so their values never stand in the StatefulSet.
+The TLS and encryption certificate passwords, the administrator password and the client secrets reach Chronicle as environment variables that reference their Secrets, so their values never stand in the StatefulSet.
+
+## Chronicle encryption certificate
+
+On Chronicle 16.34.0 and later, `<name>-chronicle-encryption` holds the certificate that protects stored webhook credentials and signing keys, Data Protection keys, and the credentials Chronicle uses to sign and encrypt tokens. The TLS certificate in `<name>-chronicle-tls` still secures connections and the federation listener. TLS renewal does not change the encryption Secret or restart Chronicle. On Chronicle earlier than 16.34.0, Stage Manager leaves Chronicle using the TLS keystore for both purposes and reports `ChronicleTooOld` without blocking it.
+
+Back up the encryption Secret with the data and restrict access to it. Deleting the Production does not delete it. Without the certificates and passwords in it, data they protect is permanently unreadable.
+
+If you create a deleted Production again, cert-manager can still have `<name>-chronicle-tls` while its password is gone. `CertificatesReady` then reports `KeystorePasswordMissing`. If `EncryptionCertificateReady` is true with the reason `Available`, remove `<name>-chronicle-tls` to have a new TLS certificate issued. Keep `<name>-chronicle-encryption`.
+
+### Before upgrading an existing Production
+
+Upgrading Stage Manager starts this by itself for a Production on Chronicle 16.34.0 or later: it copies the TLS keystore and rolls out Chronicle. Do these checks before you upgrade Stage Manager, and do not upgrade while the TLS certificate is about to be renewed. If it is renewed before the rollout completes, add the renewed keystore and its password as the next previous pair.
+
+1. Check Chronicle's startup log for `Encryption-certificate ring loaded with N certificate(s), active key id <thumbprint>`. If the log is not available, use `activeKeyId` from `GET /diagnostics/encryption-certificates`.
+2. Compare that thumbprint with the certificate in the current TLS Secret. This command prints only the public certificate's fingerprint:
+
+   ```bash
+   kubectl get secret <name>-chronicle-tls -n <namespace> -o jsonpath='{.data.tls\.crt}' \
+     | base64 -d | openssl x509 -noout -fingerprint -sha1
+   ```
+
+3. If they match, Stage Manager copies the existing keystore and password to `previous-0` before applying any Certificate changes, then configures Chronicle to use the new active entry. If they differ, do not restart Chronicle yet. Recover the old TLS keystore and its matching password from backup. Before upgrading, create a complete `<name>-chronicle-encryption` with a new active pair, the recovered pair as `previous-0`, and the current pair as `previous-1`. If there is no old copy, identify the webhook credentials that need re-entering while the running instance can still read them. Data protected by the missing certificate cannot be recovered from the renewed certificate.
+
+Treat the upgrade as one-way. Once the encryption Secret exists, Stage Manager does not allow Chronicle to be lowered below 16.34.0. An older Stage Manager ignores the encryption Secret, so data protected after the upgrade is unreadable while that version runs and TLS renewal can cause the same loss again. The Secret stays; upgrading again makes its data readable. During the upgrade rollout, nodes that have not restarted cannot validate tokens issued under the new certificate. That ends when the rollout completes.
+
+### Replace the encryption certificate before it expires
+
+Stage Manager does not renew the encryption certificate. Replace it before its ten-year validity ends, or Chronicle can stop starting. Move `active.p12` and `active.password` to the next contiguous `previous-<n>.p12` and `previous-<n>.password` pair. Set `active.p12` and `active.password` to the new pair in the same Secret update. Keep every previous pair that stored data or a restorable backup still needs. Once Stage Manager has reconciled the new projection, run `kubectl rollout restart statefulset/<name>-chronicle -n <namespace>` so every Chronicle pod reads the new settings.
 
 ## Status
 
@@ -352,7 +389,9 @@ The keystore password, the administrator password and the client secrets reach C
 | `chronicleAddress` | The `chronicle+srv://` address of Chronicle |
 | `connectionSecretName` | The connection Secret, once the certificate authority is issued |
 | `database`, `graph`, `vault` | The database kind and mode, the graph mode and edition, and the vault mode and tier, the Production runs with |
-| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `VaultUnsealOverTls` when a managed Vault unseals through an address in the spec, `ChronicleVersionForProduction` when the spec asks for a development tag (`DevelopmentVersion` warns; `DevelopmentVersionRefused` blocks), `ConnectionAvailable`, `ChronicleReady` and `OperatorClientReady` |
+| `conditions` | `SpecValid`, `VaultSupported`, `DatabaseModeUnchanged`, `GraphModeUnchanged`, `VaultModeUnchanged`, `CertManagerInstalled`, `SinkConfigured.<name>` per sink, `FederationConfigured` when the Production dials out and its enrollment code is missing, `CertificatesReady`, `EncryptionCertificateReady`, `DatabaseReady`, `GraphReady`, `VaultReady` with a Vault, `VaultUnsealOverTls` when a managed Vault unseals through an address in the spec, `ChronicleVersionForProduction` when the spec asks for a development tag (`DevelopmentVersion` warns; `DevelopmentVersionRefused` blocks), `ConnectionAvailable`, `ChronicleReady` and `OperatorClientReady` |
+
+`EncryptionCertificateReady` reports `Incomplete` when a required entry is missing from `<name>-chronicle-encryption`, or `KeystorePasswordMissing` when Stage Manager cannot copy an old TLS keystore without its matching password. Restore the missing entry or the original TLS password Secret from backup. Only discard the old TLS keystore if the data it protects is not needed. `Missing` means Chronicle's StatefulSet references the encryption Secret but the Secret is gone. Restore it from a copy, and keep the version at 16.34.0 or later. Only if the protected data is not needed, delete the Chronicle StatefulSet so Stage Manager can generate a new certificate. `DowngradeNotSupported` means the Secret exists and the requested version is earlier than 16.34.0. Set the version back to 16.34.0 or later. Stage Manager does not replace the Secret or start a new Chronicle rollout in any of these cases.
 
 A Production is never half configured. An invalid spec, a missing Secret, a missing operator or a refused version or configuration makes it `Blocked`, and nothing is applied until it is resolved. For `DevelopmentVersionRefused`, use a production tag or, if the condition names a previous version, set `version` back to it.
 

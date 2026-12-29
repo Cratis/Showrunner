@@ -14,7 +14,7 @@ public class when_building_the_kernel_pod : Specification
     void Because()
     {
         var production = ProductionSamples.Production(ProductionSamples.External());
-        _statefulSet = ChronicleWorkload.StatefulSet(production, ChronicleKernelConfiguration.Build(production.Spec, ProductionSamples.Names));
+        _statefulSet = ChronicleWorkload.StatefulSet(production, ChronicleKernelConfiguration.Build(production.Spec, ProductionSamples.Names), 0);
     }
 
     [Fact] void should_make_the_mounted_connection_files_readable_by_the_kernel() => _statefulSet.Spec.Template.Spec.SecurityContext.FsGroup.ShouldEqual(ChronicleWorkload.FileGroup);

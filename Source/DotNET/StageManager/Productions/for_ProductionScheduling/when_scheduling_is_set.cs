@@ -20,7 +20,7 @@ public class when_scheduling_is_set : Specification
         spec.Scheduling.Tolerations.Add(new() { Key = "workload", Value = "data", Effect = "NoSchedule" });
         spec.Resources.Requests["memory"] = "1Gi";
         var production = ProductionSamples.Production(spec);
-        _chronicle = ChronicleWorkload.StatefulSet(production, ChronicleKernelConfiguration.Build(production.Spec, ProductionSamples.Names));
+        _chronicle = ChronicleWorkload.StatefulSet(production, ChronicleKernelConfiguration.Build(production.Spec, ProductionSamples.Names), 0);
         _vault = ManagedVault.StatefulSet(production);
     }
 

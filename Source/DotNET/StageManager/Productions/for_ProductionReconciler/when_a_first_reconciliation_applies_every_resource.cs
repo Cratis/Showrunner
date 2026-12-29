@@ -11,6 +11,7 @@ public class when_a_first_reconciliation_applies_every_resource : a_production_r
     protected override ProductionSpec CreateSpec()
     {
         var spec = ProductionSamples.Managed();
+        spec.Version = ProductionSamples.External().Version;
         spec.Graph = new() { Mode = ProductionModes.Managed };
         return spec;
     }
@@ -29,7 +30,7 @@ public class when_a_first_reconciliation_applies_every_resource : a_production_r
         string.Join(
             ',',
             _cluster.Applied.Select(resource => $"{resource.GetType().Name}:{resource.Metadata.Name}")).ShouldEqual(
-            "V1Secret:ledger-chronicle-keystore," +
+            "V1Secret:ledger-chronicle-encryption," +
             "V1Secret:ledger-chronicle-federation-key," +
             "CertManagerIssuer:ledger-selfsigned," +
             "CertManagerCertificate:ledger-ca," +

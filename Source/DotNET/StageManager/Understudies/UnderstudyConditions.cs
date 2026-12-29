@@ -19,6 +19,11 @@ public static class UnderstudyConditions
     public const string ProductionFound = "ProductionFound";
 
     /// <summary>
+    /// The backups hold the Secrets of the Production that a restore needs. No backup holds them yet. Not present for a Chronicle that is not a Production.
+    /// </summary>
+    public const string ProductionSecretsIncluded = "ProductionSecretsIncluded";
+
+    /// <summary>
     /// The credentials the storage names are in hand and the bucket can be reached.
     /// </summary>
     public const string StorageReady = "StorageReady";

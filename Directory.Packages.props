@@ -22,6 +22,7 @@
     <PackageVersion Include="Cratis.Arc.Availability" Version="25.64.0" />
     <PackageVersion Include="Cratis.Choreography" Version="2.13.2" />
     <PackageVersion Include="Cratis.Chronicle" Version="19.263.1" />
+    <PackageVersion Include="Cratis.Chronicle.Contracts" Version="19.263.1" />
     <PackageVersion Include="Cratis.Chronicle.Testing" Version="19.263.1" />
     <!-- Serves the integration specifications' web host in memory. -->
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />

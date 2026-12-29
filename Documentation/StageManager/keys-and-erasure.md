@@ -12,7 +12,114 @@ A [Production](./production.md#vault) says where Chronicle keeps its keys with `
 - **With a Vault**, the keys are in the Vault, not in the databases the data backup dumps. They are backed up separately only if the Understudy has `keys` configured.
 - **With `None`**, the default, the keys are in Chronicle's database and travel inside the `Events` backup of each namespace. A restore of that backup then brings back keys that were erased. Use a Vault when erasure must survive restores.
 
-Whichever the mode, this page is about Chronicle's encryption keys. It does not describe the other Secrets a Production creates.
+Whichever the mode, this page is about Chronicle's encryption keys. The other Secrets of a Production that a restore needs are in [Secrets a restore needs](#secrets-a-restore-needs).
+
+## Secrets a restore needs
+
+A [Production](./production.md) has Kubernetes Secrets that its data depends on. **No backup holds them**, neither the data backup nor the key backup. Deleting the Production deletes the federation key, credentials, operator and keystore password Secrets. **Copy them before you delete a Production.**
+
+When a restored database holds data and one of these Secrets is gone, Stage Manager generates a new value that does not match the data. With an empty database, new values are fine.
+
+| Secret | What you lose without it | Permanent loss of data |
+| --- | --- | --- |
+| `<name>-chronicle-federation-key` | Chronicle cannot read the private key of its federation identity. A linked Production must enroll again. If this Production hosts the authority, the authority key is unreadable and everyone enrolled with it is affected | **Yes** |
+| `<name>-chronicle-encryption` | The [data it protects](./production.md#chronicle-encryption-certificate), such as webhook credentials and signing keys | **Yes** |
+| `<name>-chronicle-credentials` | Applications cannot sign in, and nobody holds the generated administrator password | No |
+| `<name>-chronicle-operator` | Stage Manager cannot sign in to Chronicle, and `OperatorClientReady` is false | No |
+
+A restore needs these four. With Chronicle earlier than 16.34.0 there is no `<name>-chronicle-encryption`. A restore then needs `<name>-chronicle-tls` and `<name>-chronicle-keystore` instead, five in all. Without them, the data they protect is permanently lost.
+
+The Understudy of a Production reports the condition [`ProductionSecretsIncluded`](./understudy.md#status) as `False` with the reason `NotIncluded`, and names the Secrets. It stays `False`, also after you have made a copy. It is information, not a failed backup, and it does not change the phase of the Understudy. If you alert on every false condition, exclude this one. An Understudy with a `target` does not have it.
+
+### Make an encrypted copy
+
+The commands use a Production named `ledger` in the namespace `apps`. `certificate.pem` is a public certificate in PEM form. Keep its private key outside the cluster: whoever holds it can read the copy, sign in to Chronicle with what is in it and use the federation identity.
+
+```bash
+set -o pipefail
+copy="ledger-secrets-$(date -u +%Y%m%dT%H%M%SZ).cms"
+kubectl get secret -n apps -o json \
+  ledger-chronicle-federation-key ledger-chronicle-credentials \
+  ledger-chronicle-operator ledger-chronicle-encryption \
+  | jq '.items[].metadata |= with_entries(select(.key | IN("name", "namespace", "labels", "annotations")))' \
+  | openssl cms -encrypt -binary -aes-256-cbc -outform DER \
+      -recip certificate.pem -out "$copy"
+```
+
+With Chronicle earlier than 16.34.0, name `ledger-chronicle-tls ledger-chronicle-keystore` instead of `ledger-chronicle-encryption`.
+
+Keep the copy only if the command succeeds. When a Secret is missing, the command fails but can still write a file. The values pass only through the pipe, so they are never written unencrypted.
+
+The `jq` step keeps the name, namespace, labels and annotations of each Secret and removes the rest of its metadata. **The owner references must be removed**, because Kubernetes can delete a restored Secret whose owner no longer exists.
+
+Test that you can decrypt the copy, on the machine that holds the private key, here `private-key.pem`. This prints the names of the Secrets and of their entries, and no values:
+
+```bash
+set -o pipefail
+openssl cms -decrypt -binary -inform DER -in "$copy" -inkey private-key.pem -recip certificate.pem \
+  | jq -r '.items[] | .metadata.name + ": " + (.data | keys | join(", "))'
+```
+
+Check that every Secret you named is listed. Then store the copy apart from the data backups.
+
+Copy again after the first start of the Production, and after you change one of these Secrets by hand, for instance when you [replace the encryption certificate](./production.md#replace-the-encryption-certificate-before-it-expires). A copy made before an [upgrade](./production.md#before-upgrading-an-existing-production) that created `<name>-chronicle-encryption` does not hold that Secret. With Chronicle earlier than 16.34.0, also copy again after the TLS certificate is renewed.
+
+The copy does not hold the keys of erased people, so it does not need the expiry of the key backups.
+
+### Put the Secrets back
+
+1. Create the namespace.
+2. Put the Secrets back **before you create the Production**. `copy` is the file you made:
+
+   ```bash
+   set -o pipefail
+   openssl cms -decrypt -binary -inform DER -in "$copy" -inkey private-key.pem -recip certificate.pem \
+     | kubectl create -f -
+   ```
+
+   `kubectl create` never replaces a Secret that exists. If it reports `AlreadyExists`, see [When new values have been generated](#when-new-values-have-been-generated).
+
+3. Restore the database and create the Production. Restore an `External` database first. A `Managed` database exists only after you create the Production, so create it, restore the database, and then restart Chronicle with `kubectl rollout restart statefulset/ledger-chronicle -n apps`.
+
+A Secret you put back before the Production exists has no owner reference, so it remains when the Production is deleted. Remove it yourself when its data is no longer needed.
+
+### When new values have been generated
+
+If the Production was created before the Secrets were put back, Stage Manager has generated new values and Chronicle may have written data with them. **Do not overwrite the new Secrets with the old ones.** That makes whatever was written with the new values unreadable. First [make an encrypted copy](#make-an-encrypted-copy) of the new Secrets, then handle each one.
+
+Leave a Secret as it is when it already holds the same values as the old copy, for instance because an earlier attempt was interrupted or the Secret remained when the Production was deleted.
+
+| Secret | What to do |
+| --- | --- |
+| `<name>-chronicle-encryption` | Keep the new active pair. Add every pair from the old Secret, the active one included, as the next contiguous `previous-<n>.p12` and `previous-<n>.password` entries. Skip a certificate that is already there: Chronicle does not start when the same certificate is listed twice |
+| `<name>-chronicle-tls` and `<name>-chronicle-keystore`, from Chronicle earlier than 16.34.0 | With Chronicle 16.34.0 or later, add the old `keystore.p12` and its password to `<name>-chronicle-encryption` as the next previous pair, unless its certificate is already there. An earlier version reads only one keystore, so upgrade it before you restore |
+| `<name>-chronicle-federation-key` | It holds one key, so only the data of one side stays readable. Put the old key back to keep the restored federation identity. A federation identity made with the new key must then enroll again |
+| `<name>-chronicle-credentials` and `<name>-chronicle-operator` | Put the old ones back. No stored data depends on them |
+
+Once Stage Manager has reconciled the change, restart Chronicle with `kubectl rollout restart statefulset/ledger-chronicle -n apps`.
+
+### The certificate authority
+
+`<name>-ca` is not needed to read any stored data. It holds the private key of the authority that signs Chronicle's TLS certificate. Without it, cert-manager makes a new authority, and applications that hold their own copy of the old `ca.crt` stop trusting Chronicle once its TLS certificate is issued again. The connection Secret follows the new authority by itself.
+
+Keeping a copy is recommended. Whoever can decrypt it can issue certificates that those applications trust.
+
+```bash
+set -o pipefail
+ca_copy="ledger-ca-$(date -u +%Y%m%dT%H%M%SZ).cms"
+kubectl get secret -n apps -o json ledger-ca \
+  | jq '.metadata |= with_entries(select(.key | IN("name", "namespace", "labels", "annotations")))' \
+  | openssl cms -encrypt -binary -aes-256-cbc -outform DER \
+      -recip certificate.pem -out "$ca_copy"
+```
+
+Put it back before you create the Production:
+
+```bash
+set -o pipefail
+openssl cms -decrypt -binary -inform DER -in "$ca_copy" -inkey private-key.pem -recip certificate.pem \
+  | kubectl apply -f -
+```
 
 ## The key backup
 

@@ -26,8 +26,9 @@ public class PerformancePreparation(IClusterResources cluster, IEnvironmentResol
     public async Task<PreparedPerformance?> PrepareAsync(Performance performance, PerformanceStatusBuilder status, CancellationToken cancellationToken)
     {
         var problems = SpecValidator.Validate(performance);
-        status.Set("SpecValid", problems.Count == 0, problems.Count == 0 ? "Valid" : "InvalidSpec", string.Join(' ', problems));
-        if (problems.Count > 0)
+        var accepted = problems.Count == 0 || (problems is [SpecValidator.PersonasMissing] && WasAccepted(performance));
+        status.Set("SpecValid", accepted, ReasonFor(problems, accepted), string.Join(' ', problems));
+        if (!accepted)
         {
             status.Block();
             return null;
@@ -70,6 +71,24 @@ public class PerformancePreparation(IClusterResources cluster, IEnvironmentResol
 
         return new(source.Connection, environment, source.Published?.Storage, source.Published?.NotesToken, source.ReadSide);
     }
+
+    /// <summary>
+    /// Gets whether the spec was accepted before and has not changed since. Such a Performance keeps being reconciled when a requirement is added, because the
+    /// certificates between its workloads are renewed here: refusing it would leave it running until they expire.
+    /// </summary>
+    /// <param name="performance">The Performance.</param>
+    /// <returns>True when the spec is the one that was accepted.</returns>
+    static bool WasAccepted(Performance performance) =>
+        performance.Status.ObservedGeneration == performance.Metadata.Generation &&
+        performance.Status.Conditions.Any(condition =>
+            string.Equals(condition.Type, "SpecValid", StringComparison.Ordinal) && string.Equals(condition.Status, "True", StringComparison.Ordinal));
+
+    static string ReasonFor(IReadOnlyList<string> problems, bool accepted) => (problems.Count, accepted) switch
+    {
+        (0, _) => "Valid",
+        (_, true) => "PersonasMissing",
+        _ => "InvalidSpec"
+    };
 
     static ResolvedEnvironment NoEnvironment(PerformanceStatusBuilder status)
     {

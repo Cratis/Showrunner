@@ -31,6 +31,7 @@ public class ControlRoomDispatcher(
     const int DefaultConcurrentRequests = 8;
 
     const int MaximumRemembered = 10_000;
+    static readonly TimeSpan _interruptedAuditTimeout = TimeSpan.FromSeconds(5);
     static readonly string[] _management = [ControlRoomOperations.Describe, ControlRoomOperations.PutGrant, ControlRoomOperations.GrantsList, ControlRoomOperations.RevokeGrant];
     readonly ConcurrentDictionary<string, DateTimeOffset> _seen = new(StringComparer.Ordinal);
 
@@ -150,10 +151,16 @@ public class ControlRoomDispatcher(
             return await RefuseAsync(controlRoom, request, ControlRoomErrors.NotAllowed, who);
         }
 
+        var key = ControlRoomGrantRegistry.KeyOf(namespaceName, proof.GrantId!);
         var resource = await store.Get(controlRoom, proof.GrantId!, cancellationToken);
+        if (registry.WasRevoked(key))
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.GrantRevoked, who, resource);
+        }
+
         if (resource is null)
         {
-            return await RefuseAsync(controlRoom, request, registry.WasRevoked(ControlRoomGrantRegistry.KeyOf(namespaceName, proof.GrantId!)) ? ControlRoomErrors.GrantRevoked : ControlRoomErrors.GrantNotFound, who);
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.GrantNotFound, who);
         }
 
         var now = timeProvider.GetUtcNow();
@@ -178,7 +185,6 @@ public class ControlRoomDispatcher(
             return await RefuseAsync(controlRoom, request, ControlRoomErrors.TargetNotGranted, who, resource);
         }
 
-        var key = ControlRoomGrantRegistry.KeyOf(namespaceName, record.Definition.Id);
         var limit = decision.Granted?.Limits?.MaximumConcurrent is > 0 and var configured ? configured : DefaultConcurrentRequests;
         if (registry.CountRunning(key) >= limit)
         {
@@ -202,12 +208,28 @@ public class ControlRoomDispatcher(
 
         // What runs under a grant can be stopped by revoking it, so it runs on a token that the registry holds.
         using var running = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        using var registration = resource is null
+        var key = resource is null ? null : ControlRoomGrantRegistry.KeyOf(resource.Metadata.NamespaceProperty, resource.Metadata.Name);
+
+        // A holder's revoke must be able to finish revoking its own grant.
+        using var registration = key is null || request.Operation == ControlRoomOperations.RevokeGrant
             ? null
-            : registry.Register(ControlRoomGrantRegistry.KeyOf(resource.Metadata.NamespaceProperty, resource.Metadata.Name), capability?.Access == ControlRoomAccess.Write, running);
+            : registry.Register(key, capability?.Access == ControlRoomAccess.Write, running);
+        if (key is not null && registry.WasRevoked(key))
+        {
+            return await RefuseAsync(controlRoom, request, ControlRoomErrors.GrantRevoked, who, resource);
+        }
+
+        var writeInProgress = false;
         try
         {
+            if (capability?.Access == ControlRoomAccess.Write)
+            {
+                running.Token.ThrowIfCancellationRequested();
+                writeInProgress = true;
+            }
+
             var (succeeded, answer, outcome) = await plan.Run(namespaces.Count > 0 && plan.Namespace.Length > 0 ? [plan.Namespace] : namespaces, running.Token);
+            writeInProgress = false;
             if (!succeeded)
             {
                 return await RefuseAsync(controlRoom, request, ControlRoomErrors.Failed, who, resource);
@@ -218,6 +240,22 @@ public class ControlRoomDispatcher(
             await Audit(controlRoom, resource, request, who, outcome, frame.Payload.Length, bounded?.Truncated ?? false, bounded?.Redacted ?? 0);
             Record(controlRoom, request, who.Person, outcome);
             return frame;
+        }
+        catch (OperationCanceledException) when (writeInProgress && cancellationToken.IsCancellationRequested)
+        {
+#pragma warning disable CA2000 // The using declaration disposes it, also when the cancellation is thrown again.
+            using var auditDeadline = new CancellationTokenSource(_interruptedAuditTimeout);
+#pragma warning restore CA2000
+            try
+            {
+                await Audit(controlRoom, resource, request, who, "interrupted: result unknown", 0, false, 0, auditDeadline.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // An interrupted audit must not replace the cancellation of the original operation.
+            }
+
+            throw;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -247,8 +285,9 @@ public class ControlRoomDispatcher(
     /// <param name="bytes">The size of the answer.</param>
     /// <param name="truncated">Whether the answer was cut.</param>
     /// <param name="redacted">How many values were masked.</param>
+    /// <param name="cancellationToken">The audit's cancellation token, independent of the request.</param>
     /// <returns>Awaitable task.</returns>
-    async Task Audit(ControlRoom controlRoom, ControlRoomGrantResource? resource, TunnelFrame request, Caller who, string outcome, int bytes, bool truncated, int redacted)
+    async Task Audit(ControlRoom controlRoom, ControlRoomGrantResource? resource, TunnelFrame request, Caller who, string outcome, int bytes, bool truncated, int redacted, CancellationToken cancellationToken = default)
     {
         if (resource is null)
         {
@@ -267,7 +306,7 @@ public class ControlRoomDispatcher(
             $"redacted={redacted}");
         try
         {
-            await cluster.RecordGrantEvent(resource, outcome.StartsWith("refused", StringComparison.Ordinal) ? "Warning" : "Normal", "Request", message, CancellationToken.None);
+            await cluster.RecordGrantEvent(resource, outcome.StartsWith("refused", StringComparison.Ordinal) ? "Warning" : "Normal", "Request", message, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

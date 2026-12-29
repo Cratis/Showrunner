@@ -164,7 +164,7 @@ public static class DesiredPerformanceBuilder
             shared is null ? null : ForwardedIdentityContract.HttpsPort);
     }
 
-    static IReadOnlyDictionary<string, string> Merged(IReadOnlyDictionary<string, string> first, IReadOnlyDictionary<string, string> second)
+    static Dictionary<string, string> Merged(IReadOnlyDictionary<string, string> first, IReadOnlyDictionary<string, string> second)
     {
         Dictionary<string, string> merged = new(first, StringComparer.Ordinal);
         Merge(merged, second);

@@ -22,6 +22,16 @@ public record ChronicleConnectionRef(string SecretName, string Key, bool HasAuth
     public const string AuthorityFileName = "chronicle-ca.crt";
 
     /// <summary>
+    /// The key a connection Secret uses when the Performance names none.
+    /// </summary>
+    public const string DefaultKey = "connectionString";
+
+    /// <summary>
+    /// The name of the file the connection string gets inside a mounted folder.
+    /// </summary>
+    public const string FileName = "Cratis__Chronicle__ConnectionString";
+
+    /// <summary>
     /// The settings that make a workload's Chronicle client validate the server's certificate against the authority in a folder.
     /// </summary>
     /// <param name="folder">The folder the Secret is mounted in.</param>
@@ -33,14 +43,4 @@ public record ChronicleConnectionRef(string SecretName, string Key, bool HasAuth
             ["Cratis__Chronicle__Tls__SkipCertificateValidation"] = "false"
         }
         : new Dictionary<string, string>(StringComparer.Ordinal);
-
-    /// <summary>
-    /// The key a connection Secret uses when the Performance names none.
-    /// </summary>
-    public const string DefaultKey = "connectionString";
-
-    /// <summary>
-    /// The name of the file the connection string gets inside a mounted folder.
-    /// </summary>
-    public const string FileName = "Cratis__Chronicle__ConnectionString";
 }

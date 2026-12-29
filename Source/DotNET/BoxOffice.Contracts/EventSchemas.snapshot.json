@@ -877,6 +877,34 @@
     ],
     "title": "TenantSuspended"
   },
+  "TenantsKnown:1": {
+    "type": "object",
+    "properties": {
+      "tenants": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "tenantId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tenantId",
+            "name"
+          ],
+          "title": "KnownTenant"
+        }
+      }
+    },
+    "required": [
+      "tenants"
+    ],
+    "title": "TenantsKnown"
+  },
   "TrialClosed:1": {
     "type": "object",
     "properties": {

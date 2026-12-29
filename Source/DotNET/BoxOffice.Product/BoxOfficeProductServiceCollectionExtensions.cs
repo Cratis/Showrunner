@@ -76,6 +76,8 @@ public static class BoxOfficeProductServiceCollectionExtensions
         services.TryAddScoped<DirectConnectionCalls>();
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, DirectConnectionStartupFilter>());
         services.AddHostedService<DirectEnrollmentWorker>();
+        services.TryAddSingleton<KnownTenantsReporter>();
+        services.AddHostedService<KnownTenantsWorker>();
         services.AddHostedService<BoxOfficeProductWorker>();
         return services;
     }

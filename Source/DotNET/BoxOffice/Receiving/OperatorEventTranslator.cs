@@ -109,6 +109,25 @@ public class OperatorEventTranslator(IChronicleClient client, ILogger<OperatorEv
         await Record(tenant, TenantStream.Id, fact, KeyFor(decision, context, operatorStore), context, operatorStore);
     }
 
+    /// <summary>
+    /// Records one decision, unless the operator addressed it to another product.
+    /// </summary>
+    /// <param name="decision">The public event the operator sent.</param>
+    /// <param name="context">The context of the event in the inbox.</param>
+    /// <param name="operatorStore">The operator store the event came from.</param>
+    /// <param name="productAudience">The audience that identifies the product.</param>
+    /// <returns>An awaitable task.</returns>
+    internal Task Translate(object decision, EventContext context, EventStoreName operatorStore, string? productAudience)
+    {
+        if (!context.IsForAnotherProduct(productAudience))
+        {
+            return Translate(decision, context, operatorStore);
+        }
+
+        logger.ForAnotherProduct(decision.GetType().Name, operatorStore);
+        return Task.CompletedTask;
+    }
+
     async Task Record(IEventStore store, EventSourceId eventSourceId, object fact, IdempotencyKey key, EventContext context, EventStoreName operatorStore)
     {
         var result = await store.EventLog.AppendOnce(

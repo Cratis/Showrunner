@@ -14,7 +14,7 @@ namespace Cratis.Showrunner.BoxOffice.Product.Provisioning;
 /// Listens to what each operator tells the product about a tenant's life, on the inbox Box Office keeps for the operator.
 /// </summary>
 /// <param name="scopes">The <see cref="IServiceScopeFactory"/> that gives each delivery its own services.</param>
-/// <param name="options">The <see cref="BoxOfficeOptions"/>, which name the operators.</param>
+/// <param name="options">The <see cref="BoxOfficeOptions"/>, which name the operators and the product's audience.</param>
 [Singleton]
 public class ProvisioningSubscriptions(IServiceScopeFactory scopes, IOptions<BoxOfficeOptions> options)
 {
@@ -48,8 +48,8 @@ public class ProvisioningSubscriptions(IServiceScopeFactory scopes, IOptions<Box
             await eventStore.Reactors.Register(ReactorFor(operatorStore), reactor => reactor
                 .OnEventSequence(OperatorSubscriptions.InboxFor(operatorStore))
                 .NotReplayable()
-                .On<TenantRegistered>((registered, context) => Deliver(handler => handler.Registered(registered, context)))
-                .On<TenantClosing>((closing, _) => Deliver(handler => handler.Closing(closing))));
+                .On<TenantRegistered>((registered, context) => Deliver(context, handler => handler.Registered(registered, context)))
+                .On<TenantClosing>((closing, context) => Deliver(context, handler => handler.Closing(closing))));
 
             lock (_lock)
             {
@@ -58,8 +58,13 @@ public class ProvisioningSubscriptions(IServiceScopeFactory scopes, IOptions<Box
         }
     }
 
-    async Task Deliver(Func<TenantRegistrations, Task> deliver)
+    async Task Deliver(EventContext context, Func<TenantRegistrations, Task> deliver)
     {
+        if (context.IsForAnotherProduct(options.Value.ProductAudience))
+        {
+            return;
+        }
+
         await using var scope = scopes.CreateAsyncScope();
         await deliver(scope.ServiceProvider.GetRequiredService<TenantRegistrations>());
     }

@@ -221,6 +221,12 @@ public class PerformancePreparation(IClusterResources cluster, IEnvironmentResol
             connection = null;
         }
 
+        // The operator keeps the authority that issued Chronicle's certificate in the same Secret; a workload given it validates the server instead of accepting any certificate.
+        if (connection is not null && await cluster.GetSecretValueAsync(@namespace, connection.SecretName, ChronicleConnectionRef.AuthorityKey, cancellationToken) is not null)
+        {
+            connection = connection with { HasAuthority = true };
+        }
+
         status.Set("ChronicleConnection", connection is not null, connection is not null ? "Resolved" : "ChronicleNotAvailable", connection is not null ? $"Using the connection Secret '{connection.SecretName}'." : failure);
         return connection;
     }

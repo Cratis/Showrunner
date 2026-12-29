@@ -90,8 +90,17 @@ public static class DesiredPerformanceBuilder
             GatewayMode.IsGateway(spec) ? null : ApplicationEgressPolicy.Create(performance));
     }
 
-    static SecretSource ConnectionSource(ChronicleConnectionRef connection) =>
-        new(connection.SecretName, new Dictionary<string, string> { [connection.Key] = ChronicleConnectionRef.FileName });
+    // The connection string, and when the Secret holds the authority that issued Chronicle's certificate, that too, so the workload can validate the server.
+    static SecretSource ConnectionSource(ChronicleConnectionRef connection)
+    {
+        var items = new Dictionary<string, string> { [connection.Key] = ChronicleConnectionRef.FileName };
+        if (connection.HasAuthority)
+        {
+            items[ChronicleConnectionRef.AuthorityKey] = ChronicleConnectionRef.AuthorityFileName;
+        }
+
+        return new(connection.SecretName, items);
+    }
 
     static WorkloadDefinition Application(Performance performance, PerformanceNames names, ChronicleConnectionRef connection, ApplicationReadSide readSide, IReadOnlyDictionary<string, string> files, string revisionKey, SharedMaterial? shared)
     {
@@ -102,6 +111,7 @@ public static class DesiredPerformanceBuilder
             ["CRATIS_SECRETS_DIRECTORY"] = ApplicationSecretsDirectory,
             ["CRATIS_CHRONICLE_CONNECTION_STRING_FILE"] = $"{ApplicationSecretsDirectory}/{ChronicleConnectionRef.FileName}"
         };
+        Merge(variables, connection.Validation(ApplicationSecretsDirectory));
         if (spec.Rehearsals.Switching)
         {
             variables["Cratis__Arc__Switching__AllowRehearsalSwitching"] = "true";
@@ -152,6 +162,13 @@ public static class DesiredPerformanceBuilder
             secretVariables,
             ApplicationPod.Shape(spec.Application),
             shared is null ? null : ForwardedIdentityContract.HttpsPort);
+    }
+
+    static IReadOnlyDictionary<string, string> Merged(IReadOnlyDictionary<string, string> first, IReadOnlyDictionary<string, string> second)
+    {
+        Dictionary<string, string> merged = new(first, StringComparer.Ordinal);
+        Merge(merged, second);
+        return merged;
     }
 
     static void Merge<TValue>(Dictionary<string, TValue> target, IReadOnlyDictionary<string, TValue> source)
@@ -315,7 +332,7 @@ public static class DesiredPerformanceBuilder
             onboarding.Image,
             onboarding.Port,
             1,
-            AnteContract.EnvironmentVariables(performance),
+            Merged(AnteContract.EnvironmentVariables(performance), connection.Validation(AnteContract.SecretsDirectory)),
             [new("secrets", AnteContract.SecretsDirectory, [new(names.AnteSecret), ConnectionSource(connection)])],
             configMaps,
             ConfigRevision.Of(revisionKey, files));

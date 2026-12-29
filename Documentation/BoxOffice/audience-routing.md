@@ -86,5 +86,6 @@ Marquee and GuestList address and filter by the product they are configured for,
 ## Limits
 
 - A subscription that changes its filter applies the new filter to events from then on; events already forwarded stay in the inbox. An event published without an audience before a reader started filtering is never forwarded, so upgrade every publisher before its readers.
+- Box Office subscriptions made before the id got its `boxoffice-` prefix are named after the operator store, have no filter and stay in Chronicle after an upgrade. Box Office ignores what they deliver for other products. To stop the extra deliveries, call `eventStore.Subscriptions.Unsubscribe("<operator store>")` once, but only if no other part of the application uses that id.
 - Chronicle filters in the kernel, so the kernel has to be a version that supports filtered subscriptions.
 - Notes over the HTTP transport relays event content, not tags. The collector names the application by the store it relays from, and its answers travel back over HTTP, where nothing else can receive them.

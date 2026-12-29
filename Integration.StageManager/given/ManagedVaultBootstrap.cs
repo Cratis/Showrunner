@@ -196,7 +196,13 @@ internal sealed class ManagedVaultBootstrap : IAsyncDisposable
         async () => await SealStatus(node, cancellationToken) is { Initialized: true, Sealed: false },
         cancellationToken);
 
-    internal async Task<string[]> RaftPeers(Node node, CancellationToken cancellationToken)
+    /// <summary>
+    /// Gets the nodes that vote in the Raft cluster. A node that has just joined does not vote until Vault finds it stable, and does not count toward a quorum before that.
+    /// </summary>
+    /// <param name="node">The node to ask.</param>
+    /// <param name="cancellationToken">The token to cancel with.</param>
+    /// <returns>The identifiers of the voting nodes, in order.</returns>
+    internal async Task<string[]> RaftVoters(Node node, CancellationToken cancellationToken)
     {
         var answer = await AsRoot(node, "GET", "sys/storage/raft/configuration", string.Empty, cancellationToken);
         if (answer is null)
@@ -206,6 +212,7 @@ internal sealed class ManagedVaultBootstrap : IAsyncDisposable
 
         using var document = JsonDocument.Parse(answer);
         return [.. document.RootElement.GetProperty("data").GetProperty("config").GetProperty("servers").EnumerateArray()
+            .Where(server => server.GetProperty("voter").GetBoolean())
             .Select(server => server.GetProperty("node_id").GetString() ?? string.Empty)
             .Order(StringComparer.Ordinal)];
     }

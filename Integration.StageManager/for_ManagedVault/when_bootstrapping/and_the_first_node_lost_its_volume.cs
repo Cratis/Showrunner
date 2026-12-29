@@ -31,8 +31,9 @@ public class and_the_first_node_lost_its_volume : Specification
         ManagedVaultBootstrap.Node[] nodes = [bootstrap.AddNode(), bootstrap.AddNode(), bootstrap.AddNode()];
         await Task.WhenAll(nodes.Select(node => node.Start(deadline.Token)));
 
+        // Until the peers vote, the first node is the whole quorum, and losing it would lose the Vault.
         _formed = await bootstrap.WaitForSecret(bootstrap.ChronicleSecret, deadline.Token) &&
-            await ManagedVaultBootstrap.WaitFor(async () => (await bootstrap.RaftPeers(nodes[0], deadline.Token)).Length == 3, deadline.Token);
+            await ManagedVaultBootstrap.WaitFor(async () => (await bootstrap.RaftVoters(nodes[0], deadline.Token)).Length == 3, deadline.Token);
         foreach (var node in nodes)
         {
             _formed = _formed && await bootstrap.WaitForUnsealed(node, deadline.Token);
@@ -44,7 +45,7 @@ public class and_the_first_node_lost_its_volume : Specification
         }
 
         _clusterBefore = (await bootstrap.SealStatus(nodes[0], deadline.Token))?.ClusterId;
-        _peersBefore = await bootstrap.RaftPeers(nodes[0], deadline.Token);
+        _peersBefore = await bootstrap.RaftVoters(nodes[0], deadline.Token);
         var markerWriteResponse = await bootstrap.AsRoot(nodes[0], "POST", "secret/data/marker", $$$"""{"data":{"value":"{{{Marker}}}"}}""", deadline.Token);
         markerWriteResponse.ShouldNotBeNull();
 
@@ -62,7 +63,7 @@ public class and_the_first_node_lost_its_volume : Specification
         await Task.WhenAll(nodes[1].Start(deadline.Token), nodes[2].Start(deadline.Token));
         _rejoined = await bootstrap.WaitForUnsealed(nodes[0], deadline.Token);
         _clusterAfter = (await bootstrap.SealStatus(nodes[0], deadline.Token))?.ClusterId;
-        _peersAfter = await bootstrap.RaftPeers(nodes[0], deadline.Token);
+        _peersAfter = await bootstrap.RaftVoters(nodes[0], deadline.Token);
         _markerReadable = await ManagedVaultBootstrap.WaitFor(
             async () => (await bootstrap.AsRoot(nodes[0], "GET", "secret/data/marker", string.Empty, deadline.Token))?.Contains(Marker, StringComparison.Ordinal) ?? false,
             deadline.Token);

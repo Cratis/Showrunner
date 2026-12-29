@@ -90,7 +90,9 @@ public static class DesiredPerformanceBuilder
             GatewayMode.IsGateway(spec) ? null : ApplicationEgressPolicy.Create(performance));
     }
 
-    // The connection string, and when the Secret holds the authority that issued Chronicle's certificate, that too, so the workload can validate the server.
+    /// <summary>The connection string, and when the Secret holds the authority that issued Chronicle's certificate, that too, so the workload can validate the server.</summary>
+    /// <param name="connection">The connection Secret.</param>
+    /// <returns>The source of the files the mounted folder gets from it.</returns>
     static SecretSource ConnectionSource(ChronicleConnectionRef connection)
     {
         var items = new Dictionary<string, string> { [connection.Key] = ChronicleConnectionRef.FileName };

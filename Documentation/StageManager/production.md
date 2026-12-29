@@ -362,6 +362,8 @@ If you create a deleted Production again, cert-manager can still have `<name>-ch
 
 ### Before upgrading an existing Production
 
+Upgrading Stage Manager starts this by itself for a Production on Chronicle 16.34.0 or later: it copies the TLS keystore and rolls out Chronicle. Do these checks before you upgrade Stage Manager, and do not upgrade while the TLS certificate is about to be renewed. If it is renewed before the rollout completes, add the renewed keystore and its password as the next previous pair.
+
 1. Check Chronicle's startup log for `Encryption-certificate ring loaded with N certificate(s), active key id <thumbprint>`. If the log is not available, use `activeKeyId` from `GET /diagnostics/encryption-certificates`.
 2. Compare that thumbprint with the certificate in the current TLS Secret. This command prints only the public certificate's fingerprint:
 

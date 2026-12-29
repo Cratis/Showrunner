@@ -74,14 +74,27 @@ The copy does not hold the keys of erased people, so it does not need the expiry
    ```bash
    set -o pipefail
    openssl cms -decrypt -binary -inform DER -in "$copy" -inkey private-key.pem -recip certificate.pem \
-     | kubectl apply -f -
+     | kubectl create -f -
    ```
+
+   `kubectl create` never replaces a Secret that exists. If it reports `AlreadyExists`, see [When new values have been generated](#when-new-values-have-been-generated).
 
 3. Restore the database and create the Production. Restore an `External` database first. A `Managed` database exists only after you create the Production, so create it, restore the database, and then restart Chronicle with `kubectl rollout restart statefulset/ledger-chronicle -n apps`.
 
-If Stage Manager has already generated new values, put the old Secrets back and restart Chronicle with the same command.
-
 A Secret you put back before the Production exists has no owner reference, so it remains when the Production is deleted. Remove it yourself when its data is no longer needed.
+
+### When new values have been generated
+
+If the Production was created before the Secrets were put back, Stage Manager has generated new values and Chronicle may have written data with them. **Do not overwrite the new Secrets with the old ones.** That makes whatever was written with the new values unreadable. First [make an encrypted copy](#make-an-encrypted-copy) of the new Secrets, then handle each one:
+
+| Secret | What to do |
+| --- | --- |
+| `<name>-chronicle-encryption` | Keep the new active pair. Add every pair from the old Secret, the active one included, as the next contiguous `previous-<n>.p12` and `previous-<n>.password` entries |
+| `<name>-chronicle-tls` and `<name>-chronicle-keystore`, from Chronicle earlier than 16.34.0 | With Chronicle 16.34.0 or later, add the old `keystore.p12` and its password to `<name>-chronicle-encryption` as the next previous pair. An earlier version reads only one keystore, so upgrade it before you restore |
+| `<name>-chronicle-federation-key` | It holds one key, so only the data of one side stays readable. Put the old key back to keep the restored federation identity. A federation identity made with the new key must then enroll again |
+| `<name>-chronicle-credentials` and `<name>-chronicle-operator` | Put the old ones back. No stored data depends on them |
+
+Once Stage Manager has reconciled the change, restart Chronicle with `kubectl rollout restart statefulset/ledger-chronicle -n apps`.
 
 ### The certificate authority
 

@@ -25,7 +25,7 @@ internal sealed class ChronicleEncryptionCertificate(IProductionCluster cluster,
     /// </summary>
     internal const string ActivePassword = "active.password";
 
-    static readonly Version _firstVersionWithPrevious = new(16, 34, 0);
+    static readonly Version _firstVersionWithPrevious = new(16, 34);
 
     /// <summary>
     /// Gets the entry that holds an earlier certificate.
@@ -44,9 +44,10 @@ internal sealed class ChronicleEncryptionCertificate(IProductionCluster cluster,
     /// <summary>
     /// Gets whether a version of Chronicle encrypts with the TLS keystore instead of a certificate of its own.
     /// </summary>
-    /// <param name="chronicleVersion">The version of Chronicle.</param>
-    /// <returns>True when the version is earlier than 16.34.0.</returns>
-    internal static bool UsesTlsKeystore(string chronicleVersion) => Version.TryParse(chronicleVersion, out var version) && version < _firstVersionWithPrevious;
+    /// <param name="chronicleVersion">The version of Chronicle, which can have a suffix or a digest as an image tag has.</param>
+    /// <returns>True when the version is earlier than 16.34.0. False when the tag does not start with a version.</returns>
+    internal static bool UsesTlsKeystore(string chronicleVersion) =>
+        Version.TryParse(chronicleVersion.Split('-', '+', '@')[0], out var version) && version < _firstVersionWithPrevious;
 
     /// <summary>
     /// Reads the password of the TLS keystore.

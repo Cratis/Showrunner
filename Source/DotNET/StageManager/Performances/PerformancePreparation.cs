@@ -80,7 +80,8 @@ public class PerformancePreparation(IClusterResources cluster, IEnvironmentResol
     /// <returns>True when the spec is the one that was accepted.</returns>
     static bool WasAccepted(Performance performance) =>
         performance.Status.ObservedGeneration == performance.Metadata.Generation &&
-        performance.Status.Conditions.Any(condition => condition is { Type: "SpecValid", Status: "True" });
+        performance.Status.Conditions.Any(condition =>
+            string.Equals(condition.Type, "SpecValid", StringComparison.Ordinal) && string.Equals(condition.Status, "True", StringComparison.Ordinal));
 
     static string ReasonFor(IReadOnlyList<string> problems, bool accepted) => (problems.Count, accepted) switch
     {

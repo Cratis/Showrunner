@@ -135,7 +135,7 @@ public class ControlRoomGrantStore(IControlRoomCluster cluster, ControlRoomGrant
             registry.Cancel(key, false);
         }
 
-        var updated = await RevokeStatus(controlRoom, grant, writeOnly, cancellationToken);
+        var updated = await RevokeStatus(controlRoom, grant, writeOnly, MaximumRevokeStatusAttempts, cancellationToken);
         if (updated is null)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -231,51 +231,43 @@ public class ControlRoomGrantStore(IControlRoomCluster cluster, ControlRoomGrant
     public void Report(ControlRoom controlRoom, ControlRoomGrantResource grant, string by) =>
         reporter.Report(KeyOf(controlRoom), ControlRoomGrantMapping.ToState(ControlRoomGrantMapping.ToRecord(grant), by));
 
-    async Task<ControlRoomGrantResource?> RevokeStatus(ControlRoom controlRoom, ControlRoomGrantResource grant, bool writeOnly, CancellationToken cancellationToken)
+    async Task<ControlRoomGrantResource?> RevokeStatus(ControlRoom controlRoom, ControlRoomGrantResource grant, bool writeOnly, int attemptsLeft, CancellationToken cancellationToken)
     {
-        for (var attempt = 1; ; attempt++)
+        cancellationToken.ThrowIfCancellationRequested();
+        grant.Status ??= new();
+        if (writeOnly)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            grant.Status ??= new();
-            if (writeOnly)
-            {
-                grant.Status.WriteRevoked = true;
-            }
-            else
-            {
-                grant.Status.State = ControlRoomGrantKinds.Revoked;
-            }
+            grant.Status.WriteRevoked = true;
+        }
+        else
+        {
+            grant.Status.State = ControlRoomGrantKinds.Revoked;
+        }
 
-            try
+        try
+        {
+            await cluster.UpdateGrantStatus(grant, cancellationToken);
+            return grant;
+        }
+        catch (HttpOperationException exception) when (exception.Response?.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+        catch (HttpOperationException exception) when (exception.Response?.StatusCode == HttpStatusCode.Conflict)
+        {
+            if (attemptsLeft <= 1)
             {
-                await cluster.UpdateGrantStatus(grant, cancellationToken);
+                if (writeOnly)
+                {
+                    throw;
+                }
+
+                // Deletion still completes a whole revoke; a write-only revoke depends on status.
                 return grant;
             }
-            catch (HttpOperationException exception) when (exception.Response?.StatusCode == HttpStatusCode.NotFound)
-            {
-                return null;
-            }
-            catch (HttpOperationException exception) when (exception.Response?.StatusCode == HttpStatusCode.Conflict)
-            {
-                if (attempt == MaximumRevokeStatusAttempts)
-                {
-                    if (writeOnly)
-                    {
-                        throw;
-                    }
-
-                    // Deletion still completes a whole revoke; a write-only revoke depends on status.
-                    return grant;
-                }
-
-                var latest = await Get(controlRoom, grant.Metadata.Name, cancellationToken);
-                if (latest is null)
-                {
-                    return null;
-                }
-
-                grant = latest;
-            }
         }
+
+        var latest = await Get(controlRoom, grant.Metadata.Name, cancellationToken);
+        return latest is null ? null : await RevokeStatus(controlRoom, latest, writeOnly, attemptsLeft - 1, cancellationToken);
     }
 }

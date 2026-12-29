@@ -14,7 +14,9 @@ namespace Cratis.Showrunner.StageManager.Productions;
 /// <param name="resources">The cluster resources shared with the Performance reconciliation, for reading Secrets and applying resources the same way.</param>
 public class ProductionCluster(IKubernetesClient client, IClusterResources resources) : IProductionCluster
 {
-    // A Vault node is inside the cluster, so no proxy and no redirect. A short timeout, so a silent node does not hold up the reconciliation.
+    /// <summary>
+    /// A Vault node is inside the cluster, so no proxy and no redirect. A short timeout, so a silent node does not hold up the reconciliation.
+    /// </summary>
     static readonly HttpClient _vaultClient = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = TimeSpan.FromSeconds(2) };
 
     /// <inheritdoc/>

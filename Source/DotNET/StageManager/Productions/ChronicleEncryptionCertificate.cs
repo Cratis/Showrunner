@@ -11,19 +11,60 @@ namespace Cratis.Showrunner.StageManager.Productions;
 /// <summary>
 /// Writes the encryption certificate once, independently of TLS, and keeps the certificate that existing data depends on.
 /// </summary>
+/// <param name="cluster">The <see cref="IProductionCluster"/>.</param>
+/// <param name="time">The <see cref="TimeProvider"/>.</param>
 internal sealed class ChronicleEncryptionCertificate(IProductionCluster cluster, TimeProvider time)
 {
+    /// <summary>
+    /// The entry that holds the certificate Chronicle encrypts with.
+    /// </summary>
     internal const string ActiveCertificate = "active.p12";
+
+    /// <summary>
+    /// The entry that holds the password of that certificate.
+    /// </summary>
     internal const string ActivePassword = "active.password";
 
     static readonly Version _firstVersionWithPrevious = new(16, 34, 0);
 
+    /// <summary>
+    /// Gets the entry that holds an earlier certificate.
+    /// </summary>
+    /// <param name="index">The position among the previous certificates, from zero.</param>
+    /// <returns>The name of the entry.</returns>
     internal static string PreviousCertificate(int index) => $"previous-{index.ToString(CultureInfo.InvariantCulture)}.p12";
 
+    /// <summary>
+    /// Gets the entry that holds the password of an earlier certificate.
+    /// </summary>
+    /// <param name="index">The position among the previous certificates, from zero.</param>
+    /// <returns>The name of the entry.</returns>
     internal static string PreviousPassword(int index) => $"previous-{index.ToString(CultureInfo.InvariantCulture)}.password";
 
+    /// <summary>
+    /// Gets whether a version of Chronicle encrypts with the TLS keystore instead of a certificate of its own.
+    /// </summary>
+    /// <param name="chronicleVersion">The version of Chronicle.</param>
+    /// <returns>True when the version is earlier than 16.34.0.</returns>
     internal static bool UsesTlsKeystore(string chronicleVersion) => Version.TryParse(chronicleVersion, out var version) && version < _firstVersionWithPrevious;
 
+    /// <summary>
+    /// Reads the password of the TLS keystore.
+    /// </summary>
+    /// <param name="cluster">The <see cref="IProductionCluster"/> to read from.</param>
+    /// <param name="names">The names of the Production's resources.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The password, or null when it is missing or empty.</returns>
+    internal static async Task<byte[]?> ReadTlsPasswordAsync(IProductionCluster cluster, ProductionNames names, CancellationToken cancellationToken) =>
+        Entry(await cluster.GetSecretDataAsync(names.Namespace, names.KeystorePassword, cancellationToken), ProductionCertificates.KeystorePasswordKey);
+
+    /// <summary>
+    /// Creates the encryption certificate when there is none, and checks that the Secret is complete.
+    /// </summary>
+    /// <param name="production">The Production.</param>
+    /// <param name="status">The status to report to.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether Chronicle can start, and how many earlier certificates the Secret holds. The count is null when Chronicle uses the TLS keystore.</returns>
     internal async Task<(bool CanStart, int? PreviousCount)> EnsureAsync(Production production, ProductionStatusBuilder status, CancellationToken cancellationToken)
     {
         var names = ProductionNames.For(production);
@@ -70,9 +111,6 @@ internal sealed class ChronicleEncryptionCertificate(IProductionCluster cluster,
         status.Set(ProductionConditions.EncryptionCertificateReady, true, "Available", $"Chronicle's encryption certificate is in the Secret '{names.ChronicleEncryption}'.");
         return (true, previousCount);
     }
-
-    internal static async Task<byte[]?> ReadTlsPasswordAsync(IProductionCluster cluster, ProductionNames names, CancellationToken cancellationToken) =>
-        Entry(await cluster.GetSecretDataAsync(names.Namespace, names.KeystorePassword, cancellationToken), ProductionCertificates.KeystorePasswordKey);
 
     static byte[]? Entry(IReadOnlyDictionary<string, byte[]>? data, string key) =>
         data?.TryGetValue(key, out var value) == true && value is { Length: > 0 } ? value : null;
@@ -136,6 +174,7 @@ internal sealed class ChronicleEncryptionCertificate(IProductionCluster cluster,
             ApiVersion = "v1",
             Kind = "Secret",
             Type = "Opaque",
+
             // Kept with the data, not collected when the Production is deleted.
             Metadata = new() { Name = names.ChronicleEncryption, NamespaceProperty = names.Namespace, Labels = ProductionMetadata.Labels(production, "chronicle") },
             Data = data

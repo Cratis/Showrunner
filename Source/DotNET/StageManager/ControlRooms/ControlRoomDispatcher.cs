@@ -243,7 +243,9 @@ public class ControlRoomDispatcher(
         }
         catch (OperationCanceledException) when (writeInProgress && cancellationToken.IsCancellationRequested)
         {
+#pragma warning disable CA2000 // The using declaration disposes it, also when the cancellation is thrown again.
             using var auditDeadline = new CancellationTokenSource(_interruptedAuditTimeout);
+#pragma warning restore CA2000
             try
             {
                 await Audit(controlRoom, resource, request, who, "interrupted: result unknown", 0, false, 0, auditDeadline.Token);

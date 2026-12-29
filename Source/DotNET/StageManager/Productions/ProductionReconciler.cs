@@ -336,7 +336,13 @@ public class ProductionReconciler(
             ? ("SecretsFromEarlierVault", BlockedByEarlierVault(names, blocking))
             : state;
 
-    // The Secrets the helper will not initialize over, when every node also says it is not initialized. A node that does not answer proves nothing.
+    /// <summary>
+    /// Gets the Secrets the helper will not initialize over, when every node also says it is not initialized. A node that does not answer proves nothing.
+    /// </summary>
+    /// <param name="names">The names of the Production's resources.</param>
+    /// <param name="nodes">The number of Vault nodes.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The names of the Secrets, or none when initialization is not blocked.</returns>
     async Task<string[]> SecretsBlockingInitializationAsync(ProductionNames names, int nodes, CancellationToken cancellationToken)
     {
         // Read the Secrets before the nodes: the helper creates them after initializing, so a first start cannot show a Secret and then an uninitialized node.

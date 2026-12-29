@@ -41,9 +41,6 @@ public static class ChronicleWorkload
     /// </summary>
     public const string CertificateDirectory = "/run/secrets/chronicle-tls";
 
-    const string EncryptionDirectory = "/run/secrets/chronicle-encryption";
-    const string EncryptionVolume = "chronicle-encryption";
-
     /// <summary>
     /// Where the password of the federation listener's certificate is mounted.
     /// </summary>
@@ -60,6 +57,8 @@ public static class ChronicleWorkload
     public const string FederationKeyKey = "key";
 
     const string Component = "chronicle";
+    const string EncryptionDirectory = "/run/secrets/chronicle-encryption";
+    const string EncryptionVolume = "chronicle-encryption";
     const string FederationVolume = "chronicle-federation";
     const string FederationKeyVolume = "chronicle-federation-key";
     const string Prefix = "Cratis__Chronicle__";
@@ -269,7 +268,7 @@ public static class ChronicleWorkload
 
     static V1Volume EncryptionCertificates(ProductionNames names, int previousCount, List<V1EnvVar> environment)
     {
-        var active = ChronicleEncryptionCertificate.ActiveCertificate;
+        const string active = ChronicleEncryptionCertificate.ActiveCertificate;
         var files = new List<V1KeyToPath> { new() { Key = active, Path = active } };
         AddEncryptionSettings(environment, names.ChronicleEncryption, string.Empty, (active, ChronicleEncryptionCertificate.ActivePassword));
         for (var index = 0; index < previousCount; index++)

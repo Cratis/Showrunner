@@ -39,4 +39,9 @@
         <ProjectReference Include="../BoxOffice.Contracts/BoxOffice.Contracts.csproj" />
         <ProjectReference Include="../BoxOffice.Offering/BoxOffice.Offering.csproj" />
     </ItemGroup>
+
+    <!-- Provisioning reads the same inbox and must skip what is addressed to another product in the same way. -->
+    <ItemGroup>
+        <InternalsVisibleTo Include="Cratis.Showrunner.BoxOffice.Product" />
+    </ItemGroup>
 </Project>

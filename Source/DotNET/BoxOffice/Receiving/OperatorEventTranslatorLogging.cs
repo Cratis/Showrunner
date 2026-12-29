@@ -22,4 +22,7 @@ internal static partial class OperatorEventTranslatorLogging
 
     [LoggerMessage(LogLevel.Debug, "'{EventType}' for '{EventSource}' in namespace '{Namespace}' from operator store '{OperatorStore}' was already recorded")]
     internal static partial void AlreadyRecorded(this ILogger<OperatorEventTranslator> logger, string eventType, EventSourceId eventSource, EventStoreNamespaceName @namespace, EventStoreName operatorStore);
+
+    [LoggerMessage(LogLevel.Debug, "Ignoring '{EventType}' from operator store '{OperatorStore}': it is addressed to another product")]
+    internal static partial void ForAnotherProduct(this ILogger<OperatorEventTranslator> logger, string eventType, EventStoreName operatorStore);
 }

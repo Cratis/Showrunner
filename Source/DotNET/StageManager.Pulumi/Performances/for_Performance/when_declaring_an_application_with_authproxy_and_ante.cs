@@ -29,6 +29,7 @@ public class when_declaring_an_application_with_authproxy_and_ante : Specificati
                 AuthProxy = new AuthProxyArgs
                 {
                     Image = "docker.io/cratis/authproxy:2.30.5",
+                    StickyRouting = true,
                     Providers =
                     [
                         new AuthProxyProviderArgs
@@ -83,6 +84,7 @@ public class when_declaring_an_application_with_authproxy_and_ante : Specificati
     }
 
     [Fact] void should_turn_authproxy_on() => _spec.AuthProxy.Enabled.ShouldBeTrue();
+    [Fact] void should_keep_a_browser_on_one_replica() => _spec.AuthProxy.StickyRouting.ShouldBeTrue();
     [Fact] void should_use_the_authproxy_image() => _spec.AuthProxy.Image.ShouldEqual("docker.io/cratis/authproxy:2.30.5");
     [Fact] void should_name_the_provider() => (_spec.AuthProxy.Providers.Single().Kind.ToString(), _spec.AuthProxy.Providers.Single().Identity).ShouldEqual(("GitHub", "GitHub"));
     [Fact] void should_ask_the_provider_for_its_scopes() => _spec.AuthProxy.Providers.Single().Scopes.ShouldContainOnly("read:user", "user:email", "read:org");

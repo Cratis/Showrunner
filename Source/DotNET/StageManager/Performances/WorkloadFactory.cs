@@ -120,6 +120,29 @@ public static class WorkloadFactory
     };
 
     /// <summary>
+    /// Creates the headless Service whose DNS name resolves to each ready pod of a workload, which AuthProxy's sticky routing pins a browser to.
+    /// </summary>
+    /// <param name="performance">The Performance that owns it.</param>
+    /// <param name="workload">The workload.</param>
+    /// <param name="name">The name of the Service.</param>
+    /// <returns>The Service.</returns>
+    public static V1Service ReplicaService(Performance performance, WorkloadDefinition workload, string name) => new()
+    {
+        ApiVersion = "v1",
+        Kind = "Service",
+        Metadata = PerformanceMetadata.Create(performance, name, workload.Component),
+        Spec = new()
+        {
+            // Headless and ready pods only: a pod that is starting or going is not named, so no browser is pinned to it.
+            Type = "ClusterIP",
+            ClusterIP = "None",
+            PublishNotReadyAddresses = false,
+            Selector = PerformanceMetadata.Labels(performance, workload.Component),
+            Ports = [new() { Name = "http", Port = workload.Port, TargetPort = "http" }, .. HttpsServicePort(workload)]
+        }
+    };
+
+    /// <summary>
     /// Tells the image retention how many versions of the images of the Deployment to keep, when the Performance says.
     /// </summary>
     /// <param name="metadata">The metadata of the Deployment.</param>

@@ -21,6 +21,12 @@ public class AuthProxySpec
     public bool SignForwardedIdentity { get; set; }
 
     /// <summary>
+    /// Gets or sets whether AuthProxy keeps each browser on one replica of the application.
+    /// </summary>
+    [Description("Whether AuthProxy keeps each browser on one replica of the application, with a signed affinity cookie. Default false. Turn it on when the application keeps per-replica state for a browser, such as Arc live queries over server-sent events, whose subscriptions must reach the replica that holds the stream. The operator adds a headless Service that names the ready replicas. Not for a gateway.")]
+    public bool StickyRouting { get; set; }
+
+    /// <summary>
     /// Gets or sets the AuthProxy image.
     /// </summary>
     [Description("The AuthProxy image.")]

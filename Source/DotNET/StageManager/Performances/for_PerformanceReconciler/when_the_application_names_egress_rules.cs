@@ -20,6 +20,6 @@ public class when_the_application_names_egress_rules : a_reconciliation
     Task Because() => Reconcile();
 
     [Fact] void should_apply_the_egress_policy() => _cluster.AppliedOf<V1NetworkPolicy>().Single().Metadata.Name.ShouldEqual("crm-egress");
-    [Fact] void should_delete_nothing() => _cluster.Deleted.ShouldBeEmpty();
+    [Fact] void should_delete_no_policy() => _cluster.Deleted.Where(deleted => deleted.StartsWith("V1NetworkPolicy/", StringComparison.Ordinal)).ShouldBeEmpty();
 }
 #endif

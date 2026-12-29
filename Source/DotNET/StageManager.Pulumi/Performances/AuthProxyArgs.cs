@@ -45,6 +45,11 @@ public sealed class AuthProxyArgs
     public bool SignForwardedIdentity { get; init; }
 
     /// <summary>
+    /// Gets whether AuthProxy keeps each browser on one replica of the application, for state a replica keeps per browser such as Arc live queries over server-sent events.
+    /// </summary>
+    public bool StickyRouting { get; init; }
+
+    /// <summary>
     /// Gets the paths opened to callers that present an access token instead of signing in, for example an MCP endpoint.
     /// </summary>
     public IList<BearerRouteArgs> BearerRoutes { get; init; } = [];
@@ -109,6 +114,7 @@ public sealed class AuthProxyArgs
             .Put("port", Port)
             .Put("replicas", Replicas)
             .PutWhenTrue("signForwardedIdentity", SignForwardedIdentity)
+            .PutWhenTrue("stickyRouting", StickyRouting)
             .PutList("providers", Providers.Select(provider => provider.ToSpec(context)))
             .PutObject("tenancy", Tenancy?.ToSpec() ?? SpecExtensions.NewSpec())
             .PutList("trustedProxies", TrustedProxies)

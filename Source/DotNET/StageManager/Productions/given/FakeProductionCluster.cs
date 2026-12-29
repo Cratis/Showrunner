@@ -127,6 +127,12 @@ public class FakeProductionCluster : IProductionCluster
         return Task.FromResult<DeploymentReadiness?>(StatefulSetsReady ? new(replicas, replicas, replicas, replicas) : new(replicas, 0, 0, replicas));
     }
 
+    public Task<bool> StatefulSetUsesSecretAsync(string @namespace, string name, string secretName, CancellationToken cancellationToken)
+    {
+        var statefulSet = AppliedOf<V1StatefulSet>().SingleOrDefault(candidate => candidate.Metadata.NamespaceProperty == @namespace && candidate.Metadata.Name == name);
+        return Task.FromResult(statefulSet?.Spec.Template.Spec.Volumes?.Any(volume => volume.Secret?.SecretName == secretName) == true);
+    }
+
     public Task UpdateStatusAsync(Production production, CancellationToken cancellationToken)
     {
         StatusWritten = production;

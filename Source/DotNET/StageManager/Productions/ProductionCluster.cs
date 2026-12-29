@@ -125,6 +125,20 @@ public class ProductionCluster(IKubernetesClient client, IClusterResources resou
     }
 
     /// <inheritdoc/>
+    public async Task<bool> StatefulSetUsesSecretAsync(string @namespace, string name, string secretName, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var statefulSet = await client.ApiClient.AppsV1.ReadNamespacedStatefulSetAsync(name, @namespace, cancellationToken: cancellationToken);
+            return statefulSet.Spec.Template.Spec.Volumes?.Any(volume => volume.Secret?.SecretName == secretName) == true;
+        }
+        catch (HttpOperationException exception) when (exception.Response?.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+    }
+
+    /// <inheritdoc/>
     public async Task UpdateStatusAsync(Production production, CancellationToken cancellationToken) =>
         await client.UpdateStatusAsync(production, cancellationToken);
 

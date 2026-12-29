@@ -91,6 +91,25 @@ public interface IProductionCluster
     Task<DeploymentReadiness?> GetStatefulSetReadinessAsync(string @namespace, string name, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reads whether a volume in the StatefulSet's pod template references a Secret.
+    /// </summary>
+    /// <param name="namespace">The namespace.</param>
+    /// <param name="name">The name of the StatefulSet.</param>
+    /// <param name="secretName">The name of the Secret.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>False when the StatefulSet does not exist or none of its volumes reference the Secret; otherwise true.</returns>
+    /// <exception cref="NotSupportedException">The StatefulSet exists but this implementation cannot inspect its volumes.</exception>
+    async Task<bool> StatefulSetUsesSecretAsync(string @namespace, string name, string secretName, CancellationToken cancellationToken)
+    {
+        if (await GetStatefulSetReadinessAsync(@namespace, name, cancellationToken) is not null)
+        {
+            throw new NotSupportedException($"The Production cluster cannot inspect the volumes of StatefulSet '{@namespace}/{name}'.");
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Writes the status of a Production.
     /// </summary>
     /// <param name="production">The Production, with its status filled in.</param>

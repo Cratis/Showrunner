@@ -69,38 +69,26 @@ internal sealed class ChronicleEncryptionCertificate(IProductionCluster cluster,
     internal async Task<(bool CanStart, int? PreviousCount)> EnsureAsync(Production production, ProductionStatusBuilder status, CancellationToken cancellationToken)
     {
         var names = ProductionNames.For(production);
+        var stored = await cluster.GetSecretDataAsync(names.Namespace, names.ChronicleEncryption, cancellationToken);
         if (UsesTlsKeystore(production.Spec.Version))
         {
+            if (stored is not null)
+            {
+                status.Set(ProductionConditions.EncryptionCertificateReady, false, "DowngradeNotSupported", $"The Secret '{names.ChronicleEncryption}' exists. Set the Chronicle version back to 16.34.0 or later.");
+                return (false, null);
+            }
+
             status.Set(ProductionConditions.EncryptionCertificateReady, false, "ChronicleTooOld", "Chronicle versions earlier than 16.34.0 use the TLS keystore for encryption.");
             return (true, null);
         }
 
-        var stored = await cluster.GetSecretDataAsync(names.Namespace, names.ChronicleEncryption, cancellationToken);
-        if (stored is null)
+        if (stored is null && !await TryCreateAsync(production, names, status, cancellationToken))
         {
-            var tls = await cluster.GetSecretDataAsync(names.Namespace, names.ChronicleTls, cancellationToken);
-            var keystore = Entry(tls, ProductionCertificates.KeystoreKey);
-            var password = keystore is null ? null : await ReadTlsPasswordAsync(cluster, names, cancellationToken);
-            if (keystore is not null && password is null)
-            {
-                status.Set(ProductionConditions.EncryptionCertificateReady, false, "KeystorePasswordMissing", $"Restore the Secret '{names.KeystorePassword}', or remove '{names.ChronicleTls}' if the old data is not needed.");
-                return (false, null);
-            }
-
-            var proposed = Create(production, time.GetUtcNow(), keystore, password);
-            try
-            {
-                await cluster.TryCreateSecretAsync(proposed, cancellationToken);
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(proposed.Data[ActiveCertificate]);
-                CryptographicOperations.ZeroMemory(proposed.Data[ActivePassword]);
-            }
-
-            // The Secret read back is authoritative, including when a concurrent creator won.
-            stored = await cluster.GetSecretDataAsync(names.Namespace, names.ChronicleEncryption, cancellationToken);
+            return (false, null);
         }
+
+        // The Secret read back is authoritative, including when a concurrent creator won.
+        stored ??= await cluster.GetSecretDataAsync(names.Namespace, names.ChronicleEncryption, cancellationToken);
 
         var (previousCount, missing) = CheckEntries(stored);
         if (missing is not null)
@@ -180,5 +168,36 @@ internal sealed class ChronicleEncryptionCertificate(IProductionCluster cluster,
             Metadata = new() { Name = names.ChronicleEncryption, NamespaceProperty = names.Namespace, Labels = ProductionMetadata.Labels(production, "chronicle") },
             Data = data
         };
+    }
+
+    async Task<bool> TryCreateAsync(Production production, ProductionNames names, ProductionStatusBuilder status, CancellationToken cancellationToken)
+    {
+        if (await cluster.StatefulSetUsesSecretAsync(names.Namespace, names.Chronicle, names.ChronicleEncryption, cancellationToken))
+        {
+            status.Set(ProductionConditions.EncryptionCertificateReady, false, "Missing", $"Restore the Secret '{names.ChronicleEncryption}' from a copy. Only if the data it protects is not needed, delete the StatefulSet '{names.Chronicle}' to let Stage Manager generate a new certificate.");
+            return false;
+        }
+
+        var tls = await cluster.GetSecretDataAsync(names.Namespace, names.ChronicleTls, cancellationToken);
+        var keystore = Entry(tls, ProductionCertificates.KeystoreKey);
+        var password = keystore is null ? null : await ReadTlsPasswordAsync(cluster, names, cancellationToken);
+        if (keystore is not null && password is null)
+        {
+            status.Set(ProductionConditions.EncryptionCertificateReady, false, "KeystorePasswordMissing", $"Restore the Secret '{names.KeystorePassword}', or remove '{names.ChronicleTls}' if the old data is not needed.");
+            return false;
+        }
+
+        var proposed = Create(production, time.GetUtcNow(), keystore, password);
+        try
+        {
+            await cluster.TryCreateSecretAsync(proposed, cancellationToken);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(proposed.Data[ActiveCertificate]);
+            CryptographicOperations.ZeroMemory(proposed.Data[ActivePassword]);
+        }
+
+        return true;
     }
 }

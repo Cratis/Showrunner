@@ -112,10 +112,6 @@ public class OperatorEventTranslator(IChronicleClient client, ILogger<OperatorEv
     /// <summary>
     /// Records one decision, unless the operator addressed it to another product.
     /// </summary>
-    /// <remarks>
-    /// The subscription filters by audience, but it is not the only way into the inbox: a subscription kept by an earlier
-    /// version of Box Office, or by another part of the application, delivers to the same one without that filter.
-    /// </remarks>
     /// <param name="decision">The public event the operator sent.</param>
     /// <param name="context">The context of the event in the inbox.</param>
     /// <param name="operatorStore">The operator store the event came from.</param>
@@ -123,8 +119,7 @@ public class OperatorEventTranslator(IChronicleClient client, ILogger<OperatorEv
     /// <returns>An awaitable task.</returns>
     internal Task Translate(object decision, EventContext context, EventStoreName operatorStore, string? productAudience)
     {
-        var audiences = context.NamedTags.Where(tag => tag.Name == WellKnownTags.Audience).ToArray();
-        if (audiences.Length == 0 || audiences.Any(tag => tag.Value == productAudience))
+        if (!context.IsForAnotherProduct(productAudience))
         {
             return Translate(decision, context, operatorStore);
         }

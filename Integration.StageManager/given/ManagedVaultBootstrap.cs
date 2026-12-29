@@ -266,7 +266,7 @@ internal sealed class ManagedVaultBootstrap : IAsyncDisposable
         _toolbox!.ExecAsync(["/bin/bash", "-c", script, "spec", .. arguments], cancellationToken);
 
     async Task Run(string script, CancellationToken cancellationToken, params string[] arguments) =>
-        Assert.True((await Exec(script, cancellationToken, arguments)).ExitCode == 0L, "A command of the Vault bootstrap specification failed.");
+        (await Exec(script, cancellationToken, arguments)).ExitCode.ShouldEqual(0L);
 
     internal sealed record SealState(bool Initialized, bool Sealed, string? ClusterId);
 

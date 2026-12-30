@@ -28,7 +28,22 @@ public sealed class HeraldApplication(IHost host, EventStoreName name) : IAsyncD
     /// <param name="smtpPort">The port of the mail server on this machine.</param>
     /// <returns>The running application.</returns>
     /// <exception cref="InvalidOperationException">The application store did not register.</exception>
-    public static async Task<HeraldApplication> Start(ChronicleInfrastructure infrastructure, string templates, string images, int smtpPort)
+    public static Task<HeraldApplication> Start(ChronicleInfrastructure infrastructure, string templates, string images, int smtpPort) =>
+        Start(infrastructure, templates, images, smtpPort, operatorStore: null);
+
+    /// <summary>
+    /// Starts an application with a unique store name. With an operator it listens to, it has no mail server of its own: the
+    /// operator gives it one at run time.
+    /// </summary>
+    /// <param name="infrastructure">The kernel.</param>
+    /// <param name="templates">The folder with the templates.</param>
+    /// <param name="images">The folder with the images.</param>
+    /// <param name="smtpPort">The port of the mail server on this machine, used when there is no operator.</param>
+    /// <param name="operatorStore">The store of the operator the application listens to, if any.</param>
+    /// <param name="product">The name the operator knows the application by.</param>
+    /// <returns>The running application.</returns>
+    /// <exception cref="InvalidOperationException">The application store did not register.</exception>
+    public static async Task<HeraldApplication> Start(ChronicleInfrastructure infrastructure, string templates, string images, int smtpPort, EventStoreName? operatorStore, string product = "ledger")
     {
         var name = new EventStoreName($"Ledger-{Guid.NewGuid():N}");
         var builder = Host.CreateApplicationBuilder();
@@ -43,7 +58,16 @@ public sealed class HeraldApplication(IHost host, EventStoreName name) : IAsyncD
             herald.ImagesFolder = images;
             herald.Sender = new() { Address = "noreply@ledger.example.com", Name = "Ledger" };
             herald.Look = new() { BrandColor = "#0b5fff", Footer = "Ledger AS, Oslo" };
-            herald.Smtp = new() { Host = "127.0.0.1", Port = smtpPort, Security = SmtpSecurity.None, Password = SmtpPassword };
+            if (operatorStore is null)
+            {
+                herald.Smtp = new() { Host = "127.0.0.1", Port = smtpPort, Security = SmtpSecurity.None, Password = SmtpPassword };
+            }
+            else
+            {
+                herald.Operator.Product = product;
+                herald.Operator.OperatorStores.Add(operatorStore.Value);
+            }
+
             herald.Retry = new() { MaxAttempts = 5, InitialDelay = TimeSpan.FromSeconds(1), MaxDelay = TimeSpan.FromSeconds(2) };
             herald.PollingInterval = TimeSpan.FromMilliseconds(300);
         });
@@ -61,6 +85,16 @@ public sealed class HeraldApplication(IHost host, EventStoreName name) : IAsyncD
     /// Gets what the application sends email with.
     /// </summary>
     public IEmails Emails => host.Services.GetRequiredService<IEmails>();
+
+    /// <summary>
+    /// Gets what the operator decided for the application.
+    /// </summary>
+    public Cratis.Showrunner.Herald.Operator.OperatorOverrides Overrides => host.Services.GetRequiredService<Cratis.Showrunner.Herald.Operator.OperatorOverrides>();
+
+    /// <summary>
+    /// Gets the name of the application's event store.
+    /// </summary>
+    public EventStoreName StoreName => name;
 
     /// <summary>
     /// Gets the application's event store.

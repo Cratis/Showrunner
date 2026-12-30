@@ -15,7 +15,7 @@ public class IdentitySpec
     /// <summary>
     /// The image when none is named.
     /// </summary>
-    public const string DefaultImage = "cratis/identity-application:2.5.0";
+    public const string DefaultImage = "cratis/identity:2.6.1";
 
     /// <summary>
     /// Gets or sets whether the application runs its own Cratis Identity.

@@ -288,6 +288,14 @@ public static class DesiredPerformanceBuilder
             Merge(variables, IdentityContract.RoleAuthorityVariables(performance, identity.Material, AuthProxyContract.RoleAuthorities));
             var key = IdentityContract.RoleAuthoritySecret(performance, AuthProxyContract.RoleAuthorities);
             secretVariables[key.Key] = key.Value;
+            if (performance.Spec.AuthProxy.Tenancy?.FromIdentity == true)
+            {
+                // The same service says which tenants a person may enter, with the same signed call.
+                Merge(variables, IdentityContract.TenantListVariables(performance, identity.Material, AuthProxyContract.TenantResolution));
+                var tenants = IdentityContract.TenantListSecret(performance, AuthProxyContract.TenantResolution);
+                secretVariables[tenants.Key] = tenants.Value;
+            }
+
             string[] used = [IdentityContract.SecretKeyOf(0)];
             if (shared is null)
             {

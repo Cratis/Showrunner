@@ -18,6 +18,9 @@ public sealed class AuthProxyTenancyArgs
     /// </summary>
     public string? TenantsEndpoint { get; init; }
 
+    /// <summary>Gets whether the tenants a person may enter come from the Performance's own Cratis Identity (<c>identity</c>), which replaces the two above.</summary>
+    public bool FromIdentity { get; init; }
+
     /// <summary>
     /// Gets the key AuthProxy signs the call to <see cref="TenantsEndpoint"/> with, which the endpoint verifies, or null to send it unsigned.
     /// </summary>
@@ -31,5 +34,6 @@ public sealed class AuthProxyTenancyArgs
         SpecExtensions.NewSpec()
             .Put("tenantId", TenantId)
             .Put("tenantsEndpoint", TenantsEndpoint)
+            .Put("fromIdentity", FromIdentity ? true : null)
             .PutObject("forwardedIdentity", ForwardedIdentity?.ToSpec() ?? SpecExtensions.NewSpec());
 }

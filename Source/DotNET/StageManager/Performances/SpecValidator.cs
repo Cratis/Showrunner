@@ -160,6 +160,11 @@ public static partial class SpecValidator
         var identity = spec.Identity;
         if (!identity.Enabled)
         {
+            if (spec.AuthProxy.Tenancy?.FromIdentity == true)
+            {
+                problems.Add("authProxy.tenancy.fromIdentity needs identity.enabled: the tenants come from that service.");
+            }
+
             return;
         }
 

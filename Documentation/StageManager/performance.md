@@ -202,7 +202,7 @@ The host store, the host application URL and the public address of the invitatio
 
 ## Run a Cratis Identity
 
-`identity` runs the application's own access control: one per-application [Cratis Identity](https://github.com/Cratis/Identity/blob/main/Documentation/deployment/cratis-identity-application-image-contract.md). It answers AuthProxy for the roles of the person who signed in, receives what the product's operator decides, and records it in the application's event store. Turn it on and name the product:
+`identity` runs the application's own access control: one [Cratis Identity](https://github.com/Cratis/Identity/blob/main/Documentation/deployment/cratis-identity-image-contract.md#access-control-without-the-issuer), run as access control only: the `cratis/identity` image with products and no issuer. It answers AuthProxy for the roles of the person who signed in, receives what the product's operator decides, and records it in the application's event store. Turn it on and name the product:
 
 ```yaml
 identity:

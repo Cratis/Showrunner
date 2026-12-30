@@ -39,7 +39,7 @@ public class when_building_with_a_cratis_identity : Specification
     }
 
     [Fact] void should_run_exactly_one_identity() => _desired.Deployments.Single(deployment => deployment.Metadata.Name == "crm-identity").Spec.Replicas.ShouldEqual(1);
-    [Fact] void should_run_the_per_application_image() => Identity.Image.ShouldEqual(IdentitySpec.DefaultImage);
+    [Fact] void should_run_the_default_identity_image() => Identity.Image.ShouldEqual(IdentitySpec.DefaultImage);
     [Fact] void should_keep_its_service_inside_the_cluster() => _desired.Services.Single(service => service.Metadata.Name == "crm-identity").Spec.Type.ShouldEqual("ClusterIP");
     [Fact] void should_serve_https_on_its_service() => _desired.Services.Single(service => service.Metadata.Name == "crm-identity").Spec.Ports.Any(port => port.Port == IdentityContract.HttpsPort).ShouldBeTrue();
     [Fact] void should_answer_for_the_product() => Value(Identity, "Identity__AccessControl__Products__identity__Product").ShouldEqual(Product);

@@ -86,6 +86,39 @@ public static class IdentityContract
         $"https://{PerformanceNames.For(performance).Identity}:{HttpsPort}/.cratis/access/{ProductOf(performance):D}/me";
 
     /// <summary>
+    /// Gets the address AuthProxy asks for the tenants the person who signed in may enter.
+    /// </summary>
+    /// <param name="performance">The Performance.</param>
+    /// <returns>The address.</returns>
+    public static string TenantsAddress(Performance performance) =>
+        $"https://{PerformanceNames.For(performance).Identity}:{HttpsPort}/.cratis/access/{ProductOf(performance):D}/tenants";
+
+    /// <summary>
+    /// Gets what makes the service the source of the tenants a person may enter.
+    /// </summary>
+    /// <param name="performance">The Performance.</param>
+    /// <param name="material">The material.</param>
+    /// <param name="prefix">The prefix of AuthProxy's tenant resolution.</param>
+    /// <returns>The environment variables of AuthProxy.</returns>
+    public static IReadOnlyDictionary<string, string> TenantListVariables(Performance performance, IdentityMaterial material, string prefix) =>
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [$"{prefix}Strategy"] = "Selection",
+            [$"{prefix}Options__TenantsEndpoint"] = TenantsAddress(performance),
+            [$"{prefix}Options__ForwardedIdentity__KeyId"] = material.Current.KeyId,
+            [$"{prefix}Options__ForwardedIdentity__Audience"] = Audience(performance)
+        };
+
+    /// <summary>
+    /// Gets the key AuthProxy signs its calls for the tenants with, as the Secret key it is read from.
+    /// </summary>
+    /// <param name="performance">The Performance.</param>
+    /// <param name="prefix">The prefix of AuthProxy's tenant resolution.</param>
+    /// <returns>The variable and where it is read from.</returns>
+    public static KeyValuePair<string, ResolvedSecretRef> TenantListSecret(Performance performance, string prefix) =>
+        new($"{prefix}Options__ForwardedIdentity__SecretBase64", new(PerformanceNames.For(performance).IdentitySecret, SecretKeyOf(0)));
+
+    /// <summary>
     /// Gets the key of the Secret a signing key is kept under.
     /// </summary>
     /// <param name="index">The position of the key, 0 being the current one.</param>

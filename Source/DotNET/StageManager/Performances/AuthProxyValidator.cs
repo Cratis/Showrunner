@@ -104,13 +104,23 @@ public static class AuthProxyValidator
 
         var hasTenant = !string.IsNullOrWhiteSpace(tenancy.TenantId);
         var hasEndpoint = !string.IsNullOrWhiteSpace(tenancy.TenantsEndpoint);
+        if (tenancy.FromIdentity)
+        {
+            if (hasTenant || hasEndpoint || tenancy.ForwardedIdentity is not null)
+            {
+                problems.Add("authProxy.tenancy.fromIdentity replaces tenantId, tenantsEndpoint and forwardedIdentity: the operator derives them from the service.");
+            }
+
+            return;
+        }
+
         if (hasTenant && hasEndpoint)
         {
             problems.Add("authProxy.tenancy takes tenantId or tenantsEndpoint, not both.");
         }
         else if (!hasTenant && !hasEndpoint)
         {
-            problems.Add("authProxy.tenancy needs tenantId or tenantsEndpoint; omit it to leave tenancy to AuthProxy.");
+            problems.Add("authProxy.tenancy needs tenantId, tenantsEndpoint or fromIdentity; omit it to leave tenancy to AuthProxy.");
         }
         else if (hasEndpoint && !IsHttpUrl(tenancy.TenantsEndpoint!))
         {

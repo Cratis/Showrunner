@@ -46,6 +46,7 @@ public sealed class AnOperator(IHost host, EventStoreName name) : IAsyncDisposab
     /// <param name="product">The product, which is also the audience it receives under.</param>
     /// <param name="event">The event.</param>
     /// <returns>An awaitable task.</returns>
+    /// <exception cref="InvalidOperationException">The operator's store refused the event.</exception>
     public async Task Publish(string product, object @event)
     {
         var store = await Store();

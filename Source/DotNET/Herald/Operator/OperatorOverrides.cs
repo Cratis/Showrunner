@@ -29,6 +29,11 @@ public class OperatorOverrides
     public EmailSenderOptions? Sender => _decisions.Sender;
 
     /// <summary>
+    /// Gets the mail server the operator set, or <see langword="null" /> when it set none.
+    /// </summary>
+    public SmtpOptions? Server => _decisions.Server;
+
+    /// <summary>
     /// Gets what the operator decided.
     /// </summary>
     public OperatorDecisions Decisions => _decisions;

@@ -386,6 +386,43 @@
     ],
     "title": "EmailSenderSet"
   },
+  "EmailServerSet:1": {
+    "type": "object",
+    "properties": {
+      "environment": {
+        "type": "string"
+      },
+      "host": {
+        "type": "string"
+      },
+      "port": {
+        "type": "integer",
+        "format": "int32"
+      },
+      "security": {
+        "type": "string"
+      },
+      "userName": {
+        "type": "string"
+      },
+      "password": {
+        "type": "string"
+      },
+      "requestId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "environment",
+      "host",
+      "port",
+      "security",
+      "userName",
+      "password",
+      "requestId"
+    ],
+    "title": "EmailServerSet"
+  },
   "EmailTemplateDefined:1": {
     "type": "object",
     "properties": {

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Showrunner.Herald.Operator;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -12,12 +13,18 @@ namespace Cratis.Showrunner.Herald.Transport;
 /// Sends messages to a mail server over SMTP with MailKit, one connection per message.
 /// </summary>
 /// <param name="options">The <see cref="HeraldOptions"/>.</param>
-public class SmtpEmailTransport(IOptions<HeraldOptions> options) : IEmailTransport
+/// <param name="overrides">What the operator decided; the mail server it set is used in place of the configured one.</param>
+public class SmtpEmailTransport(IOptions<HeraldOptions> options, OperatorOverrides overrides) : IEmailTransport
 {
     /// <inheritdoc/>
     public async Task Send(EmailMessage message, CancellationToken cancellationToken = default)
     {
-        var smtp = options.Value.Smtp;
+        var smtp = overrides.Server ?? options.Value.Smtp;
+        if (smtp.Host.Length == 0)
+        {
+            throw new EmailTransportException("No mail server is set for this product yet: neither its configuration nor its operator has given one.", permanent: false);
+        }
+
         await using var client = new SmtpClient();
         try
         {

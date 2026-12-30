@@ -48,7 +48,7 @@ public class OperatorInbox(
     OperatorOverrides overrides,
     ILogger<OperatorInbox> logger)
 {
-    static readonly Type[] _decisionTypes = [typeof(EmailTemplateDefined), typeof(EmailTemplateRemoved), typeof(EmailLookSet), typeof(EmailSenderSet)];
+    static readonly Type[] _decisionTypes = [typeof(EmailTemplateDefined), typeof(EmailTemplateRemoved), typeof(EmailLookSet), typeof(EmailSenderSet), typeof(EmailServerSet)];
 
     /// <summary>
     /// Gets the public events the product receives from an operator.
@@ -59,6 +59,7 @@ public class OperatorInbox(
         typeof(EmailTemplateRemoved),
         typeof(EmailLookSet),
         typeof(EmailSenderSet),
+        typeof(EmailServerSet),
         typeof(EmailRequested)
     ];
 
@@ -131,6 +132,7 @@ public class OperatorInbox(
         Dictionary<(string Kind, string Language), TemplateOverride> defined = [];
         EmailLookOptions? look = null;
         EmailSenderOptions? sender = null;
+        SmtpOptions? server = null;
         foreach (var appended in recorded.OrderBy(appended => appended.Context.Occurred).ThenBy(appended => appended.Context.SequenceNumber.Value))
         {
             var @event = appended.Content;
@@ -153,10 +155,13 @@ public class OperatorInbox(
                 case EmailSenderSet set:
                     sender = new() { Address = set.Address, Name = set.DisplayName, ReplyTo = set.ReplyTo };
                     break;
+                case EmailServerSet set:
+                    server = new() { Host = set.Host.Trim(), Port = set.Port, Security = Enum.Parse<SmtpSecurity>(set.Security, true), UserName = set.UserName, Password = set.Password };
+                    break;
             }
         }
 
-        overrides.Replace(new(defined, look, sender));
+        overrides.Replace(new(defined, look, sender, server));
     }
 
     static string EnvironmentOf(object @event) => @event switch
@@ -165,6 +170,7 @@ public class OperatorInbox(
         EmailTemplateRemoved removed => removed.Environment,
         EmailLookSet look => look.Environment,
         EmailSenderSet sender => sender.Environment,
+        EmailServerSet server => server.Environment,
         EmailRequested requested => requested.Environment,
         _ => string.Empty
     };
@@ -174,6 +180,7 @@ public class OperatorInbox(
         EmailTemplateDefined defined => defined.RequestId,
         EmailLookSet look => look.RequestId,
         EmailSenderSet sender => sender.RequestId,
+        EmailServerSet server => server.RequestId,
         EmailRequested requested => requested.RequestId,
         _ => string.Empty
     };
@@ -183,6 +190,7 @@ public class OperatorInbox(
         EmailTemplateDefined => "template",
         EmailLookSet => "look",
         EmailSenderSet => "sender",
+        EmailServerSet => "server",
         _ => "request"
     };
 
@@ -257,6 +265,12 @@ public class OperatorInbox(
                     return "The sender address is not an email address.";
                 case EmailSenderSet sender when sender.ReplyTo.Length > 0 && !MailboxAddress.TryParse(sender.ReplyTo, out _):
                     return "The reply-to address is not an email address.";
+                case EmailServerSet server when server.Host.Trim().Length == 0:
+                    return "The mail server needs a host.";
+                case EmailServerSet server when server.Port is < 1 or > 65535:
+                    return "The mail server's port must be between 1 and 65535.";
+                case EmailServerSet server when !Enum.TryParse<SmtpSecurity>(server.Security, true, out _):
+                    return "The mail server's security must be None, StartTls or Tls.";
             }
         }
         catch (EmailCannotBeRendered exception)

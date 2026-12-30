@@ -31,7 +31,7 @@ public class when_inspecting_their_origin : Specification
         _operatorEvents = [.. _eventTypes.Where(type => type.Namespace == typeof(EmailKindsDeclared).Namespace)];
     }
 
-    [Fact] void should_find_every_contract() => Assert.Equal(13, _eventTypes.Length);
+    [Fact] void should_find_every_contract() => Assert.Equal(14, _eventTypes.Length);
     [Fact] void should_find_the_three_facts_of_an_email() => Assert.Equal(3, _facts.Length);
     [Fact] void should_not_declare_an_origin_store_on_the_assembly() => Assert.False(Attribute.IsDefined(typeof(EmailSent).Assembly, typeof(EventStoreAttribute)));
     [Fact] void should_not_declare_an_origin_store_on_any_contract() => Assert.DoesNotContain(_eventTypes, type => type.GetEventStoreName() is not null);

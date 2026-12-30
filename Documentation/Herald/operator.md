@@ -40,8 +40,11 @@ None of them holds a recipient, a value or a credential. Starting a host publish
 | `EmailTemplateRemoved` | Removes the override, so the file shipped with the application counts again. |
 | `EmailLookSet` | Sets the brand color and footer. |
 | `EmailSenderSet` | Sets the display name, address and reply-to. |
+| `EmailServerSet` | Sets the mail server: host, port, security, user name and password. It is used in place of `HeraldOptions.Smtp` until replaced. |
 | `EmailRequested` | Asks the product to send an email. |
 
 Herald resolves in layers: the operator's override, then the file, then nothing. Each template is validated against the kind's manifest when it arrives, with the rules of a file: declared values only, the supported constructs, no unescaped output. The decisions are recorded in the product's own event store, so the product answers from what it recorded also when the operator is unreachable. A refused override is reported and leaves the previous one in force.
+
+The mail server an operator sets is the one place a credential travels. The password is protected under the compliance subject of the event, and it crosses a Chronicle federation link only when the operator has let `EmailServerSet` carry protected values on that link; the product stores it protected again and uses it only to sign in to the server. A product that lets an operator set its server needs no `Smtp` configuration, and one that has both uses the operator's. Until one exists, a send fails and is retried, naming that no server is set and never a credential.
 
 An `EmailRequested` goes through the same `IEmails.Send` path as an application call, so rendering, queueing, retries and the facts are identical. It is idempotent by request id: a redelivered request queues nothing. The product allows only the kinds in `RequestableKinds`, so an operator cannot send an arbitrary kind. A request for another kind, with an invalid address or without a required value, is refused and reported, never sent. The recipient, their name and the values are personal data and are protected under the compliance subject of the event.

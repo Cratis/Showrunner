@@ -37,7 +37,7 @@ public static class HeraldServiceCollectionExtensions
             .Validate(options => options.ImagesFolder.Length == 0 || Directory.Exists(options.ImagesFolder), "Herald's images folder does not exist: set HeraldOptions.ImagesFolder to a folder that exists, or leave it unset when no template has an image.")
             .Validate(options => MailboxAddress.TryParse(options.Sender.Address, out _), "Herald needs the address emails come from: set HeraldOptions.Sender.Address in AddHerald.")
             .Validate(options => options.Sender.ReplyTo.Length == 0 || MailboxAddress.TryParse(options.Sender.ReplyTo, out _), "HeraldOptions.Sender.ReplyTo is not an email address.")
-            .Validate(options => options.Transport != EmailTransportKind.Smtp || (options.Smtp.Host.Length > 0 && options.Smtp.Port is > 0 and <= 65535), "Herald needs the mail server: set HeraldOptions.Smtp.Host and Port in AddHerald, or choose another transport.")
+            .Validate(options => options.Transport != EmailTransportKind.Smtp || options.Operator.Listens || options.DecidedByApplication || (options.Smtp.Host.Length > 0 && options.Smtp.Port is > 0 and <= 65535), "Herald needs the mail server: set HeraldOptions.Smtp.Host and Port in AddHerald, let an operator or the application set it at run time, or choose another transport.")
             .Validate(options => options.Transport != EmailTransportKind.Folder || options.PickupFolder.Length > 0, "Herald needs the folder to write emails to: set HeraldOptions.PickupFolder in AddHerald.")
             .Validate(options => options.Look.BrandColor is ['#', .. var digits] && digits.Length == 6 && digits.All(char.IsAsciiHexDigit), "HeraldOptions.Look.BrandColor must be a color like #2563eb.")
             .Validate(options => options.Retry.MaxAttempts > 0 && options.Retry.InitialDelay > TimeSpan.Zero && options.Retry.MaxDelay >= options.Retry.InitialDelay, "HeraldOptions.Retry needs at least one attempt, a delay above zero and a longest delay that is not shorter.")
@@ -54,7 +54,7 @@ public static class HeraldServiceCollectionExtensions
         services.TryAddSingleton<IEmailTransport>(provider =>
         {
             var options = provider.GetRequiredService<Options.IOptions<HeraldOptions>>();
-            return options.Value.Transport == EmailTransportKind.Folder ? new FolderEmailTransport(options) : new SmtpEmailTransport(options);
+            return options.Value.Transport == EmailTransportKind.Folder ? new FolderEmailTransport(options) : new SmtpEmailTransport(options, provider.GetRequiredService<OperatorOverrides>());
         });
         services.TryAddSingleton<HeraldEventStore>();
         services.TryAddSingleton<IEmails, Emails>();

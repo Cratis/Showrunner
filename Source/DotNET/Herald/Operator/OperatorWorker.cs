@@ -128,6 +128,7 @@ public class OperatorWorker(
                         .On<EmailTemplateRemoved>((@event, context) => inbox.Receive(@event, context))
                         .On<EmailLookSet>((@event, context) => inbox.Receive(@event, context))
                         .On<EmailSenderSet>((@event, context) => inbox.Receive(@event, context))
+                        .On<EmailServerSet>((@event, context) => inbox.Receive(@event, context))
                         .On<EmailRequested>((@event, context) => inbox.Receive(@event, context)));
 
                 await eventStore.Subscriptions.Subscribe(

@@ -53,6 +53,13 @@ public class HeraldOptions
     public SmtpOptions Smtp { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets a value indicating whether the application itself decides what an operator would, by replacing
+    /// <see cref="OperatorOverrides"/> with the decisions it holds. It lets the application leave <see cref="Smtp"/> empty and give
+    /// the mail server at run time; until it does, a send fails and is retried.
+    /// </summary>
+    public bool DecidedByApplication { get; set; }
+
+    /// <summary>
     /// Gets or sets the folder <see cref="EmailTransportKind.Folder"/> writes <c>.eml</c> files to.
     /// </summary>
     public string PickupFolder { get; set; } = string.Empty;

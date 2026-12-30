@@ -9,10 +9,11 @@ namespace Cratis.Showrunner.Herald.Operator;
 /// <param name="Templates">The templates, by kind and language.</param>
 /// <param name="Look">The look, or <see langword="null" /> when the operator set none.</param>
 /// <param name="Sender">The sender, or <see langword="null" /> when the operator set none.</param>
-public record OperatorDecisions(IReadOnlyDictionary<(string Kind, string Language), TemplateOverride> Templates, EmailLookOptions? Look, EmailSenderOptions? Sender)
+/// <param name="Server">The mail server, or <see langword="null" /> when the operator set none.</param>
+public record OperatorDecisions(IReadOnlyDictionary<(string Kind, string Language), TemplateOverride> Templates, EmailLookOptions? Look, EmailSenderOptions? Sender, SmtpOptions? Server = null)
 {
     /// <summary>
     /// Gets the decisions of an operator that decided nothing.
     /// </summary>
-    public static OperatorDecisions None { get; } = new(new Dictionary<(string Kind, string Language), TemplateOverride>(), null, null);
+    public static OperatorDecisions None { get; } = new(new Dictionary<(string Kind, string Language), TemplateOverride>(), null, null, null);
 }

@@ -51,7 +51,11 @@ public class when_ensuring_the_material : Specification
     [Fact] void should_make_a_key_of_thirty_two_bytes() => Convert.FromBase64String(_first.Current.SecretBase64).Length.ShouldEqual(32);
     [Fact] void should_keep_everything_when_nothing_changed() => _again.ShouldEqual(_first with { Previous = _again.Previous, PreviousAuthorities = _again.PreviousAuthorities });
     [Fact] void should_replace_the_key_when_the_rotation_is_raised() => _rotated.Current.KeyId.ShouldNotEqual(_first.Current.KeyId);
-    [Fact] void should_keep_verifying_the_replaced_key() => _rotated.Previous.Single().ShouldEqual(_first.Current);
+    [Fact] void should_keep_verifying_the_replaced_key() => _rotated.Previous.First().ShouldEqual(_first.Current);
+    [Fact] void should_keep_verifying_the_replaced_key_of_the_tenants() => _rotated.Previous.ShouldContain(_first.Tenants);
+    [Fact] void should_sign_the_tenants_with_a_key_of_their_own() => _first.Tenants.KeyId.ShouldNotEqual(_first.Current.KeyId);
+    [Fact] void should_replace_the_key_of_the_tenants_when_the_rotation_is_raised() => _rotated.Tenants.KeyId.ShouldNotEqual(_first.Tenants.KeyId);
+    [Fact] void should_give_material_stored_before_the_tenants_had_a_key_one() => IdentityKeys.Ensure(_first with { Tenants = null }, 0, false, 2, _hosts, "apps/crm identity authority", PerformanceSamples.Now).Tenants.ShouldNotBeNull();
     [Fact] void should_keep_trusting_the_replaced_authority() => _rotated.PreviousAuthorities.Single().ShouldEqual(_first.Authority.CertificatePem);
     [Fact] void should_renew_the_certificate_before_it_expires() => _nearExpiry.Server.CertificatePem.ShouldNotEqual(_first.Server.CertificatePem);
     [Fact] void should_keep_the_key_when_only_the_certificate_is_renewed() => _nearExpiry.Current.ShouldEqual(_first.Current);

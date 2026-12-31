@@ -321,7 +321,7 @@ public static class DesiredPerformanceBuilder
                 secretVariables[tenants.Key] = tenants.Value;
             }
 
-            string[] used = [IdentityContract.SecretKeyOf(0)];
+            string[] used = [IdentityContract.SecretKeyOf(0), IdentityContract.SecretKeyOf(IdentityContract.TenantsKeyIndex)];
             if (shared is null)
             {
                 // No signed hop carries a file of trusted authorities, so the service's own is mounted and named.

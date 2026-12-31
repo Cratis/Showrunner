@@ -28,7 +28,7 @@ public static class IdentityKeys
         if (existing is null)
         {
             var authority = ForwardedIdentityKeys.NewAuthority(authorityName, now);
-            return new(ForwardedIdentityKeys.NewKey(rotation), [], authority, [], ForwardedIdentityKeys.IssueServerCertificate(authority, hosts, now));
+            return new(ForwardedIdentityKeys.NewKey(rotation), [], authority, [], ForwardedIdentityKeys.IssueServerCertificate(authority, hosts, now), ForwardedIdentityKeys.NewKey(rotation));
         }
 
         // The authority must outlive every certificate it issues, so it is replaced a full certificate lifetime ahead.
@@ -38,13 +38,19 @@ public static class IdentityKeys
             var authority = ForwardedIdentityKeys.NewAuthority(authorityName, now);
             return new(
                 rotate ? ForwardedIdentityKeys.NewKey(rotation) : existing.Current,
-                rotate ? [.. new[] { existing.Current }.Concat(existing.Previous).Take(retain)] : [.. existing.Previous.Take(retain)],
+                rotate ? [.. new[] { existing.Current }.Concat(existing.Tenants is null ? [] : [existing.Tenants]).Concat(existing.Previous).Take(retain * 2)] : [.. existing.Previous.Take(retain * 2)],
                 authority,
                 [.. new[] { existing.Authority.CertificatePem }.Concat(existing.PreviousAuthorities).Take(retain)],
-                ForwardedIdentityKeys.IssueServerCertificate(authority, hosts, now));
+                ForwardedIdentityKeys.IssueServerCertificate(authority, hosts, now),
+                rotate || existing.Tenants is null ? ForwardedIdentityKeys.NewKey(rotation) : existing.Tenants);
         }
 
-        var kept = existing with { Previous = [.. existing.Previous.Take(retain)], PreviousAuthorities = [.. existing.PreviousAuthorities.Take(retain)] };
+        var kept = existing with
+        {
+            Previous = [.. existing.Previous.Take(retain * 2)],
+            PreviousAuthorities = [.. existing.PreviousAuthorities.Take(retain)],
+            Tenants = existing.Tenants ?? ForwardedIdentityKeys.NewKey(rotation)
+        };
         return ForwardedIdentityKeys.ExpiresAt(existing.Server.CertificatePem) - now < ForwardedIdentityKeys.RenewBefore || !Names(existing.Server.CertificatePem, hosts)
             ? kept with { Server = ForwardedIdentityKeys.IssueServerCertificate(existing.Authority, hosts, now) }
             : kept;

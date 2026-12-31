@@ -49,6 +49,11 @@ public class PerformancePreparation(IClusterResources cluster, IEnvironmentResol
             environment = await AddProviderCredentialsAsync(cluster, performance, environment, status, cancellationToken);
         }
 
+        if (environment is not null)
+        {
+            environment = await AddApplicationSecretsAsync(cluster, performance, environment, status, cancellationToken);
+        }
+
         if (environment is null)
         {
             status.Block();
@@ -92,7 +97,7 @@ public class PerformancePreparation(IClusterResources cluster, IEnvironmentResol
 
     static ResolvedEnvironment NoEnvironment(PerformanceStatusBuilder status)
     {
-        status.Set("EnvironmentResolved", true, "NotNeeded", "The gateway takes nothing from a Cratis environment.");
+        status.Set("EnvironmentResolved", true, "NotNeeded", "Nothing is taken from a Cratis environment.");
         return new(string.Empty, new Dictionary<string, string>(StringComparer.Ordinal));
     }
 
@@ -136,6 +141,56 @@ public class PerformancePreparation(IClusterResources cluster, IEnvironmentResol
         }
 
         status.Set("ProviderCredentialsResolved", true, "Resolved", "The credentials Secret of every provider that names one exists.");
+        return environment with { Values = values };
+    }
+
+    /// <summary>
+    /// Reads the values of the Secrets the application's secret settings and trusted authorities name, to be sure they are there and to roll the pods when one changes.
+    /// They are kept under keys that are not the application's own files, and are never written anywhere.
+    /// </summary>
+    /// <param name="cluster">The cluster to read the Secrets from.</param>
+    /// <param name="performance">The Performance.</param>
+    /// <param name="environment">The resolved environment.</param>
+    /// <param name="status">The status to record the outcome in.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The environment with the values, or null when a Secret or a key is missing, which is then recorded in <paramref name="status"/>.</returns>
+    static async Task<ResolvedEnvironment?> AddApplicationSecretsAsync(IClusterResources cluster, Performance performance, ResolvedEnvironment environment, PerformanceStatusBuilder status, CancellationToken cancellationToken)
+    {
+        var application = performance.Spec.Application;
+        if (GatewayMode.IsGateway(performance.Spec) || application.Published is not null)
+        {
+            return environment;
+        }
+
+        List<(string Description, SecretKeyReference Reference)> wanted =
+        [
+            .. application.Secrets.Select(secret => ($"the setting '{secret.Name}'", secret.SecretRef)),
+            .. application.TrustedAuthorities.Select(authority => ("a trusted authority", authority))
+        ];
+        if (wanted.Count == 0)
+        {
+            return environment;
+        }
+
+        var @namespace = performance.Metadata.NamespaceProperty;
+        var values = new Dictionary<string, string>(environment.Values, StringComparer.Ordinal);
+        foreach (var (description, reference) in wanted)
+        {
+            var value = await cluster.GetSecretValueAsync(@namespace, reference.Name, reference.Key!, cancellationToken);
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                status.Set(
+                    "ApplicationSecretsResolved",
+                    false,
+                    "ApplicationSecretNotFound",
+                    $"The Secret '{reference.Name}' that holds {description} does not exist, or has no key '{reference.Key}'.");
+                return null;
+            }
+
+            values[$"{EnvironmentKeys.ApplicationSecretPrefix}{reference.Name}/{reference.Key}"] = value;
+        }
+
+        status.Set("ApplicationSecretsResolved", true, "Resolved", "Every Secret the application's settings and trusted authorities name exists.");
         return environment with { Values = values };
     }
 

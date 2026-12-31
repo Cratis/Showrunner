@@ -9,6 +9,7 @@ namespace Cratis.Showrunner.StageManager.Performances;
 public static class DesiredPerformanceBuilder
 {
     const string ApplicationSecretsDirectory = "/run/secrets/cratis";
+    const string TrustedAuthoritiesDirectory = "/run/secrets/trusted-authorities";
 
     /// <summary>Tells whether AuthProxy keeps each browser on one replica of the application.</summary>
     /// <param name="performance">The Performance.</param>
@@ -39,6 +40,9 @@ public static class DesiredPerformanceBuilder
             .Where(pair => EnvironmentKeys.IsForApplication(pair.Key))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
+        // What the application's secret settings hold is not a file of its own, but a change of it has to roll the pods.
+        var applicationRevisionFiles = With(applicationFiles, environment.Values.Where(pair => pair.Key.StartsWith(EnvironmentKeys.ApplicationSecretPrefix, StringComparison.Ordinal)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
+
         // What AuthProxy and the Performance's own Cratis Identity share: the key its calls are signed with and the certificate it answers with.
         IdentityShared? identity = null;
         if (spec.Identity.Enabled)
@@ -64,7 +68,7 @@ public static class DesiredPerformanceBuilder
         {
             secrets.Add(SecretFactory.Create(performance, names.ApplicationSecret, "application", applicationFiles));
             workloads.Add(published is null
-                ? Application(performance, names, connection!, readSide ?? ApplicationReadSide.None, applicationFiles, revisionKey, shared)
+                ? Application(performance, names, connection!, readSide ?? ApplicationReadSide.None, applicationRevisionFiles, revisionKey, shared)
                 : PublishedApplication(performance, names, published, applicationFiles, revisionKey));
         }
 
@@ -123,13 +127,17 @@ public static class DesiredPerformanceBuilder
     static WorkloadDefinition Application(Performance performance, PerformanceNames names, ChronicleConnectionRef connection, ApplicationReadSide readSide, IReadOnlyDictionary<string, string> files, string revisionKey, SharedMaterial? shared)
     {
         var spec = performance.Spec;
-        Dictionary<string, string> variables = new(StringComparer.Ordinal)
+        Dictionary<string, string> variables = new(spec.Application.Settings, StringComparer.Ordinal)
         {
-            ["CRATIS_ENVIRONMENT"] = spec.Environment.Name,
             ["CRATIS_SECRETS_DIRECTORY"] = ApplicationSecretsDirectory,
             ["CRATIS_CHRONICLE_CONNECTION_STRING_FILE"] = $"{ApplicationSecretsDirectory}/{ChronicleConnectionRef.FileName}"
         };
         Merge(variables, connection.Validation(ApplicationSecretsDirectory));
+        if (!string.IsNullOrWhiteSpace(spec.Environment.Name))
+        {
+            variables["CRATIS_ENVIRONMENT"] = spec.Environment.Name;
+        }
+
         if (spec.Rehearsals.Switching)
         {
             variables["Cratis__Arc__Switching__AllowRehearsalSwitching"] = "true";
@@ -153,6 +161,23 @@ public static class DesiredPerformanceBuilder
         }
 
         var secretVariables = new Dictionary<string, ResolvedSecretRef>(readSide.SecretEnvironmentVariables, StringComparer.Ordinal);
+        foreach (var secret in spec.Application.Secrets)
+        {
+            secretVariables[secret.Name] = new(secret.SecretRef.Name, secret.SecretRef.Key!);
+        }
+
+        if (spec.Application.TrustedAuthorities.Count > 0)
+        {
+            secretMounts.Add(new(
+                "trusted-authorities",
+                TrustedAuthoritiesDirectory,
+                [.. spec.Application.TrustedAuthorities
+                    .GroupBy(authority => authority.Name, StringComparer.Ordinal)
+                    .Select(group => new SecretSource(group.Key, group.ToDictionary(authority => authority.Key!, authority => $"{group.Key}-{authority.Key}.crt", StringComparer.Ordinal)))]));
+
+            // .NET reads every file of every folder named here, so the authorities are trusted beside the public ones and not instead of them.
+            variables["SSL_CERT_DIR"] = $"/etc/ssl/certs:{TrustedAuthoritiesDirectory}";
+        }
         var revisionFiles = files;
         if (shared is not null)
         {

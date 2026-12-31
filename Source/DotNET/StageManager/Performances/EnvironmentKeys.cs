@@ -9,6 +9,11 @@ namespace Cratis.Showrunner.StageManager.Performances;
 public static class EnvironmentKeys
 {
     /// <summary>
+    /// Gets the prefix of the values read from the Secrets an application names, which are kept beside the environment's values only so that a changed one rolls the pods.
+    /// </summary>
+    public const string ApplicationSecretPrefix = "~application-secret/";
+
+    /// <summary>
     /// The prefix of the keys that configure AuthProxy's identity providers.
     /// </summary>
     public const string ProvidersPrefix = "authentication.providers.";
@@ -99,6 +104,7 @@ public static class EnvironmentKeys
     /// <param name="key">The environment key.</param>
     /// <returns>True when the application should receive the key.</returns>
     public static bool IsForApplication(string key) =>
+        !key.StartsWith(ApplicationSecretPrefix, StringComparison.Ordinal) &&
         !key.StartsWith(ProvidersPrefix, StringComparison.Ordinal) &&
         !key.StartsWith(OnboardingPrefix, StringComparison.Ordinal) &&
         !key.StartsWith("ante.", StringComparison.Ordinal);

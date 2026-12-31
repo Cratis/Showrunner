@@ -120,4 +120,13 @@ public class ApplicationSpec
     /// </summary>
     [Description("The destinations the application's pods may connect to. Naming any isolates them for egress: they then reach DNS, their own namespace and these destinations only.")]
     public IList<ApplicationEgressRule> Egress { get; set; } = [];
+
+    [Description("Plain settings of the application, given to it as environment variables. The name is the variable, such as Diorama__Orleans__Clustering, which .NET reads as the setting Diorama:Orleans:Clustering.")]
+    public IDictionary<string, string> Settings { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    [Description("Settings of the application that are confidential, each given to it as an environment variable that Kubernetes fills from a key of a Secret in the namespace of the Performance. The value is never in the spec.")]
+    public IList<ApplicationSecretSetting> Secrets { get; set; } = [];
+
+    [Description("Certificate authorities the application trusts beside the public ones, each a PEM certificate in a key of a Secret in the namespace of the Performance, such as the authority behind a Chronicle server's certificate. It is the public certificate, not a key.")]
+    public IList<SecretKeyReference> TrustedAuthorities { get; set; } = [];
 }

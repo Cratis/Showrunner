@@ -21,5 +21,5 @@ public static class GatewayMode
     /// <param name="spec">The spec.</param>
     /// <returns>True when the environment file is read.</returns>
     public static bool NeedsEnvironment(PerformanceSpec spec) =>
-        !IsGateway(spec) || EnvironmentKeys.RequiredBy(spec).Count > 0 || !string.IsNullOrWhiteSpace(spec.Environment.ConfigMapRef.Name);
+        EnvironmentKeys.RequiredBy(spec).Count > 0 || !string.IsNullOrWhiteSpace(spec.Environment.ConfigMapRef.Name);
 }

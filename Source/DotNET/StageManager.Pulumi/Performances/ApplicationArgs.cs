@@ -91,6 +91,23 @@ public sealed class ApplicationArgs
     public IList<EgressRuleArgs> Egress { get; init; } = [];
 
     /// <summary>
+    /// Gets the plain settings of the application, each given to it as an environment variable of that name, such as <c>Diorama__Orleans__Clustering</c>.
+    /// </summary>
+    public IDictionary<string, string> Settings { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the confidential settings of the application: the environment variable, and the key of a Secret in the namespace Kubernetes fills it from.
+    /// The value is never in the spec. <see cref="SecretReferenceArgs.Key"/> is required.
+    /// </summary>
+    public IDictionary<string, SecretReferenceArgs> Secrets { get; init; } = new Dictionary<string, SecretReferenceArgs>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the certificate authorities the application trusts beside the public ones, each a PEM certificate in a key of a Secret. The certificate, not a key.
+    /// <see cref="SecretReferenceArgs.Key"/> is required.
+    /// </summary>
+    public IList<SecretReferenceArgs> TrustedAuthorities { get; init; } = [];
+
+    /// <summary>
     /// Builds the spec of the application.
     /// </summary>
     /// <returns>The spec.</returns>
@@ -111,5 +128,8 @@ public sealed class ApplicationArgs
             .PutList("volumes", Volumes.Select(volume => volume.ToSpec()))
             .PutList("volumeMounts", VolumeMounts.Select(mount => mount.ToSpec()))
             .PutList("initContainers", InitContainers.Select(container => container.ToSpec()))
-            .PutList("egress", Egress.Select(rule => rule.ToSpec()));
+            .PutList("egress", Egress.Select(rule => rule.ToSpec()))
+            .PutMap("settings", Settings.Select(pair => new KeyValuePair<string, object>(pair.Key, pair.Value)))
+            .PutList("secrets", Secrets.Select(pair => SpecExtensions.NewSpec().Put("name", pair.Key).PutObject("secretRef", SpecExtensions.Reference(pair.Value.Name, pair.Value.Key))))
+            .PutList("trustedAuthorities", TrustedAuthorities.Select(authority => SpecExtensions.Reference(authority.Name, authority.Key)));
 }

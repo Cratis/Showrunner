@@ -45,9 +45,9 @@ public sealed class Performance : ComponentResource
         var dependsOn = new List<Resource>(args.DependsOn);
         var gateway = args.AuthProxy?.Upstream is not null;
 
-        if (!gateway && (args.Application is null || args.Environment is null))
+        if (!gateway && args.Application is null)
         {
-            throw new ArgumentException("Give the application and its environment, or an AuthProxy with an Upstream to declare a gateway.", nameof(args));
+            throw new ArgumentException("Give the application, or an AuthProxy with an Upstream to declare a gateway.", nameof(args));
         }
 
         if (gateway && args.Environment is null && args.AuthProxy!.Providers.Any(provider => provider.ClientId is null && provider.CredentialsSecretName is null))

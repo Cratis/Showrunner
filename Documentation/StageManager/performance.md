@@ -391,6 +391,9 @@ These `application` settings shape the pod of an application you built. They do 
 | `nodeSelector` | The node labels the pods must match |
 | `volumes`, `volumeMounts` | A volume is an `EmptyDir`, or an existing `PersistentVolumeClaim` named by `claimName`; Stage Manager never creates or deletes the claim, so its data outlives the Performance. A mount names the `volume`, the absolute `path` and whether it is `readOnly` |
 | `initContainers` | Containers that run to completion, in order, before the application starts. Each has a `name`, an `image` (the application's by default), `command`, `args`, plain `environment` and `volumeMounts`. They get no Secret from the Performance: put no secret in `environment` |
+| `settings` | Plain settings, each an environment variable of that name: `Diorama__Orleans__Clustering: MongoDB` is the setting `Diorama:Orleans:Clustering` to .NET |
+| `secrets` | Confidential settings, each an environment variable that Kubernetes fills from `secretRef` (a Secret in the namespace of the Performance, and a key). The value is never in the spec, and a changed Secret rolls the pods. A missing Secret or key is the condition `ApplicationSecretsResolved` |
+| `trustedAuthorities` | Public certificates, each a PEM certificate in a key of a Secret, that the application trusts beside the public authorities, such as the authority behind the certificate of a Chronicle server. They are mounted in `/run/secrets/trusted-authorities` and `SSL_CERT_DIR` names that folder after `/etc/ssl/certs` |
 | `egress` | The destinations the pods may connect to, as rules of `ports` and a `cidr`, a `namespace`, or neither for every public address except the private ranges. Naming any rule isolates the pods for egress: they then reach DNS, their own namespace and these destinations only. It is a NetworkPolicy named `<name>-egress`, deleted when the rules are removed. Egress rules apply to a published application too |
 
 ```yaml
@@ -416,7 +419,16 @@ application:
           path: /trust
   egress:
     - ports: [587]
+  settings:
+    Crm__Orleans__Clustering: MongoDB
+  secrets:
+    - name: Cratis__MongoDB__Server
+      secretRef: { name: crm-mongodb, key: uri }
+  trustedAuthorities:
+    - { name: chronicle-authority, key: ca.crt }
 ```
+
+The `environment` is optional. An application that is given everything in `settings` and `secrets`, and whose providers name a `credentialsSecretRef`, needs none; the Performance then names no environment and none is read. Name one only for what still lives in a Cratis environment file, such as the values of an Entra ID or OpenID provider, or Ante's MongoDB server.
 
 An application that runs more than one component, such as an ingest or processing worker next to the application, is one Performance per component, all with the same `productionRef`. Each is its own workload with its own image, environment and lifetime. A Performance without `authProxy` or `onboarding` runs the application alone.
 

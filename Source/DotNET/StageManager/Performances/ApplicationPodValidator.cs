@@ -42,6 +42,33 @@ internal static partial class ApplicationPodValidator
         }
 
         ValidateEgress(application.Egress, problems);
+        ValidateSettings(application, problems);
+    }
+
+    static void ValidateSettings(ApplicationSpec application, List<string> problems)
+    {
+        var names = new HashSet<string>(application.Settings.Keys, StringComparer.Ordinal);
+        foreach (var secret in application.Secrets)
+        {
+            if (string.IsNullOrWhiteSpace(secret.Name))
+            {
+                problems.Add("application.secrets needs a name, the environment variable.");
+            }
+            else if (!names.Add(secret.Name))
+            {
+                problems.Add($"application names the setting '{secret.Name}' twice, in settings or secrets.");
+            }
+
+            if (string.IsNullOrWhiteSpace(secret.SecretRef.Name) || string.IsNullOrWhiteSpace(secret.SecretRef.Key))
+            {
+                problems.Add($"application.secrets '{secret.Name}' needs secretRef.name and secretRef.key.");
+            }
+        }
+
+        foreach (var authority in application.TrustedAuthorities.Where(authority => string.IsNullOrWhiteSpace(authority.Name) || string.IsNullOrWhiteSpace(authority.Key)))
+        {
+            problems.Add($"application.trustedAuthorities needs name and key, not '{authority.Name}' and '{authority.Key}'.");
+        }
     }
 
     static void ValidateNotPublished(ApplicationSpec application, List<string> problems)

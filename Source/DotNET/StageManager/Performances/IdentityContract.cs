@@ -26,6 +26,11 @@ public static class IdentityContract
     public const string CertificatesDirectory = "/run/secrets/identity";
 
     /// <summary>
+    /// The position of the key the tenants are asked for with: the one after the current key.
+    /// </summary>
+    public const int TenantsKeyIndex = 1;
+
+    /// <summary>
     /// The file and Secret key of the authorities AuthProxy trusts.
     /// </summary>
     public const string TrustedAuthoritiesFile = "ca.crt";
@@ -105,7 +110,7 @@ public static class IdentityContract
         {
             [$"{prefix}Strategy"] = "Selection",
             [$"{prefix}Options__TenantsEndpoint"] = TenantsAddress(performance),
-            [$"{prefix}Options__ForwardedIdentity__KeyId"] = material.Current.KeyId,
+            [$"{prefix}Options__ForwardedIdentity__KeyId"] = (material.Tenants ?? material.Current).KeyId,
             [$"{prefix}Options__ForwardedIdentity__Audience"] = Audience(performance)
         };
 
@@ -116,7 +121,7 @@ public static class IdentityContract
     /// <param name="prefix">The prefix of AuthProxy's tenant resolution.</param>
     /// <returns>The variable and where it is read from.</returns>
     public static KeyValuePair<string, ResolvedSecretRef> TenantListSecret(Performance performance, string prefix) =>
-        new($"{prefix}Options__ForwardedIdentity__SecretBase64", new(PerformanceNames.For(performance).IdentitySecret, SecretKeyOf(0)));
+        new($"{prefix}Options__ForwardedIdentity__SecretBase64", new(PerformanceNames.For(performance).IdentitySecret, SecretKeyOf(TenantsKeyIndex)));
 
     /// <summary>
     /// Gets the key of the Secret a signing key is kept under.
@@ -296,7 +301,7 @@ public static class IdentityContract
     static SecretMount Mount(Performance performance, params string[] files) =>
         new("identity", CertificatesDirectory, [new(PerformanceNames.For(performance).IdentitySecret, files.ToDictionary(file => file, file => file, StringComparer.Ordinal))]);
 
-    static List<ForwardedIdentityKey> Keys(IdentityMaterial material) => [material.Current, .. material.Previous];
+    static List<ForwardedIdentityKey> Keys(IdentityMaterial material) => [material.Current, .. material.Tenants is null ? [] : new[] { material.Tenants }, .. material.Previous];
 
     static void AddList(Dictionary<string, string> variables, string name, IList<string> values)
     {

@@ -2,14 +2,14 @@
   "gates": [
     {
       "id": "backend-specs",
-      "description": "The unit specs of every project under Source/DotNET, run with dotnet test as CI does; the container-based integration suites are left to CI",
-      "cost": 80,
+      "description": "The unit specs of each project under Source/DotNET that the branch changes, run with dotnet test as CI does; the container-based integration suites and the dependents are left to CI",
+      "cost": 60,
       "scope": "affected",
       "timeoutSeconds": 590,
       "changed": ["**/*.cs", "**/*.csproj"],
       "excludeChanged": ["**/obj/**", "**/bin/**", ".cratis/**", ".pi/**", ".claude/**", ".ai-work/**", "**/.ai-work/**"],
-      "requires": { "commands": ["dotnet", "bash"] },
-      "command": ["bash", "-c", "set -euo pipefail; for project in Source/DotNET/*/*.csproj; do dotnet test \"$project\" --configuration Debug -m:1 --verbosity quiet; done"]
+      "requires": { "commands": ["dotnet", "bash", "git"] },
+      "command": ["bash", "-c", "set -euo pipefail; for folder in $(git diff --name-only origin/main...HEAD -- 'Source/DotNET/*' | cut -d/ -f1-3 | sort -u); do project=$(ls \"$folder\"/*.csproj 2>/dev/null | head -1 || true); if [ -n \"$project\" ]; then dotnet test \"$project\" --configuration Debug -m:1 --verbosity quiet; fi; done"]
     }
   ]
 }

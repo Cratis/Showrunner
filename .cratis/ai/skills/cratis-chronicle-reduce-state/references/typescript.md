@@ -8,6 +8,7 @@
 - Fold a batch instead
 - Lifecycle and operations
 - Not supported in this SDK
+- Store reducer state in an external service
 
 ## Register a separate reducer
 
@@ -113,3 +114,7 @@ Page limits apply to per-event delivery too. Event and byte bounds are positive 
 - Passive reducer model declaration and count-bounded reconstruction by key: reducer model registration remains active even when the observer is inactive. Use active keyed reads; for historical decisions fold an explicit history rather than treating a stored value as an as-of result.
 - Explicit reducer version/hash and automatic semantic-change detection: plan a replay when changing transitions.
 - Dedicated reducer middleware or wait-until-caught-up method: use artifact activation and bounded status polling respectively.
+
+## Store reducer state in an external service
+
+The sink is declared on the reducer's read model type, so it works for a reducer as for a projection: `@externalServiceSink('<service>', { upsert, read, remove?, replay? })`. While a replay runs, the fold starts from empty state instead of reading the service; Replay is derived from the write operations unless stated: allowed when every one is idempotent (the author's per-operation statement; HTTP implies it from the verb, a gRPC write must state it), otherwise the reducer is non-replayable; `replay: 'disallowed'` always makes it non-replayable and `'allowed'` is refused over a write that is not idempotent. Declaration, service registration and refusals: `cratis-chronicle-project-view` (this SDK's reference, "Store the read model in an external service").

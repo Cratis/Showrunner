@@ -60,6 +60,12 @@ public class IdentitySpec
     public IList<string> Operators { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the places in tenants the product is given when it is deployed.
+    /// </summary>
+    [Description("The places in tenants the product is given when it is deployed, such as its first administrators. Identity records each once as if the operator had decided it, so the application has no code of its own that deals with access.")]
+    public IList<InitialAccessSpec> InitialAccess { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the event store the service keeps its own work in. Omit for <c>identity-&lt;name&gt;</c>.
     /// </summary>
     [Description("The event store the service keeps its own work in. Defaults to identity-NAME, so two Performances on one Production never share a store.")]

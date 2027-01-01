@@ -28,7 +28,20 @@
           },
           {
             "type": "command",
+            "command": "bash \u0022$CLAUDE_PROJECT_DIR\u0022/.cratis/ai/hooks/scripts/cratis-guard-delivery.sh"
+          },
+          {
+            "type": "command",
             "command": "bash \u0022$CLAUDE_PROJECT_DIR\u0022/.cratis/ai/hooks/scripts/cratis-guard-pr-body.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*([Pp]ull_?[Rr]equest|_pr|PR)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \u0022$CLAUDE_PROJECT_DIR\u0022/.cratis/ai/hooks/scripts/cratis-guard-delivery.sh"
           }
         ]
       }

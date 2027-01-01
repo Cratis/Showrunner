@@ -28,6 +28,14 @@ namespace Cratis.Showrunner.Notes.Collecting.Transport;
 /// logged without its content.
 /// </para>
 /// <para>
+/// The publication a note names is not trusted either. A note that names another than the caller authenticated as is
+/// skipped, and so is anything that would change a note recorded from another publication: a withdrawal, a staged marker
+/// or a second note under its id. A staged marker without a recorded note is skipped too. The rest of the batch is stored
+/// and the position moves past what was skipped, so an application that was given a new publication id can still relay
+/// what it recorded under the new one. The caller is answered as if everything was stored; how many were skipped is only
+/// logged, once per batch.
+/// </para>
+/// <para>
 /// A note is translated by <see cref="PrivateEvents.For"/> and recorded by <see cref="AppEventTranslator.Record"/>, the
 /// same code the same-kernel transport uses, so both record the same private facts. It is recorded once per publication,
 /// source and outbox sequence number: the idempotency key is made of the three. A batch is read and checked in full before
@@ -90,7 +98,8 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
     /// <returns>How the batch was received.</returns>
     public async Task<CollectOutcome> Collect(PublicationId publicationId, NotesPublication publication, string source, IReadOnlyList<PublishedNoteEvent> notes)
     {
-        var translated = new List<(PublishedNoteEvent Note, string EventType, object Fact)>();
+        var translated = new List<(PublishedNoteEvent Note, EventSourceId NoteId, string EventType, object Fact)>();
+        var skipped = 0;
         foreach (var note in notes.OrderBy(_ => _.SequenceNumber))
         {
             if (!_applicationEvents.TryGetValue(note.EventType.Id, out var type) || note.EventType.Generation != type.GetEventType().Generation.Value)
@@ -99,7 +108,7 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
                 continue;
             }
 
-            if (Read(note, type) is not { } content || !Guid.TryParse(note.EventSourceId, out _) || PrivateEvents.For(content, publication.AppStore) is not { } fact)
+            if (Read(note, type) is not { } content || !Guid.TryParse(note.EventSourceId, out var id) || PrivateEvents.For(content, publication.AppStore) is not { } fact)
             {
                 logger.Unreadable(publicationId, note.SequenceNumber);
                 return CollectOutcome.Invalid;
@@ -111,7 +120,14 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
                 return CollectOutcome.TenantMismatch;
             }
 
-            translated.Add((note, type.Name, fact.Fact));
+            if (SentBy(fact.Fact).Application is { } named && named.PublicationId != publicationId)
+            {
+                skipped++;
+                continue;
+            }
+
+            // The id is kept in one spelling, so a note cannot be reached again as another by writing its id differently.
+            translated.Add((note, id.ToString(), type.Name, fact.Fact));
         }
 
         if (await Tenant(publication) is not var (tenant, @namespace))
@@ -125,27 +141,41 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
         // A relayed note arrives without its tags, so the collector names the application by its store: the answers are
         // addressed to it (they travel back over HTTP, so nothing filters on this audience, but every answer needs one).
         using var from = EventTags.Scope(Cratis.Showrunner.Notes.Contracts.AudienceTags.From, appStore.Value);
-        foreach (var (note, eventType, fact) in translated)
+        var stored = 0;
+        foreach (var (note, noteId, eventType, fact) in translated)
         {
+            var opener = await Opener(tenant, noteId);
+            if (opener is null ? fact is NoteOnStagedApplicationReceived : !IsFrom(opener, publicationId, publication))
+            {
+                skipped++;
+                continue;
+            }
+
             await translator.Record(
                 tenant,
                 @namespace,
                 publication.TenantId,
                 fact,
-                note.EventSourceId,
+                noteId,
                 KeyFor(publicationId, source, note.SequenceNumber),
                 note.CorrelationId is { } correlation ? new(correlation) : Cratis.Execution.CorrelationId.New(),
                 note.Occurred,
                 string.IsNullOrEmpty(note.Subject) ? Subject.NotSet : new(note.Subject),
                 appStore,
                 eventType);
+            stored++;
+        }
+
+        if (skipped > 0)
+        {
+            logger.SkippedForAnotherPublication(publicationId, skipped);
         }
 
         if (notes.Count > 0)
         {
             var highest = notes.Max(_ => _.SequenceNumber);
             await Advance(tenant, publicationId, source, highest);
-            logger.Stored(publicationId, translated.Count, highest);
+            logger.Stored(publicationId, stored, highest);
         }
 
         return CollectOutcome.Stored;
@@ -301,7 +331,17 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
         };
     }
 
-    static async Task<bool> BelongsTo(IEventStore tenant, EventSourceId noteId, PublicationId publicationId)
+    static async Task<bool> BelongsTo(IEventStore tenant, EventSourceId noteId, PublicationId publicationId) =>
+        await Opener(tenant, noteId) is { } opener && SentBy(opener).Application?.PublicationId == publicationId;
+
+    static bool IsFrom(object opener, PublicationId publicationId, NotesPublication publication)
+    {
+        // A note that does not name its application is known only by the store it was recorded from.
+        var (appStore, application) = SentBy(opener);
+        return application is null ? appStore == publication.AppStore : application.PublicationId == publicationId;
+    }
+
+    static async Task<object?> Opener(IEventStore tenant, EventSourceId noteId)
     {
         Type[] received =
         [
@@ -313,17 +353,17 @@ public class NoteCollector(IChronicleClient client, IOptions<ChronicleClientOpti
         ];
         var openers = received.Select(tenant.EventTypes.GetEventTypeFor).ToArray();
         var opened = await tenant.EventLog.GetForEventSourceIdAndEventTypes(noteId, openers);
-        return opened.Count > 0 && ApplicationOf(opened[0].Content)?.PublicationId == publicationId;
+        return opened.Count > 0 ? opened[0].Content : null;
     }
 
-    static PublishedApplication? ApplicationOf(object received) => received switch
+    static (AppStoreName? AppStore, PublishedApplication? Application) SentBy(object received) => received switch
     {
-        NoteOnContextReceived note => note.Application,
-        NoteOnSlicesReceived note => note.Application,
-        NoteOnScreenReceived note => note.Application,
-        NoteOnComponentReceived note => note.Application,
-        ComponentPropertyChangeReceived note => note.Application,
-        _ => null
+        NoteOnContextReceived note => (note.AppStore, note.Application),
+        NoteOnSlicesReceived note => (note.AppStore, note.Application),
+        NoteOnScreenReceived note => (note.AppStore, note.Application),
+        NoteOnComponentReceived note => (note.AppStore, note.Application),
+        ComponentPropertyChangeReceived note => (note.AppStore, note.Application),
+        _ => (null, null)
     };
 
     async Task Advance(IEventStore tenant, PublicationId publicationId, string source, ulong highest)

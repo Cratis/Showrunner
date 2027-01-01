@@ -46,6 +46,20 @@
     "  timeoutSeconds   optional integer 1..86400; deadline per command/directory, plus 1s TERM-to-KILL cleanup",
     "                   (Pi\u0027s whole-tool deadline still applies); timeout exits 2, never a pass",
     "  timeoutHint      narrower command to run when the gate times out; diagnostic text, never executed",
+    "  cost             optional number, default 50; gates run cheapest first so a failure costs as little as it can",
+    "  scope            \u0022affected\u0022 when the command narrows itself to what the change can reach (cratis-build-affected.mjs,",
+    "                   cratis-run-specs.sh); its receipt then names the commit it narrowed by and serves only a delivery that",
+    "                   reaches no further back",
+    "  local            true when the gate leaves build output that a later gate reads (the Debug build, whose output the specs",
+    "                   run without rebuilding): its receipt then holds only in the checkout that built it",
+    "  inputs           globs of further files the command reads, beyond \u0022changed\u0022; they count even where excludeChanged matches",
+    "  inputScope       \u0022directory\u0022 to key the receipt by the files under the gate\u0027s working directory only (default: the",
+    "                   repository), for a gate that reads nothing outside its own project",
+    "",
+    "Receipts: a gate that passes records a receipt keyed by its id, command and directory and the content of every file its",
+    "\u0022changed\u0022 and \u0022inputs\u0022 globs match, plus the manifests and configuration that steer a build. The same gate over identical",
+    "inputs is not run again, in a turn end, a commit, a merge of the default branch or a delivery. A gate that reads a file none",
+    "of those cover lists it in \u0022inputs\u0022, or its receipt would outlive a change to it. CRATIS_HOOKS_RECEIPTS=0 runs every gate.",
     "",
     "Managed corpus and adapter trees (.cratis/**, .pi/**, .claude/**) and the agent scratch folder (.ai-work/**)",
     "never count as a relevant change:",
@@ -82,7 +96,10 @@
   "gates": [
     {
       "id": "backend-build-debug",
-      "description": "dotnet build (Debug) \u2014 compiles #if DEBUG spec code and regenerates the TypeScript proxies",
+      "description": "dotnet build (Debug) of the affected projects \u2014 compiles #if DEBUG spec code and regenerates the TypeScript proxies",
+      "cost": 30,
+      "scope": "affected",
+      "local": true,
       "changed": [
         "**/*.cs",
         "**/*.csproj",
@@ -112,15 +129,16 @@
         "**/*.sln"
       ],
       "command": [
-        "dotnet",
-        "build",
-        "--configuration",
-        "Debug"
+        "bash",
+        "-c",
+        "exec node \u0022$CRATIS_HOOKS_SCRIPTS_DIR/cratis-build-affected.mjs\u0022 --configuration Debug"
       ]
     },
     {
       "id": "backend-specs",
-      "description": "Built C# spec executables (Debug, no rebuild); VSTest-only fallback \u2014 zero failures",
+      "description": "Built C# spec executables of the affected projects (Debug, no rebuild; container-based suites are left to CI); VSTest-only fallback \u2014 zero failures",
+      "cost": 40,
+      "scope": "affected",
       "timeoutSeconds": 120,
       "timeoutHint": "./\u003Caffected-project-dir\u003E/bin/Debug/\u003CTFM\u003E/\u003CAssemblyName\u003E (or dotnet \u003CTargetPath.dll\u003E without apphost); only VSTest: dotnet test \u003Cproject\u003E --configuration Debug --no-build. Repeat for affected dependents.",
       "changed": [
@@ -157,7 +175,9 @@
     },
     {
       "id": "backend-build-release",
-      "description": "dotnet build (Release) \u2014 build-only check, proxy generation skipped",
+      "description": "dotnet build (Release) of the affected projects \u2014 build-only check, proxy generation skipped",
+      "cost": 35,
+      "scope": "affected",
       "changed": [
         "**/*.cs",
         "**/*.csproj",
@@ -187,17 +207,15 @@
         "**/*.sln"
       ],
       "command": [
-        "dotnet",
-        "build",
-        "--configuration",
-        "Release",
-        "-p:CratisProxiesSkip=true",
-        "-p:CratisProxiesOutputPath="
+        "bash",
+        "-c",
+        "exec node \u0022$CRATIS_HOOKS_SCRIPTS_DIR/cratis-build-affected.mjs\u0022 --configuration Release -p:CratisProxiesSkip=true -p:CratisProxiesOutputPath="
       ]
     },
     {
       "id": "frontend-lint",
       "description": "yarn lint:ci \u2014 zero errors",
+      "cost": 10,
       "changed": [
         "**/*.ts",
         "**/*.tsx"
@@ -234,6 +252,7 @@
     {
       "id": "frontend-compile",
       "description": "yarn g:compile \u2014 zero TypeScript errors",
+      "cost": 15,
       "changed": [
         "**/*.ts",
         "**/*.tsx"
@@ -270,6 +289,7 @@
     {
       "id": "frontend-compile-specs",
       "description": "yarn g:compile:specs \u2014 zero TypeScript errors in specs",
+      "cost": 16,
       "changed": [
         "**/*.ts",
         "**/*.tsx"
@@ -306,6 +326,7 @@
     {
       "id": "frontend-specs",
       "description": "yarn test \u2014 zero failures",
+      "cost": 50,
       "changed": [
         "**/*.ts",
         "**/*.tsx"
@@ -342,6 +363,7 @@
     {
       "id": "screenplay-validate",
       "description": "Screenplay validation (executable binding; Cratis target admission for model-only installs) for changed models",
+      "cost": 20,
       "changed": [
         "**/*.play"
       ],

@@ -218,6 +218,7 @@ identity:
 | AuthProxy's role authority | Added after the ones `authProxy.roleAuthorities` names, as `identity`, at `https://crm-identity:8443/.cratis/access/<product>/me`, signed. AuthProxy trusts the service's certificate authority beside the public roots |
 | Where decisions are recorded | `application.eventStores[0]`, in the namespace of the tenant they are about |
 | The service's own event store | `identity-crm`, or `identity.eventStore` |
+| The naming of its events | The service names the properties of its own events in camelCase, as the products of Cratis do |
 | The Ante lobby, with `onboarding` | The service asks the lobby as `crm.identity`, the lobby listens to it beside the application, and an invitation may grant the roles the application declares |
 
 | Field | What it does |

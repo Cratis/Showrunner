@@ -181,6 +181,7 @@ public static class IdentityContract
             ["Kestrel__Endpoints__Https__Certificate__Path"] = $"{CertificatesDirectory}/{ServerCertificateFile}",
             ["Kestrel__Endpoints__Https__Certificate__KeyPath"] = $"{CertificatesDirectory}/{ServerKeyFile}",
             ["Identity__Application__EventStore"] = EventStoreOf(performance),
+            ["Identity__Application__EventNaming"] = "camelCase",
             [$"{Product}Product"] = ProductOf(performance).ToString("D"),
             [$"{Product}EventStore"] = spec.Application.EventStores[0],
             ["Cratis__Arc__TrustForwardedIdentityHeaders"] = "true",

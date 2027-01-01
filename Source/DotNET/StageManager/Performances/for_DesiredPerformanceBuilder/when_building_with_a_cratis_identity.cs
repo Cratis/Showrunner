@@ -22,7 +22,12 @@ public class when_building_with_a_cratis_identity : Specification
     void Establish()
     {
         _performance = PerformanceSamples.Performance();
-        _performance.Spec.Identity = new() { Enabled = true, Product = Product };
+        _performance.Spec.Identity = new()
+        {
+            Enabled = true,
+            Product = Product,
+            InitialAccess = [new() { Tenant = "cratis", IdentityProvider = "github", Subject = "134365", Role = "Administrator" }]
+        };
         _keys = SigningKeys.Ensure(null, 0, 2, null, IdentityHosts.For(_performance), PerformanceSamples.Now);
     }
 
@@ -44,6 +49,10 @@ public class when_building_with_a_cratis_identity : Specification
     [Fact] void should_serve_https_on_its_service() => _desired.Services.Single(service => service.Metadata.Name == "crm-identity").Spec.Ports.Any(port => port.Port == IdentityContract.HttpsPort).ShouldBeTrue();
     [Fact] void should_answer_for_the_product() => Value(Identity, "Identity__AccessControl__Products__identity__Product").ShouldEqual(Product);
     [Fact] void should_record_decisions_in_the_store_of_the_application() => Value(Identity, "Identity__AccessControl__Products__identity__EventStore").ShouldEqual(_performance.Spec.Application.EventStores[0]);
+    [Fact] void should_give_the_first_access_of_the_product() => Value(Identity, "Identity__AccessControl__Products__identity__InitialAccess__0__Subject").ShouldEqual("134365");
+    [Fact] void should_give_it_in_the_tenant() => Value(Identity, "Identity__AccessControl__Products__identity__InitialAccess__0__Tenant").ShouldEqual("cratis");
+    [Fact] void should_give_it_the_role() => Value(Identity, "Identity__AccessControl__Products__identity__InitialAccess__0__Role").ShouldEqual("Administrator");
+    [Fact] void should_name_the_properties_of_its_events_like_the_products() => Value(Identity, "Identity__Application__EventNaming").ShouldEqual("camelCase");
     [Fact] void should_keep_its_own_work_in_a_store_of_its_own() => Value(Identity, "Identity__Application__EventStore").ShouldEqual("identity-crm");
     [Fact] void should_verify_who_authproxy_says_signed_in() => Value(Identity, "Cratis__Arc__ForwardedIdentity__Enabled").ShouldEqual("true");
     [Fact] void should_verify_with_the_key_authproxy_signs_with() => Value(Identity, "Cratis__Arc__ForwardedIdentity__Keys__0__KeyId").ShouldEqual(_keys.Identity!.Current.KeyId);

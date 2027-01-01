@@ -181,6 +181,7 @@ public static class IdentityContract
             ["Kestrel__Endpoints__Https__Certificate__Path"] = $"{CertificatesDirectory}/{ServerCertificateFile}",
             ["Kestrel__Endpoints__Https__Certificate__KeyPath"] = $"{CertificatesDirectory}/{ServerKeyFile}",
             ["Identity__Application__EventStore"] = EventStoreOf(performance),
+            ["Identity__Application__EventNaming"] = "camelCase",
             [$"{Product}Product"] = ProductOf(performance).ToString("D"),
             [$"{Product}EventStore"] = spec.Application.EventStores[0],
             ["Cratis__Arc__TrustForwardedIdentityHeaders"] = "true",
@@ -197,6 +198,15 @@ public static class IdentityContract
         if (!string.IsNullOrWhiteSpace(identity.OwnerTenant))
         {
             variables[$"{Product}OwnerTenant"] = identity.OwnerTenant;
+        }
+
+        for (var index = 0; index < identity.InitialAccess.Count; index++)
+        {
+            var access = identity.InitialAccess[index];
+            variables[$"{Product}InitialAccess__{index}__Tenant"] = access.Tenant;
+            variables[$"{Product}InitialAccess__{index}__IdentityProvider"] = access.IdentityProvider;
+            variables[$"{Product}InitialAccess__{index}__Subject"] = access.Subject;
+            variables[$"{Product}InitialAccess__{index}__Role"] = access.Role;
         }
 
         var keys = Keys(material);

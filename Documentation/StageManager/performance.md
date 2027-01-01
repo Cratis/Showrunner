@@ -218,6 +218,7 @@ identity:
 | AuthProxy's role authority | Added after the ones `authProxy.roleAuthorities` names, as `identity`, at `https://crm-identity:8443/.cratis/access/<product>/me`, signed. AuthProxy trusts the service's certificate authority beside the public roots |
 | Where decisions are recorded | `application.eventStores[0]`, in the namespace of the tenant they are about |
 | The service's own event store | `identity-crm`, or `identity.eventStore` |
+| The naming of its events | The service names the properties of its own events in camelCase, as the products of Cratis do |
 | The Ante lobby, with `onboarding` | The service asks the lobby as `crm.identity`, the lobby listens to it beside the application, and an invitation may grant the roles the application declares |
 
 | Field | What it does |
@@ -227,6 +228,7 @@ identity:
 | `declarationEnvironment` | The environment whose declaration of roles counts. `Production` when omitted |
 | `ownerTenant` | The tenant of the organization that owns the solution, whose system owner roles go with its people into every tenant |
 | `operators` | The subjects who may operate from the service's own shell. Nobody when empty |
+| `initialAccess` | The places in tenants the product is given when it is deployed, each with `tenant`, `identityProvider`, `subject` and `role`. Identity records each once as if the operator had decided it, so the application needs no code of its own that deals with access |
 | `resources` | The requests and limits of the container |
 
 It needs `authProxy.enabled` and an entry in `application.eventStores`, and cannot be used with a gateway or a published Stage application. With `onboarding`, it also needs `onboarding.personas`, the personas an invitation may grant. The service is reachable inside the cluster only, and only AuthProxy calls it. Turning `identity` off again leaves the Deployment, the Service and the Secret in place until the Performance is deleted, as for Ante.

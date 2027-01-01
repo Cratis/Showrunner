@@ -1,5 +1,5 @@
 {
-  "SourceRevision": "8b9bb308aedc5f7554c271ce8bcbcf1c1efd0345",
+  "SourceRevision": "67baaf2d1f9242ab00a530f890fcd031142f29c1",
   "Files": [
     {
       "Source": "agents/browser-operator.md",
@@ -29,12 +29,12 @@
     {
       "Source": "harnesses/codex/hooks.json",
       "Destination": "harnesses/codex/hooks.json",
-      "Hash": "884D53F6251AD8F41DDCA906ED1FC3D8565D1B289D074558395D0CBBBA53FE47"
+      "Hash": "25C3DF63E549ECB03AC93AA86D878065BC299491D67EE13D95C3A269DE6426E7"
     },
     {
       "Source": "harnesses/codex/hooks.mjs",
       "Destination": "harnesses/codex/hooks.mjs",
-      "Hash": "C0E62A3BB84222337D1167DD553FF01D978E178102C3B3311545ECE49541E66F"
+      "Hash": "B92869D2F4801BADBEB238315A993428A61A3A00630FAA66A060C803CED0BE05"
     },
     {
       "Source": "harnesses/copilot/hooks.json",
@@ -44,7 +44,7 @@
     {
       "Source": "harnesses/copilot/hooks.mjs",
       "Destination": "harnesses/copilot/hooks.mjs",
-      "Hash": "D88A69208CE7CC744321A0240BFAFBEA0DA00C6AF8A6C59F3AB9901944D44B78"
+      "Hash": "5C52915CF80A46C9F97511CEBE2BFBED77658D11C17AF62610A15AB78D57FFE2"
     },
     {
       "Source": "harnesses/copilot/instructions/ai-distribution.instructions.md",
@@ -74,7 +74,7 @@
     {
       "Source": "harnesses/copilot/instructions/code-quality.instructions.md",
       "Destination": "harnesses/copilot/instructions/code-quality.instructions.md",
-      "Hash": "FB409EFFF49F9272CCFAED8FFC9C3BF78B75A5A05A3346F28ADCC6DA7C37CE07"
+      "Hash": "BA535FDA6AD7E58AA2BADF4DA36D2B96D24C9A0E9F13E9F59599A78FCC03EADD"
     },
     {
       "Source": "harnesses/copilot/instructions/code-quality.typescript.instructions.md",
@@ -104,7 +104,7 @@
     {
       "Source": "harnesses/copilot/instructions/csharp.instructions.md",
       "Destination": "harnesses/copilot/instructions/csharp.instructions.md",
-      "Hash": "5B6D726AECB354E397BD9E0302B0F28502538F945738734C36A047F72A237FE7"
+      "Hash": "F3B1858922DB7FAD771DFF458F43C9DBD5E779128DE67AB2B9729AD8A47A71E4"
     },
     {
       "Source": "harnesses/copilot/instructions/dialogs.instructions.md",
@@ -114,7 +114,7 @@
     {
       "Source": "harnesses/copilot/instructions/direct.instructions.md",
       "Destination": "harnesses/copilot/instructions/direct.instructions.md",
-      "Hash": "00FF49D4398B04D03425CA7478CD8FA4340176AA36F131CD3BA3437F4CBFA123"
+      "Hash": "41443EA43084BE9302097F0988E2E92B21642FAA530EEC647AB195C76605A5F8"
     },
     {
       "Source": "harnesses/copilot/instructions/discoverability.instructions.md",
@@ -184,7 +184,7 @@
     {
       "Source": "harnesses/copilot/instructions/glossary.instructions.md",
       "Destination": "harnesses/copilot/instructions/glossary.instructions.md",
-      "Hash": "BB71965C71DC47559B0B4AB7E29CD8DDBA116AD18C0FB25C43E47A854D2DA3B2"
+      "Hash": "95EC4F0C3BEE1B79ADBD653BE10521530CB883279474372CDE99B15D7D8E78BF"
     },
     {
       "Source": "harnesses/copilot/instructions/go-engineering.instructions.md",
@@ -209,7 +209,7 @@
     {
       "Source": "harnesses/copilot/instructions/local-verification-and-delivery.instructions.md",
       "Destination": "harnesses/copilot/instructions/local-verification-and-delivery.instructions.md",
-      "Hash": "4ED14048D6D698B5911BCD8C3C60DCA48DF8A4F800C6211249598D89ECC79015"
+      "Hash": "FC1D24EEEBAC3CE7956D30EEE9CFD0D4B83CFA7C888B4E1D0EF7FA9BEC25F858"
     },
     {
       "Source": "harnesses/copilot/instructions/local-work-artifacts.instructions.md",
@@ -227,6 +227,11 @@
       "Hash": "5EB078ABD07155D0BA1F279E1D01EF7430A6B722C22423E745BCE760C0361354"
     },
     {
+      "Source": "harnesses/copilot/instructions/observable-queries.instructions.md",
+      "Destination": "harnesses/copilot/instructions/observable-queries.instructions.md",
+      "Hash": "B4FECC2F9138591FB3A90F8B8C6118FFD6A6E95E10BDA6525811E9E3808E313F"
+    },
+    {
       "Source": "harnesses/copilot/instructions/operational-safety.instructions.md",
       "Destination": "harnesses/copilot/instructions/operational-safety.instructions.md",
       "Hash": "0E9BAECBA452A6907BE50A05DE46895D337C086444A5380F6DDD9A447ECFB352"
@@ -239,7 +244,7 @@
     {
       "Source": "harnesses/copilot/instructions/profiles.instructions.md",
       "Destination": "harnesses/copilot/instructions/profiles.instructions.md",
-      "Hash": "C5F261A8A52F570E425D95413E62F3F1C434115451589440B694CA7F1C05A308"
+      "Hash": "42512421B0BA137BA14BD272CC1C8069970E2AE1EC541F7200501E9095DD93D9"
     },
     {
       "Source": "harnesses/copilot/instructions/published-contracts.instructions.md",
@@ -319,7 +324,7 @@
     {
       "Source": "harnesses/copilot/instructions/vertical-slices.instructions.md",
       "Destination": "harnesses/copilot/instructions/vertical-slices.instructions.md",
-      "Hash": "2B8FF83C07B0FF11964383DFE4AB61896D0C5AA4A12DFF6375D9331765F00537"
+      "Hash": "EF86845903080B7A8982CA8FB403A3D0521D436D7D9CC2BB8F142B71015957A5"
     },
     {
       "Source": "harnesses/copilot/instructions/writing-correct-examples.instructions.md",
@@ -359,7 +364,7 @@
     {
       "Source": "harnesses/pi/extensions/cratis-hooks/index.ts",
       "Destination": "harnesses/pi/extensions/cratis-hooks/index.ts",
-      "Hash": "52AF8811F1CC60FA57589AFF5EC1D7119EB95E0FDCF62CFBA6D3AD7B3AE35924"
+      "Hash": "D7D77B6333925011C5FDE8EA9E16517228C20C7EDD252556B06CEED2A0CD1E00"
     },
     {
       "Source": "harnesses/pi/extensions/cratis-hooks/quality-gate.ts",
@@ -534,17 +539,47 @@
     {
       "Source": "hooks/README.md",
       "Destination": "hooks/README.md",
-      "Hash": "24E9AC822AD98E70BD7CD0714FC27AD81BB552460705BF2BD76CB6F8B906F3D2"
+      "Hash": "196C665EA3AFFA0849C677800E97F1D72A789726480EF0C4BA8861FB8B31CC59"
+    },
+    {
+      "Source": "hooks/scripts/cratis-affected-projects.mjs",
+      "Destination": "hooks/scripts/cratis-affected-projects.mjs",
+      "Hash": "6F0288C78FDEF26CA3B87E6C5E75D86AEEA55563F5099273ACC6ECDF0CF08015"
+    },
+    {
+      "Source": "hooks/scripts/cratis-build-affected.mjs",
+      "Destination": "hooks/scripts/cratis-build-affected.mjs",
+      "Hash": "EF071CFC72CA684E723B8FD3AFDDEC71E0EB0B9CCCB0D127D724212E537EDF3B"
     },
     {
       "Source": "hooks/scripts/cratis-check-pr.mjs",
       "Destination": "hooks/scripts/cratis-check-pr.mjs",
-      "Hash": "6714E692C0A04C18C48426D5E3F807E1B71A3B73D43B8C0086BA69BC47128210"
+      "Hash": "469B20EB71877A31B9882296449EF0A3CB8691B0E447B2690155CF3E745B9197"
     },
     {
       "Source": "hooks/scripts/cratis-cleanup-worktrees.sh",
       "Destination": "hooks/scripts/cratis-cleanup-worktrees.sh",
       "Hash": "4B081B254556EAE21F918884DC9FFCD4D4F3891D95798C286F38838C76FCA69F"
+    },
+    {
+      "Source": "hooks/scripts/cratis-delivery-plan.mjs",
+      "Destination": "hooks/scripts/cratis-delivery-plan.mjs",
+      "Hash": "0FB3B39B8BBBE0C6D38ACD321B77EAAD9521F0707D3B74B741F4C4DD80305962"
+    },
+    {
+      "Source": "hooks/scripts/cratis-delivery.mjs",
+      "Destination": "hooks/scripts/cratis-delivery.mjs",
+      "Hash": "4E963FEC32C52280D639EC4E0AB84C46C036CAE8F12E7F2B336ED8574A434822"
+    },
+    {
+      "Source": "hooks/scripts/cratis-guard-delivery.mjs",
+      "Destination": "hooks/scripts/cratis-guard-delivery.mjs",
+      "Hash": "7CFE1434B1281DBA6D86D4E1A7658955E5BF77DF95B0A092B5085A4FE7104B5F"
+    },
+    {
+      "Source": "hooks/scripts/cratis-guard-delivery.sh",
+      "Destination": "hooks/scripts/cratis-guard-delivery.sh",
+      "Hash": "EC30FAB35C6EF69DC55BFA3D8029F27AABBAABB6053426A0E971F865F2A3FF2C"
     },
     {
       "Source": "hooks/scripts/cratis-guard-pr-body.sh",
@@ -569,7 +604,7 @@
     {
       "Source": "hooks/scripts/cratis-guard-shell-writes.sh",
       "Destination": "hooks/scripts/cratis-guard-shell-writes.sh",
-      "Hash": "0017CD8210DD172BC1A55169D97F77EF9231B325B5198BF96A0F3BAA51B32BB2"
+      "Hash": "EF0799707945EB6BA615765058642A77179DE67223B01E385992F5DE0752F23D"
     },
     {
       "Source": "hooks/scripts/cratis-guard-store-mutations.sh",
@@ -584,7 +619,7 @@
     {
       "Source": "hooks/scripts/cratis-guard-writes.sh",
       "Destination": "hooks/scripts/cratis-guard-writes.sh",
-      "Hash": "9C8379103D57A16B97F091DE618F404884EC3915D4102AFD7721AF1351F6ED9A"
+      "Hash": "E8349DEA960FB87F1DF7984EB2E695393D206A35DAABDF6A04CC3F8E123E9329"
     },
     {
       "Source": "hooks/scripts/cratis-pattern-scan.sh",
@@ -594,7 +629,12 @@
     {
       "Source": "hooks/scripts/cratis-quality-gate.sh",
       "Destination": "hooks/scripts/cratis-quality-gate.sh",
-      "Hash": "87E0AC27B74C1C1DE25182A94D8415321284F0016F3DFD6CA7CE4A375FD41156"
+      "Hash": "3E6E5C1E6E2A277BD6B6D1E4888EE16E940C39B41392B505385F807479B59119"
+    },
+    {
+      "Source": "hooks/scripts/cratis-receipts.mjs",
+      "Destination": "hooks/scripts/cratis-receipts.mjs",
+      "Hash": "BD310FBE3E1FE32C64FA1286AEF09508167802A42D06398C2BFB19C12F80C037"
     },
     {
       "Source": "hooks/scripts/cratis-release-notes-reviewed.cjs",
@@ -604,12 +644,17 @@
     {
       "Source": "hooks/scripts/cratis-run-specs.sh",
       "Destination": "hooks/scripts/cratis-run-specs.sh",
-      "Hash": "28C0FF2F73C5B0790AA260F060187C56D8D57EF36D2D80D27E56C4E3CE8D12B5"
+      "Hash": "34C603401B43673B220BD534CD5356AD3CFCD5DCF05921B2296DADEC84E260E4"
+    },
+    {
+      "Source": "hooks/scripts/cratis-shell-commands.mjs",
+      "Destination": "hooks/scripts/cratis-shell-commands.mjs",
+      "Hash": "A471E40CED994065239C35E4107972654C999F568392C5A6CBF2F40C88C473B1"
     },
     {
       "Source": "hooks/scripts/cratis-shell-guards.mjs",
       "Destination": "hooks/scripts/cratis-shell-guards.mjs",
-      "Hash": "BD364BDF34AE9E532D06B7CEF9E59E89CA3D997ADD3E61B4EEABB091FCBA2DF5"
+      "Hash": "BFC238372BD63EA5B41860484C1C70079FAD158A809F82F6A655E3A67B247FFC"
     },
     {
       "Source": "hooks/scripts/cratis-store-mutations.json",
@@ -619,7 +664,12 @@
     {
       "Source": "hooks/scripts/cratis-validate-play.sh",
       "Destination": "hooks/scripts/cratis-validate-play.sh",
-      "Hash": "6AD6B1F985966902AC45C53600D88AF54C853999CD58F8D01F833698AE5FDEC5"
+      "Hash": "129E92E72720D953C2ACEAD976CEA82BE7594CF455D334CD4D928A4DCF91AD70"
+    },
+    {
+      "Source": "hooks/scripts/cratis-verify-delivery.mjs",
+      "Destination": "hooks/scripts/cratis-verify-delivery.mjs",
+      "Hash": "2F44484AF09EC97D0F0A708AD94365F127C16AEE3F9579A02C9913B65A955ADE"
     },
     {
       "Source": "hooks/scripts/hook-lib.sh",
@@ -629,12 +679,12 @@
     {
       "Source": "hooks/scripts/quality-gates.json",
       "Destination": "hooks/scripts/quality-gates.json",
-      "Hash": "232BC3F9D8A94A1C7B125D6989691452712643A029FF243D6BA729F9C9892102"
+      "Hash": "C2BAEDBB3B0B0A40830CB52277B1A1008EF81C6D5C75E07BF6A0164D9E49EFAA"
     },
     {
       "Source": "hooks/settings.template.json",
       "Destination": "hooks/settings.template.json",
-      "Hash": "F4491709FB8B73853851A1878A21326B51F936615B1B9B78AE13F7B46E877F79"
+      "Hash": "E5FD48474D819DB5CCE9DC4ED0C9E76ADD5B808B97B8EA686BE9A4A22A60D17C"
     },
     {
       "Source": "mcp-servers.json",
@@ -644,7 +694,7 @@
     {
       "Source": "profile-catalog.json",
       "Destination": "profile-catalog.json",
-      "Hash": "C6BB4EF8E00C4C8C5AB7076CF2B0E1134B4847A6D38F2D02FC6F61B1E1570946"
+      "Hash": "FB730F83B6CC4C321A873AC76314F025D5345616D87DD6A546B02228F6E81DF3"
     },
     {
       "Source": "rules/ai-distribution.md",
@@ -679,7 +729,7 @@
     {
       "Source": "rules/code-quality.md",
       "Destination": "rules/code-quality.md",
-      "Hash": "8C6CB3E8E9765173D1B3C68B52F8FAE7DC6893BCC28B8CFB7BA91BA22BE89A10"
+      "Hash": "8AEB4B669DC7F9EEE7D1C5D715C6254D0BE4CB8BE6C165BA3B510605B7EAED5A"
     },
     {
       "Source": "rules/code-quality.typescript.md",
@@ -714,7 +764,7 @@
     {
       "Source": "rules/csharp.md",
       "Destination": "rules/csharp.md",
-      "Hash": "B9135A4EE125A9CE91DAFF532F473860253318B4DA5C7976634B4E60C1EFE586"
+      "Hash": "B124DB87428DB5A1BBA7704D517A89D17D348A372B717E5955540D52EAE9850F"
     },
     {
       "Source": "rules/dialogs.md",
@@ -724,7 +774,7 @@
     {
       "Source": "rules/direct.md",
       "Destination": "rules/direct.md",
-      "Hash": "04187887A8996CAF1417CADC0AC0676CDD84188C61D493432924879CEF9DDE6A"
+      "Hash": "1B6064AD493EA0ADC3E3EB86F69EC83AC898C40065EFB890076436C904A91D21"
     },
     {
       "Source": "rules/discoverability.md",
@@ -794,7 +844,7 @@
     {
       "Source": "rules/glossary.md",
       "Destination": "rules/glossary.md",
-      "Hash": "B0318D0FCE4B6068717625C25B10A9266993D55E5BD95EE9704D138BF1BD6EFD"
+      "Hash": "F0E6E5FE35419BB5210D40367265A3101A1D9B77E5CCD67ED6C15044455BB78E"
     },
     {
       "Source": "rules/go-engineering.md",
@@ -819,7 +869,7 @@
     {
       "Source": "rules/local-verification-and-delivery.md",
       "Destination": "rules/local-verification-and-delivery.md",
-      "Hash": "313832E70606C4A2A30A2F2E97041E7BB1DAE75712AA3C7F9E005215DDF25B98"
+      "Hash": "BB3A7438AC4A52185C4B358000C7BC5AABD7C01294D2B20F55FA4F19BEE313CB"
     },
     {
       "Source": "rules/local-work-artifacts.md",
@@ -837,6 +887,11 @@
       "Hash": "1B3FAECE098B13D472EB4A48FAB7E558947A735A24AF21093C41919E6879C2D0"
     },
     {
+      "Source": "rules/observable-queries.md",
+      "Destination": "rules/observable-queries.md",
+      "Hash": "005ACFB01A42DAC485200A2AC1D8D4229F18E1EA00CBBA3A038B25470782A0ED"
+    },
+    {
       "Source": "rules/operational-safety.md",
       "Destination": "rules/operational-safety.md",
       "Hash": "6D9AE1A7FEACA3046156C416C351A83118F0DF6CBF2F04CD859206A1DCDCBD56"
@@ -849,7 +904,7 @@
     {
       "Source": "rules/profiles.md",
       "Destination": "rules/profiles.md",
-      "Hash": "E1BB42100A8ED64E890331CDFB5E8B8B5E264D004F84AE49ADA1D01665CD7E70"
+      "Hash": "DC79EB5C82B4EC9C0B0F39392EBE472403A66833A989A9DECDA360AFD2F7B894"
     },
     {
       "Source": "rules/published-contracts.md",
@@ -929,7 +984,7 @@
     {
       "Source": "rules/vertical-slices.md",
       "Destination": "rules/vertical-slices.md",
-      "Hash": "F2112FE7BEAD3939AAD5230BF8CEFB06936E8A036039642C24FAA1C74A0B1EE4"
+      "Hash": "94DABFF27B45BEB78761E0DAEAECA6AC5DCCF53B782ABD15E428EFB76ED1AFBD"
     },
     {
       "Source": "rules/writing-correct-examples.md",
@@ -1424,7 +1479,7 @@
     {
       "Source": "skills/cratis-arc-host-application/references/csharp-callers.md",
       "Destination": "skills/cratis-arc-host-application/references/csharp-callers.md",
-      "Hash": "70F6C1BDE2DCDD863921C51B23A32B1A4D9D990BD7601809A26B163FA859D765"
+      "Hash": "2F621D8370612EB9779B80BB1F768333CE381198F6231EA44DF68BC1F34D227E"
     },
     {
       "Source": "skills/cratis-arc-host-application/references/csharp-configuration.md",
@@ -1484,7 +1539,7 @@
     {
       "Source": "skills/cratis-arc-isolate-tenant/SKILL.md",
       "Destination": "skills/cratis-arc-isolate-tenant/SKILL.md",
-      "Hash": "D7098C43F774FF4F2668D4E4A9BDA53309680B199B2B7BEC873BB8E1F970337A"
+      "Hash": "9CA482A2B6CE73AC515C9294A19EA980783701E9920D3C4ABF2DEB4C6FAEBD39"
     },
     {
       "Source": "skills/cratis-arc-isolate-tenant/references/csharp.md",
@@ -1762,9 +1817,24 @@
       "Hash": "7AE9FEA4147FDCDA214C5C61960F4844BFFC4ACAD56A08491B783641464A197B"
     },
     {
+      "Source": "skills/cratis-choreography-apply-patch/SKILL.md",
+      "Destination": "skills/cratis-choreography-apply-patch/SKILL.md",
+      "Hash": "AC6E38281218FABE8A91EDFE36F053843789CE6647C2449FB0E9F0F64182700E"
+    },
+    {
+      "Source": "skills/cratis-choreography-apply-patch/references/csharp.md",
+      "Destination": "skills/cratis-choreography-apply-patch/references/csharp.md",
+      "Hash": "58AFA6ECC79C09D1F9E0C9F4DADDA3D2134979B980BD30F731B16735B06EEE7A"
+    },
+    {
+      "Source": "skills/cratis-choreography-choose-building-block/SKILL.md",
+      "Destination": "skills/cratis-choreography-choose-building-block/SKILL.md",
+      "Hash": "0A6A87388B37567C587DDEC2B66DD159D4CE9CA330C9D13F7300E8F3BF43549C"
+    },
+    {
       "Source": "skills/cratis-choreography-run-workflow/SKILL.md",
       "Destination": "skills/cratis-choreography-run-workflow/SKILL.md",
-      "Hash": "71B536DC0A00842DAFF0997E1D640BD0055DED157FE1CB09CE2120449B7FD017"
+      "Hash": "33A397483BF964470710614AB2E3E8ABB52A9CAEF8D73532FD5F7EFAFCABC5FF"
     },
     {
       "Source": "skills/cratis-choreography-run-workflow/references/csharp-chronicle.md",
@@ -1774,7 +1844,37 @@
     {
       "Source": "skills/cratis-choreography-run-workflow/references/csharp.md",
       "Destination": "skills/cratis-choreography-run-workflow/references/csharp.md",
-      "Hash": "A2332B8503CB84DD9052EEA22989BEA8838F9AE81072FA849FE5A177ED200551"
+      "Hash": "9D39AF659751D7C9AF896CE4D3274D22295306DA5526147D752DADB99F3A6A4A"
+    },
+    {
+      "Source": "skills/cratis-choreography-share-presence/SKILL.md",
+      "Destination": "skills/cratis-choreography-share-presence/SKILL.md",
+      "Hash": "9C6338A88460FF1AE25FC14B4E49951F4C08250E80D1226A71BEBDB8755BCFA5"
+    },
+    {
+      "Source": "skills/cratis-choreography-share-presence/references/csharp.md",
+      "Destination": "skills/cratis-choreography-share-presence/references/csharp.md",
+      "Hash": "0CA9A8E7756B7DAC79B9860BF99020F2C6CDC0E79C0E43B8BA4C5181D998E092"
+    },
+    {
+      "Source": "skills/cratis-choreography-share-presence/references/typescript.md",
+      "Destination": "skills/cratis-choreography-share-presence/references/typescript.md",
+      "Hash": "D27510E81A244CA19705CA58304C74E3AF2082F2ABBA03C1D4608C5A7ED177D3"
+    },
+    {
+      "Source": "skills/cratis-choreography-undo-operations/SKILL.md",
+      "Destination": "skills/cratis-choreography-undo-operations/SKILL.md",
+      "Hash": "BDF124B56CE270E363B6B689AE51DC757838D2E2571017470B0F740098D2441A"
+    },
+    {
+      "Source": "skills/cratis-choreography-undo-operations/references/csharp.md",
+      "Destination": "skills/cratis-choreography-undo-operations/references/csharp.md",
+      "Hash": "94F88141692B7D4F5DA3FD87A5CEF227CD198B03B633935BCE6359881AC4FD65"
+    },
+    {
+      "Source": "skills/cratis-choreography-undo-operations/references/typescript.md",
+      "Destination": "skills/cratis-choreography-undo-operations/references/typescript.md",
+      "Hash": "D18F81007674003124AA1CBDC5CD16CA02FC23E17F502C71F9CF512DB50051C8"
     },
     {
       "Source": "skills/cratis-chronicle-cli-operations/LICENSE",
@@ -1874,7 +1974,7 @@
     {
       "Source": "skills/cratis-chronicle-deploy-kernel/SKILL.md",
       "Destination": "skills/cratis-chronicle-deploy-kernel/SKILL.md",
-      "Hash": "DDA2B0C1D51304396816B838911BD8C7C925DBDFFB595990FB04F285CFB9DDBC"
+      "Hash": "EE898FD84F07FC4CC04D425F27B19635628536CA3DE58642AA6A0D1BC91716F6"
     },
     {
       "Source": "skills/cratis-chronicle-deploy-kernel/references/authentication.md",
@@ -1904,17 +2004,22 @@
     {
       "Source": "skills/cratis-chronicle-deploy-kernel/references/kernel-options.md",
       "Destination": "skills/cratis-chronicle-deploy-kernel/references/kernel-options.md",
-      "Hash": "08FAE4D7C6C9B30C7E8D8A5A0E38825F6A2947976B95BC855D73C569C9276444"
+      "Hash": "40BFA332EBB597B9B6F3D7E5212D8F5E507B1DBD8154529D32B7F7873C37B40C"
     },
     {
       "Source": "skills/cratis-chronicle-deploy-kernel/references/network-and-tls.md",
       "Destination": "skills/cratis-chronicle-deploy-kernel/references/network-and-tls.md",
-      "Hash": "501EC33CC78837823B697A1EB6749683286AD9AF27C6E3036F176FD1B1C85289"
+      "Hash": "B7CDD0EB2F3D967B6A0755228C75D29B3C813C9E0FF15B347DB69FD2C5683454"
     },
     {
       "Source": "skills/cratis-chronicle-deploy-kernel/references/production-checklist.md",
       "Destination": "skills/cratis-chronicle-deploy-kernel/references/production-checklist.md",
       "Hash": "C5B94A8A0FC9BB299B4C2278832E4F7CB426EE7735F1B7E0ACD355A7081B724F"
+    },
+    {
+      "Source": "skills/cratis-chronicle-deploy-kernel/references/secrets.md",
+      "Destination": "skills/cratis-chronicle-deploy-kernel/references/secrets.md",
+      "Hash": "CA5116BB1765632A3E80411326FB81813772C94E4A887124B62C5FCBDB9462FD"
     },
     {
       "Source": "skills/cratis-chronicle-deploy-kernel/references/storage.md",
@@ -1934,7 +2039,7 @@
     {
       "Source": "skills/cratis-chronicle-deploy-kernel/references/webhooks.md",
       "Destination": "skills/cratis-chronicle-deploy-kernel/references/webhooks.md",
-      "Hash": "7238F5F855C1BB77DB40C105F8B1A6D2CE307D4E8D223283C2086186484B30C7"
+      "Hash": "DF213847A6D3CC5E1D68DBB116FD0C131088D6FD66F140A35FE5F9D5DE83E433"
     },
     {
       "Source": "skills/cratis-chronicle-evolve-event/SKILL.md",
@@ -1979,7 +2084,7 @@
     {
       "Source": "skills/cratis-chronicle-project-view/SKILL.md",
       "Destination": "skills/cratis-chronicle-project-view/SKILL.md",
-      "Hash": "CFB87790C526BD44A00E062CDE03DB55950BDD50C03DB522BD72AA5958605D92"
+      "Hash": "9379B8FEF728095AC579E29DFCBD85FEB05AE6268D64E343A5478206FD9A5E75"
     },
     {
       "Source": "skills/cratis-chronicle-project-view/references/csharp-fluent-shapes.md",
@@ -2024,7 +2129,7 @@
     {
       "Source": "skills/cratis-chronicle-project-view/references/csharp-storage.md",
       "Destination": "skills/cratis-chronicle-project-view/references/csharp-storage.md",
-      "Hash": "2425D049A1B5AAA1F628906E338D4922C5DF805543052DD329E7BA7AFC07B709"
+      "Hash": "F36FC5C8F2B19C425D5A0D2AE84FA188A87DA10CEDA7D90B5B3B9F6E1447DA6B"
     },
     {
       "Source": "skills/cratis-chronicle-project-view/references/csharp.md",
@@ -2039,7 +2144,7 @@
     {
       "Source": "skills/cratis-chronicle-project-view/references/typescript.md",
       "Destination": "skills/cratis-chronicle-project-view/references/typescript.md",
-      "Hash": "FEB7266F8018DE4F12EEB1C8FF9D09A8AA9CC595C77D02308543EFD11869B524"
+      "Hash": "E98C937C58799625C7AF8F961EBD5A606D37463E6C595FBA792AD9A5C29B9CDB"
     },
     {
       "Source": "skills/cratis-chronicle-protect-decision/SKILL.md",
@@ -2109,12 +2214,12 @@
     {
       "Source": "skills/cratis-chronicle-publish-contract/SKILL.md",
       "Destination": "skills/cratis-chronicle-publish-contract/SKILL.md",
-      "Hash": "71A26519EB4BD1DC3B976734AFD9B8F4BF29567CCD4A7690FDCA0AFE42F44BA6"
+      "Hash": "691BDC070AF2A9BED1E927CBF42A38B4584214BEF1A64E4008904A0BA523CE8E"
     },
     {
       "Source": "skills/cratis-chronicle-publish-contract/references/csharp-integrations.md",
       "Destination": "skills/cratis-chronicle-publish-contract/references/csharp-integrations.md",
-      "Hash": "2EDA55F6F60C6CC226C73B1B32A626EA282B6FADE0DBBA2986A15FCBFEE41E47"
+      "Hash": "738A20BFE1F946391CE4DDC0A93D50F92B16A0B3E976D757086EE4D4579C681B"
     },
     {
       "Source": "skills/cratis-chronicle-publish-contract/references/csharp.md",
@@ -2124,7 +2229,7 @@
     {
       "Source": "skills/cratis-chronicle-publish-contract/references/typescript-integrations.md",
       "Destination": "skills/cratis-chronicle-publish-contract/references/typescript-integrations.md",
-      "Hash": "35F9FA76E9B00A4A723D6089E68AB4072EF2ACA2806C9178EEFF9177C3B27010"
+      "Hash": "EB8721A17FDF1E9E709564418E5240FC67A86837D0F179C258C8621E2BAEDB73"
     },
     {
       "Source": "skills/cratis-chronicle-publish-contract/references/typescript.md",
@@ -2209,17 +2314,17 @@
     {
       "Source": "skills/cratis-chronicle-reduce-state/SKILL.md",
       "Destination": "skills/cratis-chronicle-reduce-state/SKILL.md",
-      "Hash": "319BD14296D64C03B1B1E8EB8CBC11874165A8FB33AB08242ED5980B10ED1A51"
+      "Hash": "FCC1AB3C1B8CCD631A1F5559F7FA65C3F3E7B39F6B359BDDAD6A24840492D1BF"
     },
     {
       "Source": "skills/cratis-chronicle-reduce-state/references/csharp.md",
       "Destination": "skills/cratis-chronicle-reduce-state/references/csharp.md",
-      "Hash": "147A991CD3AAF4ECA8C7E29394114C626C66CBB25D86B747B70D89333D5547E1"
+      "Hash": "95AB563510213C4A993D7873028E5DD273D88CE27C2640BAAA50A9A36F8AE3DA"
     },
     {
       "Source": "skills/cratis-chronicle-reduce-state/references/typescript.md",
       "Destination": "skills/cratis-chronicle-reduce-state/references/typescript.md",
-      "Hash": "5B609359DCE6E096DCEB7984ED856E76678CC55547F233DB4C7A28C7D1DF03A6"
+      "Hash": "AB9D20A8504D6E31100B27F40089850D7F1D2EA376E4E57DA6EEB6B4D709E63C"
     },
     {
       "Source": "skills/cratis-chronicle-select-client/SKILL.md",
@@ -2244,7 +2349,7 @@
     {
       "Source": "skills/cratis-chronicle-web-workbench/SKILL.md",
       "Destination": "skills/cratis-chronicle-web-workbench/SKILL.md",
-      "Hash": "FDFA9DC837E7EA80A5C850BE3A5C1519BC86D782163642AB1775D28C8FCC7F1D"
+      "Hash": "630AC7EB65646270BF888D4FDA5FF5835EB386076D1ECE1892FBB044AEAFA337"
     },
     {
       "Source": "skills/cratis-chronicle-web-workbench/references/csharp.md",
@@ -2824,7 +2929,12 @@
     {
       "Source": "skills/cratis-direct-start-work/SKILL.md",
       "Destination": "skills/cratis-direct-start-work/SKILL.md",
-      "Hash": "DC4FCB79DB72271E45F2817DB680D4A6A4039300A1351AF44A72D72AE998E466"
+      "Hash": "6AD785715040EA9C035A1DD27DD61B125E27870208A3ED86498E2FA1C737C91C"
+    },
+    {
+      "Source": "skills/cratis-direct-start-work/references/levels.md",
+      "Destination": "skills/cratis-direct-start-work/references/levels.md",
+      "Hash": "F5EE874BD33F3A5A8654030D4B0A273CA7BF38CAF651BD5481BB75FBE97B5C16"
     },
     {
       "Source": "skills/cratis-discoverability/LICENSE",
@@ -2909,12 +3019,12 @@
     {
       "Source": "skills/cratis-engineering-ci-gates/SKILL.md",
       "Destination": "skills/cratis-engineering-ci-gates/SKILL.md",
-      "Hash": "6BC5CF959AE163C40EE715162F1D60D0F8074D461503802275E6D6397CADA563"
+      "Hash": "62EA9EA417CFB38A41CA3C9B7069C73DB54BD50E4905E3421AB82E66EB32D1D3"
     },
     {
       "Source": "skills/cratis-engineering-ci-gates/references/gate-operation.md",
       "Destination": "skills/cratis-engineering-ci-gates/references/gate-operation.md",
-      "Hash": "1824F9177EFFD6B3597912D8022F0615CD91E2AFF77301A9CFDE82FB44D6522F"
+      "Hash": "E77C7DAD6339C53ED32AD7D1B3742CA2C1CA701B04A96121F7D9E1EDF79B74B8"
     },
     {
       "Source": "skills/cratis-engineering-consolidation-guard/LICENSE",
@@ -3229,7 +3339,7 @@
     {
       "Source": "skills/cratis-engineering-release-trains/SKILL.md",
       "Destination": "skills/cratis-engineering-release-trains/SKILL.md",
-      "Hash": "191A5F387E3C619A3F3B510F19E9A9C4ED07783D311F42A4472772AFB6534ED1"
+      "Hash": "E41B0AFB71A9B9D10DC469A571663007D7D535A30C4ACF38BA693C7F90BB09CC"
     },
     {
       "Source": "skills/cratis-engineering-release-trains/references/candidate-assembly.md",
@@ -3269,7 +3379,7 @@
     {
       "Source": "skills/cratis-engineering-work-in-direct/SKILL.md",
       "Destination": "skills/cratis-engineering-work-in-direct/SKILL.md",
-      "Hash": "0CF21BD4DFFC22C74BD071F996F08196B2D9776A4F30AEBB40D21A46CA74B542"
+      "Hash": "D4B8C52510FEC439C76342F7EBBA914FCBF4C75FA94B0FD71F08CDBF0834DACB"
     },
     {
       "Source": "skills/cratis-engineering-work-in-direct/references/connect-client.md",
@@ -3279,7 +3389,7 @@
     {
       "Source": "skills/cratis-engineering-work-in-direct/references/direct-tools.md",
       "Destination": "skills/cratis-engineering-work-in-direct/references/direct-tools.md",
-      "Hash": "67EF327B34C0AB686270636D20BEECFEF3263B952D1114A109D049177468A3B5"
+      "Hash": "356389BBD373C69465DBD499BB08D3C58DAC057AC24F0E47DC90585AC4B6EA04"
     },
     {
       "Source": "skills/cratis-engineering-work-in-direct/references/session-kinds.md",
@@ -3674,7 +3784,7 @@
     {
       "Source": "skills/cratis-orleans-jobs/SKILL.md",
       "Destination": "skills/cratis-orleans-jobs/SKILL.md",
-      "Hash": "16E03C3F54AE27DFCD8618FEBEAF6BC89F60676168CF95D73E820B2C63EE45A2"
+      "Hash": "CC8444C24B4BD0EB9F11E23FF456FF538BF4D80579C36B6B28E29287268210F1"
     },
     {
       "Source": "skills/cratis-orleans-jobs/references/csharp-lifecycle-and-placement.md",
@@ -4064,7 +4174,7 @@
     {
       "Source": "skills/cratis-screenplay-accept-model/references/diagnostic-decisions.md",
       "Destination": "skills/cratis-screenplay-accept-model/references/diagnostic-decisions.md",
-      "Hash": "34C646B7B75BFF853B15718EE7833E15719C40FDA239880AAF471F8D5F2EBFDC"
+      "Hash": "E2EB179B156D1304CA5CCAA542D5B7BE0D5E93361B08732C7DC45C2E17BA1C88"
     },
     {
       "Source": "skills/cratis-screenplay-accept-model/references/mcp-paging.md",
@@ -4094,7 +4204,7 @@
     {
       "Source": "skills/cratis-screenplay-authentication-and-onboarding/SKILL.md",
       "Destination": "skills/cratis-screenplay-authentication-and-onboarding/SKILL.md",
-      "Hash": "69CD2F6AE10E181255505747DC723A519183DB01769A7F6F1367280CCE3AA93D"
+      "Hash": "781E82940BF898BAC3AF89BC1FBFC0DDFCEFD2C5BFA6F697222D8919907E0910"
     },
     {
       "Source": "skills/cratis-screenplay-authentication-and-onboarding/references/email-templates.md",
@@ -4204,7 +4314,7 @@
     {
       "Source": "skills/cratis-screenplay-declare-slice/SKILL.md",
       "Destination": "skills/cratis-screenplay-declare-slice/SKILL.md",
-      "Hash": "2A574CE91B7416A73759EF2F4FFA96DE04394EF0BF19688FE46422AF33887E0E"
+      "Hash": "A4C466F90FB9F2AF901C195A135B71B6DAE79D40B1995064D9DB672F2F932C34"
     },
     {
       "Source": "skills/cratis-screenplay-declare-slice/references/commands.md",
@@ -4225,6 +4335,11 @@
       "Source": "skills/cratis-screenplay-declare-slice/references/events-and-constraints.md",
       "Destination": "skills/cratis-screenplay-declare-slice/references/events-and-constraints.md",
       "Hash": "65FE222E74AEDA91F8BD19C540A73447AA7E082CAC1045D8B210C4C0FA7ADEEF"
+    },
+    {
+      "Source": "skills/cratis-screenplay-declare-slice/references/external-service-sinks.md",
+      "Destination": "skills/cratis-screenplay-declare-slice/references/external-service-sinks.md",
+      "Hash": "6F3112383BF67E0AD4C72B8BC91AA2E8E856E25AE24B850C76493EB36C60F9C8"
     },
     {
       "Source": "skills/cratis-screenplay-declare-slice/references/field-origins.md",
@@ -4269,7 +4384,7 @@
     {
       "Source": "skills/cratis-screenplay-declare-slice/references/reducers-graphs-sinks.md",
       "Destination": "skills/cratis-screenplay-declare-slice/references/reducers-graphs-sinks.md",
-      "Hash": "DB1B900B6E7E57B12851C8CE43B31E07E993CF500BA4C49233431EE1D6217B6A"
+      "Hash": "82AB8ADC64B2F7C5879B9B22859D2B1CA4546B6847124FA8FA1B5118EC6FC0F2"
     },
     {
       "Source": "skills/cratis-screenplay-declare-slice/references/structure-and-imports.md",
@@ -4329,7 +4444,7 @@
     {
       "Source": "skills/cratis-screenplay-model-automation/SKILL.md",
       "Destination": "skills/cratis-screenplay-model-automation/SKILL.md",
-      "Hash": "D57141421D19C87D6C3A8A8C437B33395699C4299591B1B5D3AC65521CB33677"
+      "Hash": "8C3EC9C48D2408281622476EEC47300FDD55AF2EE688E40C4FBB265B7EF6ECC0"
     },
     {
       "Source": "skills/cratis-screenplay-model-automation/references/external-effects.md",
@@ -4459,12 +4574,17 @@
     {
       "Source": "skills/cratis-screenplay-model-translation/SKILL.md",
       "Destination": "skills/cratis-screenplay-model-translation/SKILL.md",
-      "Hash": "AEA7856EC6BC120193E9DCC1786E78E95294D6116D27E5BF0879D88D5C216508"
+      "Hash": "F61821D8261E4B410017C887F5105A85B6637C9BC848029E3E542963128F3745"
+    },
+    {
+      "Source": "skills/cratis-screenplay-model-translation/references/api-paging.md",
+      "Destination": "skills/cratis-screenplay-model-translation/references/api-paging.md",
+      "Hash": "3768DC634A14650E7CA8383ECEA9C22E1B9DAB05F7C8AC05954DAB666F5063A7"
     },
     {
       "Source": "skills/cratis-screenplay-model-translation/references/boundary-diagnostics.md",
       "Destination": "skills/cratis-screenplay-model-translation/references/boundary-diagnostics.md",
-      "Hash": "F74188FB214E622C5C286F883E4EBAD6AE9F861FEFC515F09D434440DA6A0EC5"
+      "Hash": "0141EA77931E578644A50EBC9D3286B2E1FEE50CA83F093E9D89854760837A91"
     },
     {
       "Source": "skills/cratis-screenplay-model-translation/references/provenance.md",
@@ -4744,7 +4864,7 @@
     {
       "Source": "skills/cratis-security-review/SKILL.md",
       "Destination": "skills/cratis-security-review/SKILL.md",
-      "Hash": "D38FB3782EA158F07119E33369FAEAD946602ED04992EC67D929AE948A60F631"
+      "Hash": "79A7517C89643DF59D768341D4F6C6FD83CB006BDCBF081354A460121D9F6B0F"
     },
     {
       "Source": "skills/cratis-security-review/references/csharp.md",
@@ -4754,7 +4874,7 @@
     {
       "Source": "skills/cratis-security-review/references/review-checklist.md",
       "Destination": "skills/cratis-security-review/references/review-checklist.md",
-      "Hash": "202EC6E97D0D8E293FC0B54CA16D749EE45BCFC3E89D385B78CA65E9A99CC3CD"
+      "Hash": "E10C8A3DAE32F614ECA3D7CF7816571D3E204A139FCEB5FE694EAC8027A09A69"
     },
     {
       "Source": "skills/cratis-security-review/references/typescript.md",
@@ -4914,7 +5034,7 @@
     {
       "Source": "skills/cratis-specifications-observe-ui/references/typescript.md",
       "Destination": "skills/cratis-specifications-observe-ui/references/typescript.md",
-      "Hash": "E26502D804AF161B16A40B6DD2088705FB0ED32DA8B17B30F2D9AE1828622B1D"
+      "Hash": "AEB17965ECBC163E1C810607FF252CB62DBCBD844692A62461C66F2B21E2C8E1"
     },
     {
       "Source": "skills/cratis-specifications-test-application-ui/SKILL.md",

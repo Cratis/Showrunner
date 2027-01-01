@@ -45,6 +45,11 @@ public sealed class IdentityArgs
     public IList<string> Operators { get; init; } = [];
 
     /// <summary>
+    /// Gets the places in tenants the product is given when it is deployed, such as its first administrators. Empty for none.
+    /// </summary>
+    public IList<InitialAccessArgs> InitialAccess { get; init; } = [];
+
+    /// <summary>
     /// Gets the event store the service keeps its own work in, or null for the operator's default.
     /// </summary>
     public string? EventStore { get; init; }
@@ -68,6 +73,7 @@ public sealed class IdentityArgs
             .Put("declarationEnvironment", DeclarationEnvironment)
             .Put("ownerTenant", OwnerTenant)
             .PutList("operators", Operators)
+            .PutList("initialAccess", InitialAccess.Select(access => access.ToSpec()))
             .Put("eventStore", EventStore);
         return Resources is null ? spec : spec.PutObject("resources", Resources.ToSpec());
     }

@@ -227,6 +227,7 @@ identity:
 | `declarationEnvironment` | The environment whose declaration of roles counts. `Production` when omitted |
 | `ownerTenant` | The tenant of the organization that owns the solution, whose system owner roles go with its people into every tenant |
 | `operators` | The subjects who may operate from the service's own shell. Nobody when empty |
+| `initialAccess` | The places in tenants the product is given when it is deployed, each with `tenant`, `identityProvider`, `subject` and `role`. Identity records each once as if the operator had decided it, so the application needs no code of its own that deals with access |
 | `resources` | The requests and limits of the container |
 
 It needs `authProxy.enabled` and an entry in `application.eventStores`, and cannot be used with a gateway or a published Stage application. With `onboarding`, it also needs `onboarding.personas`, the personas an invitation may grant. The service is reachable inside the cluster only, and only AuthProxy calls it. Turning `identity` off again leaves the Deployment, the Service and the Secret in place until the Performance is deleted, as for Ante.

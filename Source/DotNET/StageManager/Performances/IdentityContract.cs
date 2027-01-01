@@ -199,6 +199,15 @@ public static class IdentityContract
             variables[$"{Product}OwnerTenant"] = identity.OwnerTenant;
         }
 
+        for (var index = 0; index < identity.InitialAccess.Count; index++)
+        {
+            var access = identity.InitialAccess[index];
+            variables[$"{Product}InitialAccess__{index}__Tenant"] = access.Tenant;
+            variables[$"{Product}InitialAccess__{index}__IdentityProvider"] = access.IdentityProvider;
+            variables[$"{Product}InitialAccess__{index}__Subject"] = access.Subject;
+            variables[$"{Product}InitialAccess__{index}__Role"] = access.Role;
+        }
+
         var keys = Keys(material);
         for (var index = 0; index < keys.Count; index++)
         {

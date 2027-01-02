@@ -109,6 +109,15 @@ public class PerformanceReconciler(IClusterResources cluster, PerformancePrepara
             await cluster.DeleteAsync<V1NetworkPolicy>(performance.Metadata.NamespaceProperty, PerformanceNames.For(performance).EgressPolicy, cancellationToken);
         }
 
+        if (desired.AuthProxyEgressPolicy is not null)
+        {
+            await cluster.ApplyAsync(desired.AuthProxyEgressPolicy, cancellationToken);
+        }
+        else
+        {
+            await cluster.DeleteAsync<V1NetworkPolicy>(performance.Metadata.NamespaceProperty, PerformanceNames.For(performance).AuthProxyEgressPolicy, cancellationToken);
+        }
+
         foreach (var service in desired.Services)
         {
             await cluster.ApplyAsync(service, cancellationToken);

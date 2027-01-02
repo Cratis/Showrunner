@@ -97,7 +97,8 @@ public static class DesiredPerformanceBuilder
             [.. workloads.Select(workload => WorkloadFactory.Service(performance, workload)), .. ReplicaServices(performance, names, workloads)],
             spec.Ingress.Enabled ? IngressFactory.Create(performance) : null,
             published is null ? null : PublishedNetworkPolicy.Create(performance),
-            GatewayMode.IsGateway(spec) ? null : ApplicationEgressPolicy.Create(performance));
+            GatewayMode.IsGateway(spec) ? null : ApplicationEgressPolicy.Create(performance),
+            AuthProxyEgressPolicy.Create(performance));
     }
 
     /// <summary>The headless Service of the application's replicas, when AuthProxy keeps each browser on one of them.</summary>

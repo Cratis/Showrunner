@@ -16,9 +16,10 @@ public class when_creating_the_policy : Specification
     {
         var performance = PerformanceSamples.Performance();
         performance.Spec.AuthProxy.Enabled = true;
+        _policy = AuthProxyEgressPolicy.Create(performance)!;
+        performance.Spec.AuthProxy.Providers = [];
         _withoutProviders = AuthProxyEgressPolicy.Create(performance);
         performance.Spec.AuthProxy.Providers = [new()];
-        _policy = AuthProxyEgressPolicy.Create(performance)!;
         performance.Spec.AuthProxy.Enabled = false;
         _withoutAuthProxy = AuthProxyEgressPolicy.Create(performance);
     }

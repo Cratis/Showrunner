@@ -75,6 +75,11 @@ public readonly record struct PerformanceNames(string Performance)
     public string EgressPolicy => $"{Performance}-egress";
 
     /// <summary>
+    /// Gets the name of the NetworkPolicy that lets AuthProxy reach the identity providers it signs people in with.
+    /// </summary>
+    public string AuthProxyEgressPolicy => $"{Performance}-authproxy-egress";
+
+    /// <summary>
     /// Gets the name of the Ingress.
     /// </summary>
     public string Ingress => Performance;

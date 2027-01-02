@@ -12,7 +12,7 @@ public class when_the_egress_rules_are_removed : a_reconciliation
 
     Task Because() => Reconcile();
 
-    [Fact] void should_apply_no_egress_policy() => _cluster.AppliedOf<V1NetworkPolicy>().ShouldBeEmpty();
+    [Fact] void should_apply_no_egress_policy() => _cluster.AppliedOf<V1NetworkPolicy>().Select(policy => policy.Metadata.Name).ShouldContainOnly(["crm-authproxy-egress"]);
     [Fact] void should_delete_the_policy_that_was_left() => _cluster.Deleted.Where(deleted => deleted.StartsWith("V1NetworkPolicy/", StringComparison.Ordinal)).ShouldContainOnly(["V1NetworkPolicy/crm-egress"]);
 }
 #endif

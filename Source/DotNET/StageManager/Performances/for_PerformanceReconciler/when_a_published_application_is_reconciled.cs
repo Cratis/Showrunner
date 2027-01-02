@@ -22,7 +22,7 @@ public class when_a_published_application_is_reconciled : a_reconciliation
 
     [Fact] void should_be_ready() => _phase.ShouldEqual(PerformancePhase.Ready);
     [Fact] void should_apply_the_application_and_authproxy() => string.Join(',', _cluster.AppliedOf<V1Deployment>().Select(deployment => deployment.Metadata.Name).Order(StringComparer.Ordinal)).ShouldEqual("crm-app,crm-authproxy");
-    [Fact] void should_apply_the_network_policy() => _cluster.AppliedOf<V1NetworkPolicy>().Count().ShouldEqual(1);
+    [Fact] void should_apply_the_network_policy() => _cluster.AppliedOf<V1NetworkPolicy>().Count(policy => policy.Metadata.Name != "crm-authproxy-egress").ShouldEqual(1);
     [Fact] void should_report_the_package_condition() => ConditionTypes.Contains("PackageAvailable").ShouldBeTrue();
     [Fact] void should_report_the_storage_condition() => ConditionTypes.Contains("StorageConnection").ShouldBeTrue();
     [Fact] void should_report_the_notes_condition() => ConditionTypes.Contains("NotesCollectorToken").ShouldBeTrue();
